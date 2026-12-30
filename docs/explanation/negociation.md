@@ -99,7 +99,7 @@ Essais avec deux couches et deux graines, sur 200 ou 300 négociations de test :
 
 ## Limites
 
-- **Pas d'information privée.** Chaque partie connaît la BATNA et la patience de l'autre. Le bluff demande des ensembles d'information et un autre algorithme, comme CFR.
+- **Pas d'information privée.** Chaque partie connaît la BATNA et la patience de l'autre. Pour un secret d'un seul côté, face à quelqu'un qui a des habitudes, voir [Acheter à un vendeur dont on ignore le secret](vendeur-inconnu.md). Le bluff entre deux parties qui réfléchissent demande des ensembles d'information et un autre algorithme, comme CFR.
 - **Un seul enjeu.** On partage une seule valeur : ce qu'une partie gagne, l'autre le perd, sauf en cas de retard ou d'échec. Une négociation à plusieurs enjeux (prix, délai, garantie) permettrait des échanges créateurs de valeur.
 - **Des parties rationnelles.** Le modèle ignore l'équité, alors que de vraies personnes refusent souvent une offre de 20 %.
 

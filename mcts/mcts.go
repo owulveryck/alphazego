@@ -105,13 +105,12 @@ func (m *MCTS) search(s decision.State, iterations int) *mctsNode {
 
 	for i := 0; i < iterations; i++ {
 		// Selection: descend the tree using UCB until a leaf node is found.
-		node := root
-		for !node.isTerminal() && node.isFullyExpanded() {
-			child := node.selectChildUCB()
-			if child == nil {
-				break
-			}
-			node = child
+		// Un nœud tiré au sort est développé puis traversé aussitôt : la feuille
+		// est toujours un état où un acteur décide, ou une fin.
+		node, err := root.descend()
+		if err != nil {
+			m.expandErrors++
+			continue
 		}
 
 		// Expansion + Évaluation + Backpropagation
@@ -169,10 +168,28 @@ func (m *MCTS) search(s decision.State, iterations int) *mctsNode {
 	return root
 }
 
+// descend suit les meilleurs enfants jusqu'à un nœud à développer ou sans suite.
+// L'erreur signale des probabilités incompatibles avec les suites possibles.
+func (n *mctsNode) descend() (*mctsNode, error) {
+	for !n.isTerminal() {
+		if !n.isFullyExpanded() {
+			if chance, err := n.expandChance(); !chance || err != nil {
+				return n, err
+			}
+		}
+		child := n.selectChildUCB()
+		if child == nil {
+			break
+		}
+		n = child
+	}
+	return n, nil
+}
+
 // ExpandErrors retourne le nombre d'itérations perdues à cause d'une erreur
-// d'expansion (policy incompatible avec les coups possibles). Ce compteur est
-// incrémenté quand [Evaluator.Evaluate] retourne une policy dont la taille ne
-// correspond pas au nombre de coups légaux.
+// d'expansion : [Evaluator.Evaluate] a retourné une policy, ou un
+// [decision.ChanceState] des probabilités, dont la taille ne correspond pas au
+// nombre de coups possibles.
 // Utile pour diagnostiquer les problèmes d'implémentation de l'Evaluator.
 func (m *MCTS) ExpandErrors() int {
 	return m.expandErrors

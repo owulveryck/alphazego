@@ -56,6 +56,15 @@
 // through it. [WithBestMoveBackup] uses the value of its best explored move
 // instead.
 //
+// # Chance
+//
+// When a state implements [decision.ChanceState] and returns probabilities, no
+// actor decides what happens next. Its successors are visited according to their
+// probabilities instead of their score, the [Evaluator] is not called, and
+// [WithBestMoveBackup] uses their expected value.
+//
+// # Result
+//
 // After all iterations, the child of the root with the most visits is
 // selected as the best move.
 //

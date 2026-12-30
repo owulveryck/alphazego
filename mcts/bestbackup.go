@@ -20,6 +20,9 @@ type Option func(*MCTS)
 // évaluations trop optimistes. Elle convient donc quand les gains terminaux
 // sont exacts et que l'évaluateur est fiable, par exemple après entraînement.
 //
+// Si la suite d'un état est tirée au sort, il vaut la moyenne de ses suites, pesées
+// par leur probabilité : on ne choisit pas sa chance.
+//
 // Elle suppose que [decision.State.PreviousActor] d'un état enfant est l'acteur
 // courant de son parent, comme le demande le contrat de [decision.State].
 func WithBestMoveBackup() Option {
@@ -37,7 +40,11 @@ func WithBestMoveBackup() Option {
 func (node *mctsNode) backpropagateBest(values map[decision.ActorID]float64) {
 	for n := node; n != nil; n = n.parent {
 		if n != node {
-			values = n.bestChildValues()
+			if n.chances != nil {
+				values = n.expectedValues()
+			} else {
+				values = n.bestChildValues()
+			}
 		}
 		n.values = values
 		n.visits++

@@ -23,6 +23,31 @@ type State interface {
 
 `PreviousActor()` permet au moteur MCTS de savoir qui a effectué la dernière action sans connaître la logique de tour (2 acteurs en alternance, N acteurs en round-robin, etc.).
 
+## Interface ChanceState
+
+`ChanceState` est une interface complémentaire à `State`, définie dans `decision/state.go`, pour les problèmes où une partie de la suite est tirée au sort : un dé, ou la réponse d'une personne dont on ne connaît que les habitudes.
+
+```go
+type ChanceState interface {
+    State
+    // Probabilities retourne la probabilité de chaque état de PossibleMoves,
+    // dans le même ordre et de somme 1, ou nil si un acteur décide.
+    Probabilities() []float64
+}
+```
+
+Dans un état tiré au sort, `CurrentActor()` retourne `Nature`, et `PreviousActor()` des états suivants aussi. Un même type peut représenter les deux sortes d'états.
+
+| Où | Ce qui change dans un état tiré au sort |
+|---|---|
+| Sélection | L'enfant visité est le plus en retard sur sa probabilité : le plus grand `p × (N + 1) - n`, avec `N` les visites du nœud et `n` celles de l'enfant. Il n'y a pas de tirage, la recherche reste reproductible |
+| Évaluation | L'`Evaluator` n'est jamais appelé. La recherche continue jusqu'à un état où un acteur décide, ou une fin |
+| `WithBestMoveBackup` | La valeur est la moyenne des enfants visités, pesés par leur probabilité |
+| MCTS pur | Les rollouts tirent la suite selon les probabilités |
+| `selfplay` | La suite est tirée au sort. Aucun exemple n'est retenu, et `Nature` n'a pas de gain |
+
+`decision.Chances(s)` retourne les probabilités de tout état, ou `nil` si un acteur décide. `decision.Draw` tire une suite.
+
 ## Interface Boarder
 
 `Boarder` combine `decision.State` et `ActionRecorder` pour représenter un état de jeu de plateau complet. Définie dans `decision/board/board.go`.

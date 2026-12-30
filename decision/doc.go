@@ -25,6 +25,10 @@
 // optimiser les rollouts aléatoires du MCTS en évitant l'allocation de tous
 // les états successeurs quand un seul est nécessaire.
 //
+// [ChanceState] est une interface optionnelle pour les [State] dont la suite est
+// parfois tirée au sort : aucun acteur ne décide, et [Nature] est l'acteur
+// courant.
+//
 // Pour utiliser ce framework, implémenter [State] avec la logique
 // spécifique au problème. Deux sous-packages fournissent des
 // implémentations de référence :

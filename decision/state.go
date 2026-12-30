@@ -17,7 +17,50 @@ const (
 	// Stalemate indique que le problème est terminé sans gagnant (match nul,
 	// impasse, absence de solution).
 	Stalemate ActorID = -1
+	// Nature est l'acteur courant d'un état dont la suite est tirée au sort.
+	// Ce n'est pas un décideur : elle n'a ni préférence ni gain. Voir
+	// [ChanceState].
+	Nature ActorID = -2
 )
+
+// ChanceState est une interface complémentaire à [State] pour les problèmes où
+// une partie de la suite ne dépend d'aucun décideur : un dé, une panne, ou la
+// réponse d'une personne dont on ne connaît que les habitudes.
+//
+// Un même type peut représenter des états où un acteur décide et des états tirés
+// au sort. Dans les seconds, [State.CurrentActor] retourne [Nature].
+type ChanceState interface {
+	State
+	// Probabilities retourne la probabilité de chaque état de
+	// [State.PossibleMoves], dans le même ordre et de somme 1, ou nil si un
+	// acteur décide.
+	Probabilities() []float64
+}
+
+// Chances retourne les probabilités des suites de s si elles sont tirées au sort,
+// ou nil si un acteur décide.
+func Chances(s State) []float64 {
+	if c, ok := s.(ChanceState); ok {
+		return c.Probabilities()
+	}
+	return nil
+}
+
+// Draw retourne l'indice tiré par u, un nombre au hasard dans [0, 1[, selon les
+// probabilités données. Un indice de probabilité nulle n'est jamais tiré.
+func Draw(probabilities []float64, u float64) int {
+	last := 0
+	for i, p := range probabilities {
+		if p == 0 {
+			continue
+		}
+		last = i
+		if u -= p; u < 0 {
+			break
+		}
+	}
+	return last // couvre aussi les sommes légèrement inférieures à 1
+}
 
 // State représente l'état d'un problème de décision séquentiel à un ou
 // plusieurs acteurs.

@@ -97,6 +97,11 @@ func (t *Trainer) play(state decision.State) ([]Example, error) {
 		opts = append(opts, mcts.WithBestMoveBackup())
 	}
 	for state.Evaluate() == decision.Undecided {
+		if p := decision.Chances(state); p != nil {
+			// Personne ne décide : il n'y a rien à apprendre de ce tirage.
+			state = state.PossibleMoves()[decision.Draw(p, t.rng.Float64())]
+			continue
+		}
 		eval := &rootNoise{Evaluator: t.learner, trainer: t}
 		result := mcts.NewAlphaMCTS(eval, t.cfg.Cpuct, opts...).Search(state, t.cfg.Iterations)
 		policy := result.Policy()
@@ -106,9 +111,11 @@ func (t *Trainer) play(state decision.State) ([]Example, error) {
 		examples = append(examples, Example{State: state, Policy: policy})
 		actors[state.CurrentActor()] = true
 		// Près de la fin, l'autre acteur peut ne plus avoir de coup à jouer.
-		actors[state.PreviousActor()] = true
+		if previous := state.PreviousActor(); previous != decision.Nature {
+			actors[previous] = true
+		}
 		// Le coup est tiré au sort selon les visites, pour varier les parties.
-		state = result.Moves[t.sample(policy)]
+		state = result.Moves[decision.Draw(policy, t.rng.Float64())]
 	}
 	values := t.outcome(state, actors)
 	for i := range examples {
@@ -136,22 +143,6 @@ func (t *Trainer) outcome(state decision.State, actors map[decision.ActorID]bool
 		}
 	}
 	return values
-}
-
-// sample tire un indice selon la distribution policy.
-func (t *Trainer) sample(policy []float64) int {
-	r := t.rng.Float64()
-	last := 0
-	for i, p := range policy {
-		if p == 0 {
-			continue
-		}
-		last = i
-		if r -= p; r < 0 {
-			break
-		}
-	}
-	return last // couvre aussi les arrondis, sans choisir un coup non visité
 }
 
 // rootNoise ajoute du bruit aux priors du premier état évalué, qui est toujours
