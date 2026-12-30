@@ -196,6 +196,7 @@ Pour comprendre, par thème et dans l'ordre de lecture :
 4. [Ce que font les vrais vendeurs](docs/explanation/vraies-negociations.md) -- 28 millions de négociations eBay
 5. [Un réseau qui répond comme un vrai vendeur](docs/explanation/vendeur-appris.md) -- ce qu'il apprend, et comment il peut tromper l'acheteur
 6. [L'animation « Le prix caché »](docs/animation/README.md) -- l'achat d'un vélo, du premier essai à la dernière offre
+7. [Bilan : ce que l'on a montré](docs/explanation/bilan.md) -- ce qui est prouvé, ce qui ne l'est pas, et comment le programme apprend
 
 **Raisonnement**
 
@@ -208,4 +209,5 @@ Pour faire :
 - [Brancher un réseau de neurones](docs/how-to/integrer-reseau-neurones.md), [l'entraîner](docs/how-to/entrainer-un-reseau.md), [l'enregistrer](docs/how-to/enregistrer-un-reseau.md)
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- guider la recherche avec ce que l'on sait
 - [Préparer un achat](docs/how-to/preparer-un-achat.md) -- demander conseil au programme, et savoir jusqu'où le croire
+- [Apprendre de votre historique](docs/how-to/apprendre-de-votre-historique.md) -- appliquer la méthode à vos devis et à vos achats passés
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications

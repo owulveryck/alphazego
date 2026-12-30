@@ -80,6 +80,7 @@ Un réseau a aussi appris à répondre comme les vrais vendeurs. Pour l'utiliser
 
 ## En savoir plus
 
+- [Apprendre de votre historique de négociations](apprendre-de-votre-historique.md) : la même idée avec vos propres données, par exemple des devis de fournisseurs
 - [Ce que font les vrais vendeurs](../explanation/vraies-negociations.md)
 - [Un réseau qui répond comme un vrai vendeur](../explanation/vendeur-appris.md)
 - [L'animation « Le prix caché »](../animation/README.md)
