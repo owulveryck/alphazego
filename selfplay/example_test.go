@@ -69,3 +69,26 @@ func ExampleNewMemory() {
 	fmt.Println("exemples en mémoire :", memory.Len())
 	// Output: exemples en mémoire : 100
 }
+
+// Chaque partie part d'une position différente, au lieu du plateau vide.
+func ExampleRandomOpenings() {
+	next := selfplay.RandomOpenings(tictactoe.NewTicTacToe(), 7)
+
+	rng := rand.New(rand.NewSource(1))
+	starts := map[string]bool{}
+	for range 1000 {
+		starts[next(rng).ID()] = true
+	}
+	fmt.Println("départs différents sur 1000 :", len(starts))
+
+	table := selfplay.NewTable(selfplay.Uniform{})
+	trainer, err := selfplay.NewTrainer(table, selfplay.DefaultConfig(), rng)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	if err := trainer.TrainFrom(next, 20); err != nil {
+		fmt.Println(err)
+	}
+	// Output: départs différents sur 1000 : 648
+}
