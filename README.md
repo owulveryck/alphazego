@@ -42,6 +42,10 @@ L'`Evaluator` est le point d'injection de la connaissance du domaine. Il peut ê
 
 Le package `selfplay` implémente la boucle d'apprentissage d'AlphaZero : MCTS joue contre lui-même, et ses parties améliorent l'évaluateur qui le guide. Une table remplace pour l'instant le réseau de neurones. Il fonctionne avec tout `decision.State`.
 
+### Réseau de neurones (`neural`)
+
+Un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. Il n'est pas encore relié à l'auto-jeu.
+
 ### Jeux de plateau (`decision/board`)
 
 Le package [`board`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board) spécialise `State` pour les jeux de plateau avec l'interface `Boarder` (= `State` + `ActionRecorder`) et `Tensorizable` pour la conversion en tenseur.
@@ -80,12 +84,14 @@ decision/board/samples/tictactoe/  Morpion (implémentation de référence)
 decision/samples/negotiation/      Marchandage à offres alternées
 mcts/                  Moteur MCTS (UCB1, PUCT, Evaluator)
 selfplay/              Apprentissage par auto-jeu (Table, Trainer)
+neural/                Réseau policy/value en Go pur
 ```
 
 ## Documentation
 
 - [Framework générique](docs/explanation/framework-generique.md) -- pourquoi State est plus qu'un jeu
 - [L'auto-jeu](docs/explanation/auto-jeu.md) -- comment AlphaZero apprend de ses propres parties
+- [Un réseau et ses gradients](docs/explanation/reseau-et-gradients.md) -- comment le réseau apprend, et comment le vérifier
 - [Négocier avec MCTS](docs/explanation/negociation.md) -- offres alternées et comparaison à l'équilibre exact
 - [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
