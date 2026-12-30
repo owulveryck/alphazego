@@ -35,6 +35,13 @@ func NewTable(base mcts.Evaluator) *Table {
 // Len retourne le nombre d'états appris.
 func (t *Table) Len() int { return len(t.entries) }
 
+// Knows indique si la table a appris quelque chose sur cet état. Sinon, Evaluate
+// s'en remet à l'évaluateur de base.
+func (t *Table) Knows(state decision.State) bool {
+	_, ok := t.entries[state.ID()]
+	return ok
+}
+
 // Evaluate retourne la policy et les valeurs apprises pour l'état, ou celles de
 // l'évaluateur de base si l'état est inconnu.
 func (t *Table) Evaluate(state decision.State) ([]float64, map[decision.ActorID]float64) {

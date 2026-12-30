@@ -44,7 +44,7 @@ Le package `selfplay` implémente la boucle d'apprentissage d'AlphaZero : MCTS j
 
 ### Réseau de neurones (`neural`)
 
-Un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. Il n'est pas encore relié à l'auto-jeu.
+Un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. `selfplay.NewNet` le relie à MCTS. En imitant la table au morpion, il trouve plus de 9 coups parfaits sur 10 dans des positions jamais vues. Il n'apprend pas encore directement par auto-jeu.
 
 ### Jeux de plateau (`decision/board`)
 
@@ -85,6 +85,7 @@ decision/samples/negotiation/      Marchandage à offres alternées
 mcts/                  Moteur MCTS (UCB1, PUCT, Evaluator)
 selfplay/              Apprentissage par auto-jeu (Table, Trainer)
 neural/                Réseau policy/value en Go pur
+exp/imitation/         Expérience : le réseau imite la table au morpion
 ```
 
 ## Documentation
@@ -92,6 +93,7 @@ neural/                Réseau policy/value en Go pur
 - [Framework générique](docs/explanation/framework-generique.md) -- pourquoi State est plus qu'un jeu
 - [L'auto-jeu](docs/explanation/auto-jeu.md) -- comment AlphaZero apprend de ses propres parties
 - [Un réseau et ses gradients](docs/explanation/reseau-et-gradients.md) -- comment le réseau apprend, et comment le vérifier
+- [Du par cœur à la généralisation](docs/explanation/imitation.md) -- le réseau face à des positions jamais vues
 - [Négocier avec MCTS](docs/explanation/negociation.md) -- offres alternées et comparaison à l'équilibre exact
 - [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
