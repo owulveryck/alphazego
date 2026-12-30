@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/owulveryck/alphazego/decision"
+	"github.com/owulveryck/alphazego/mcts"
 )
 
 // mockGenerator retourne des réponses pré-programmées.
@@ -399,9 +401,9 @@ func TestEvaluator_JudgeError_FallbackScore(t *testing.T) {
 			t.Errorf("policy[%d] = %f, want 0.5", i, p)
 		}
 	}
-	// Value: error → score=0.0, converted to [-1,1] → -1.0
-	if math.Abs(values[Player]-(-1.0)) > 1e-6 {
-		t.Errorf("values[Player] = %f, want -1.0 (error fallback)", values[Player])
+	// Value : une panne du Judge est neutre, pas une défaite.
+	if v, ok := values[Player]; !ok || v != 0 {
+		t.Errorf("values[Player] = %f (present=%v), want 0 (neutral fallback)", v, ok)
 	}
 }
 
@@ -416,5 +418,87 @@ func TestLastError_NilByDefault(t *testing.T) {
 	s.PossibleMoves()
 	if s.LastError() != nil {
 		t.Errorf("LastError() = %v after successful PossibleMoves, want nil", s.LastError())
+	}
+}
+
+var _ mcts.TerminalEvaluator = (*Evaluator)(nil)
+
+func TestEvaluateTerminal(t *testing.T) {
+	ctx := context.Background()
+	concluded := New(ctx, "q", "c", &mockGenerator{})
+	concluded.steps = []string{ConclusionPrefix + " réponse"}
+	exhausted := New(ctx, "q", "c", &mockGenerator{}, WithMaxDepth(1))
+	exhausted.steps = []string{"étape sans conclusion"}
+
+	tests := []struct {
+		name  string
+		judge Judge
+		state decision.State
+		want  map[decision.ActorID]float64
+	}{
+		{"conclusion juste", &mockJudge{scores: []float64{1}}, concluded, map[decision.ActorID]float64{Player: 1}},
+		{"conclusion fausse", &mockJudge{scores: []float64{0}}, concluded, map[decision.ActorID]float64{Player: -1}},
+		{"judge en erreur", &errorJudge{}, concluded, map[decision.ActorID]float64{Player: 0}},
+		{"profondeur atteinte", &mockJudge{scores: []float64{1}}, exhausted, nil},
+		{"autre type d'état", &mockJudge{scores: []float64{1}}, nil, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := NewEvaluator(ctx, tt.judge).EvaluateTerminal(tt.state)
+			if (got == nil) != (tt.want == nil) || got[Player] != tt.want[Player] {
+				t.Errorf("EvaluateTerminal() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// longPathGenerator propose toujours une conclusion fausse et ne propose la
+// conclusion juste qu'après length étapes.
+type longPathGenerator struct{ length int }
+
+func (g longPathGenerator) Generate(_ context.Context, prompt string, _ int) ([]string, error) {
+	depth := strings.Count(prompt, "  Étape ")
+	if depth >= g.length {
+		return []string{"CONCLUSION: juste", "CONCLUSION: faux", "étape"}, nil
+	}
+	return []string{"CONCLUSION: faux", "étape a", "étape b"}, nil
+}
+
+type contentJudge struct{ wrong, step float64 }
+
+func (j contentJudge) Score(_ context.Context, prompt string) (float64, error) {
+	switch {
+	case strings.Contains(prompt, "CONCLUSION: faux"):
+		return j.wrong, nil
+	case strings.Contains(prompt, "CONCLUSION: juste"):
+		return 1, nil
+	}
+	return j.step, nil
+}
+
+// TestRunMCTS_AvoidsWrongConclusion vérifie qu'une conclusion hâtive mal notée
+// par le Judge ne l'emporte pas sur un raisonnement plus long mais juste.
+func TestRunMCTS_AvoidsWrongConclusion(t *testing.T) {
+	ctx := context.Background()
+	for _, iterations := range []int{15, 50, 200} {
+		for _, wrong := range []float64{0.1, 0.3} {
+			for _, step := range []float64{0.5, 0.7} {
+				for length := 1; length <= 5; length++ {
+					m := mcts.NewAlphaMCTS(NewEvaluator(ctx, contentJudge{wrong, step}), 1.5)
+					current := New(ctx, "q", "c", longPathGenerator{length}, WithMaxDepth(6))
+					for current.Evaluate() == decision.Undecided {
+						next := m.RunMCTS(current, iterations).(*State)
+						if next == current {
+							t.Fatal("no move found")
+						}
+						current = next
+					}
+					if last := current.steps[len(current.steps)-1]; last != "CONCLUSION: juste" {
+						t.Errorf("iterations=%d wrong=%.1f step=%.1f length=%d: got %q",
+							iterations, wrong, step, length, last)
+					}
+				}
+			}
+		}
 	}
 }

@@ -26,3 +26,26 @@ type Evaluator interface {
 	//     - 3 acteurs :             {A: 0.6, B: -0.3, C: -0.3}
 	Evaluate(state decision.State) (policy []float64, values map[decision.ActorID]float64)
 }
+
+// TerminalEvaluator est une interface optionnelle qu'un [Evaluator] peut
+// implémenter pour noter les états terminaux de façon graduée.
+//
+// Par défaut, un état terminal vaut 1 pour l'acteur désigné par
+// [decision.State.Evaluate], -1 pour les autres et 0 en cas de match nul.
+// C'est exact pour un jeu, dont les règles désignent le gagnant. Ce ne l'est
+// pas quand « terminé » ne veut pas dire « réussi » : un raisonnement peut
+// conclure à tort, une stratégie complète peut être mauvaise.
+//
+// Cette interface n'est utilisée que par un MCTS créé avec [NewAlphaMCTS].
+type TerminalEvaluator interface {
+	Evaluator
+
+	// EvaluateTerminal retourne la valeur d'un état terminal pour chaque
+	// acteur, dans [-1, 1], avec la même convention que [Evaluator.Evaluate].
+	// Retourner nil laisse le moteur appliquer la valeur par défaut.
+	//
+	// Le moteur n'appelle cette méthode que sur un état dont Evaluate est
+	// différent de [decision.Undecided], et une seule fois par nœud : le
+	// résultat est conservé pour les visites suivantes.
+	EvaluateTerminal(state decision.State) map[decision.ActorID]float64
+}

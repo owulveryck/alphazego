@@ -178,7 +178,7 @@ Pour les nœuds terminaux (quand le réseau n'est pas appelé), `backpropagateTe
 
 ```go
 func (node *mctsNode) backpropagateTerminal() {
-    result := node.state.Evaluate()
+    result := node.outcome() // Evaluate(), ou Stalemate si aucun coup n'est possible
     for n := node; n != nil; n = n.parent {
         n.visits++
         actor := n.state.PreviousActor()
@@ -190,6 +190,8 @@ func (node *mctsNode) backpropagateTerminal() {
     }
 }
 ```
+
+Cette règle suppose que l'issue est binaire. Pour les problèmes où un état peut être terminé sans être réussi (raisonnement par LLM, stratégie), l'évaluateur peut implémenter `mcts.TerminalEvaluator` : sa note dans [-1, 1] remplace alors la valeur calculée ci-dessus.
 
 ## Récapitulatif : une itération AlphaZero
 

@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/owulveryck/alphazego/decision"
 	wardleyexp "github.com/owulveryck/alphazego/exp/wardley"
 	"github.com/owulveryck/alphazego/mcts"
 	"google.golang.org/genai"
@@ -87,7 +88,7 @@ func main() {
 
 	current := state
 	for step := 0; step < *depth; step++ {
-		if current.Evaluate() != 0 { // decision.Undecided == 0
+		if current.Evaluate() != decision.Undecided {
 			break
 		}
 
@@ -103,9 +104,12 @@ func main() {
 		next := engine.RunMCTS(current, *iterations)
 		fmt.Fprintln(os.Stderr)
 
-		ws, ok := next.(*wardleyexp.State)
+		ws, ok := movedTo(current, next)
 		if !ok {
 			fmt.Println("  Pas de move trouvé.")
+			if err := current.LastError(); err != nil {
+				fmt.Fprintf(os.Stderr, "  Cause : %v\n", err)
+			}
 			break
 		}
 
@@ -168,6 +172,16 @@ func main() {
 	if url, err := wardleyexp.PlaygroundURL(current); err == nil {
 		fmt.Printf("\n--- Playground ---\n%s\n", url)
 	}
+}
+
+// movedTo retourne l'état atteint par la recherche. Le booléen est faux si
+// aucun move n'a été trouvé : RunMCTS retourne alors l'état de départ.
+func movedTo(current *wardleyexp.State, next decision.State) (*wardleyexp.State, bool) {
+	ws, ok := next.(*wardleyexp.State)
+	if !ok || ws == current {
+		return nil, false
+	}
+	return ws, true
 }
 
 type geminiJudge struct {

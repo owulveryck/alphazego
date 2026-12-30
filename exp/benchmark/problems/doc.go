@@ -47,7 +47,7 @@
 //	| 4  | Construction maison    | 6      | 13j     | Moyen        |
 //	| 5  | Déploiement logiciel   | 7      | 10j     | Moyen        |
 //	| 6  | Organisation événement | 7      | 6j      | Moyen        |
-//	| 7  | Projet web fullstack   | 8      | 12j     | Difficile    |
+//	| 7  | Projet web fullstack   | 8      | 14j     | Difficile    |
 //	| 8  | Pipeline data ETL      | 9      | 12j     | Difficile    |
 //	| 9  | Rénovation appartement | 10     | 18j     | Difficile    |
 //	| 10 | Lancement produit      | 12     | 25j     | Très diff.   |

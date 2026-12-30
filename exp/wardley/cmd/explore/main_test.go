@@ -1,8 +1,48 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"testing"
+
+	wardleyexp "github.com/owulveryck/alphazego/exp/wardley"
+	"github.com/owulveryck/alphazego/mcts"
 )
+
+type failingProposer struct{}
+
+func (failingProposer) Propose(context.Context, string, int) ([]wardleyexp.Candidate, error) {
+	return nil, errors.New("proposer indisponible")
+}
+
+type constJudge struct{}
+
+func (constJudge) Score(context.Context, string) (float64, error) { return 0.5, nil }
+
+func TestMovedTo_NoMoveFound(t *testing.T) {
+	ctx := context.Background()
+	s := wardleyexp.NewState("App : III.5\n", "t", "q", 3, failingProposer{}, ctx)
+	next := mcts.NewAlphaMCTS(wardleyexp.NewEvaluator(ctx, constJudge{}), 1.4).RunMCTS(s, 5)
+
+	if ws, ok := movedTo(s, next); ok {
+		t.Errorf("movedTo() = %v, true ; want false when RunMCTS returns the start state", ws)
+	}
+	if s.LastError() == nil {
+		t.Error("LastError() should explain why no move was found")
+	}
+}
+
+func TestMovedTo_Move(t *testing.T) {
+	ctx := context.Background()
+	s := wardleyexp.NewState("", "t", "q", 3, failingProposer{}, ctx)
+	child := wardleyexp.NewState("", "t", "q", 3, failingProposer{}, ctx)
+	if ws, ok := movedTo(s, child); !ok || ws != child {
+		t.Errorf("movedTo() = %v, %v ; want child, true", ws, ok)
+	}
+	if _, ok := movedTo(s, nil); ok {
+		t.Error("movedTo(nil) should be false")
+	}
+}
 
 func TestParseCandidatesValid(t *testing.T) {
 	text := `[{"description":"Evolve DB","wtg2":"App : III.5\nDB : III.5\n","confidence":0.8}]`

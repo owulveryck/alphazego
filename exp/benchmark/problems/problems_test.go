@@ -94,18 +94,26 @@ func TestFormatPrompt_ContainsRules(t *testing.T) {
 	}
 }
 
-func TestAllProblems_OptimalAtLeastSumCriticalPath(t *testing.T) {
+func TestAllProblems_OptimalIsCriticalPath(t *testing.T) {
 	for _, p := range All() {
-		// L'optimal doit être au moins la durée de la tâche la plus longue
-		maxDuration := 0
+		// Fin au plus tôt de chaque tâche. Les tâches sont déclarées après
+		// leurs dépendances, un seul passage suffit.
+		end := make(map[string]int, len(p.Tasks))
+		makespan := 0
 		for _, task := range p.Tasks {
-			if task.Duration > maxDuration {
-				maxDuration = task.Duration
+			start := 0
+			for _, dep := range task.Dependencies {
+				depEnd, ok := end[dep]
+				if !ok {
+					t.Fatalf("%s: %q doit être déclarée après sa dépendance %q", p.Name, task.Name, dep)
+				}
+				start = max(start, depEnd)
 			}
+			end[task.Name] = start + task.Duration
+			makespan = max(makespan, end[task.Name])
 		}
-		if p.Optimal < maxDuration {
-			t.Errorf("%s: optimal=%d < durée max tâche=%d",
-				p.Name, p.Optimal, maxDuration)
+		if p.Optimal != makespan {
+			t.Errorf("%s: optimal=%d, chemin critique=%d", p.Name, p.Optimal, makespan)
 		}
 	}
 }

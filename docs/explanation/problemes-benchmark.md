@@ -127,7 +127,7 @@ Chemin critique : Réserver salle → Décoration → Sono → Accueil = 1 + 3 +
 
 **Intérêt** : deux sous-projets indépendants (salle et traiteur) démarrent en parallèle. Le modèle doit identifier les deux chaînes et trouver la plus longue.
 
-### 7. Projet web fullstack (8 tâches, optimal = 12)
+### 7. Projet web fullstack (8 tâches, optimal = 14)
 
 Un projet logiciel complet avec frontend, backend et infrastructure.
 
@@ -137,9 +137,9 @@ Specs(2) ──┬── Design UI(3) ── Frontend(4) ──────┐
            └── Backend API(5) ───────────────────┘
 ```
 
-Chemin critique : Specs → Backend API → Intégration → Recette = 2 + 5 + 3 + 2 = 12.
+Chemin critique : Specs → Design UI → Frontend → Intégration → Recette = 2 + 3 + 4 + 3 + 2 = 14.
 
-**Intérêt** : trois branches parallèles de longueurs différentes avec un point d'intégration. Le modèle doit gérer 8 tâches et identifier que le backend, pas le frontend ni l'infra, est le chemin critique.
+**Intérêt** : trois branches parallèles de longueurs différentes avec un point d'intégration. Le modèle doit gérer 8 tâches et identifier le chemin critique. Le piège est le backend : c'est la tâche la plus longue (5 jours), mais l'enchaînement Design UI puis Frontend (7 jours) dure davantage.
 
 ### 8. Pipeline data ETL (9 tâches, optimal = 12)
 
@@ -195,7 +195,7 @@ Chemin critique : Étude → Prototype → Tests → Design → Développement �
 | 4 | Construction maison | 6 | 5 | 13 | Moyen |
 | 5 | Déploiement logiciel | 7 | 8 | 10 | Moyen |
 | 6 | Organisation événement | 7 | 7 | 6 | Moyen |
-| 7 | Projet web fullstack | 8 | 8 | 12 | Difficile |
+| 7 | Projet web fullstack | 8 | 8 | 14 | Difficile |
 | 8 | Pipeline data ETL | 9 | 6 | 12 | Difficile |
 | 9 | Rénovation appartement | 10 | 9 | 18 | Difficile |
 | 10 | Lancement produit | 12 | 14 | 25 | Très difficile |

@@ -46,7 +46,7 @@ Le benchmark comprend 10 problemes de difficulte croissante, avec des structures
 | 4 | Construction maison | 6 | Multi-dependances | 13 jours |
 | 5 | Deploiement logiciel | 7 | Merge de branches | 10 jours |
 | 6 | Organisation evenement | 7 | 2 racines paralleles | 6 jours |
-| 7 | Projet web fullstack | 8 | 3 branches paralleles | 12 jours |
+| 7 | Projet web fullstack | 8 | 3 branches paralleles | 14 jours |
 | 8 | Pipeline data ETL | 9 | 3 sources -> fusion | 12 jours |
 | 9 | Renovation appartement | 10 | Dependances croisees | 18 jours |
 | 10 | Lancement produit | 12 | Tech/marketing/legal | 25 jours |
@@ -61,7 +61,7 @@ En mode MCTS (configs B et D), le probleme est traite via le package `decision/r
 2. **PossibleMoves** = le LLM genere 3 etapes de raisonnement candidates (temperature=0.8 pour la diversite)
 3. **Evaluator** = le meme LLM (temperature=0.0) score la qualite de chaque chemin de raisonnement
 4. **MCTS** = explore l'arbre des raisonnements possibles avec PUCT (15 iterations par etape)
-5. **Terminal** = le LLM produit une etape commencant par `CONCLUSION:` avec l'ordonnancement final
+5. **Terminal** = le LLM produit une etape commencant par `CONCLUSION:` avec l'ordonnancement final ; le LLM la score aussi, une conclusion fausse n'est donc pas une victoire
 
 ```
                     [Probleme]

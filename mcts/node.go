@@ -80,6 +80,13 @@ type mctsNode struct {
 	// isTerminal() pour éviter un double appel dans la boucle RunMCTS.
 	cachedEval         decision.ActorID
 	cachedEvalComputed bool
+
+	// terminalValues stocke le résultat de TerminalEvaluator.EvaluateTerminal.
+	// Un nœud terminal peut être visité à de nombreuses reprises alors que
+	// l'évaluation peut être coûteuse (appel LLM). La valeur nil est légitime,
+	// d'où le booléen séparé.
+	terminalValuesComputed bool
+	terminalValues         map[decision.ActorID]float64
 }
 
 // isTerminal returns true if this node represents a terminal state (win, loss, or draw).
@@ -90,6 +97,28 @@ func (n *mctsNode) isTerminal() bool {
 		n.cachedEvalComputed = true
 	}
 	return n.cachedEval != decision.Undecided
+}
+
+// outcome retourne l'issue à rétropropager depuis un nœud sans suite.
+//
+// Un état peut n'offrir aucun coup tout en étant [decision.Undecided] : State
+// malformé, ou génération des coups en échec (appel LLM). Rien n'indique alors
+// une défaite : l'issue est neutre, [decision.Stalemate], comme dans simulate.
+func (n *mctsNode) outcome() decision.ActorID {
+	if !n.isTerminal() {
+		return decision.Stalemate
+	}
+	return n.cachedEval
+}
+
+// evaluateTerminal retourne les valeurs de cet état terminal selon te, en les
+// cachant au premier appel. nil signifie que te laisse la valeur par défaut.
+func (n *mctsNode) evaluateTerminal(te TerminalEvaluator) map[decision.ActorID]float64 {
+	if !n.terminalValuesComputed {
+		n.terminalValues = te.EvaluateTerminal(n.state)
+		n.terminalValuesComputed = true
+	}
+	return n.terminalValues
 }
 
 // getPossibleMoves retourne les coups possibles, en les cachant au premier appel.

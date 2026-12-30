@@ -491,3 +491,172 @@ func TestExpandAll_NilPolicy(t *testing.T) {
 		t.Fatal("expected error for nil policy")
 	}
 }
+
+// --- TerminalEvaluator Tests ---
+
+// gradedState est un problème mono-acteur à un coup : la racine mène à des
+// états tous terminaux et tous « gagnés » du point de vue de Evaluate.
+type gradedState struct {
+	name     string
+	children []decision.State
+}
+
+func (s *gradedState) CurrentActor() decision.ActorID  { return 1 }
+func (s *gradedState) PreviousActor() decision.ActorID { return 1 }
+func (s *gradedState) ID() string                      { return s.name }
+func (s *gradedState) PossibleMoves() []decision.State { return s.children }
+func (s *gradedState) Evaluate() decision.ActorID {
+	if len(s.children) == 0 {
+		return 1
+	}
+	return decision.Undecided
+}
+
+// gradedEvaluator note les états terminaux d'après leur nom. Un état absent de
+// grades reçoit nil. La policy favorise le premier coup.
+type gradedEvaluator struct {
+	grades map[string]float64
+	calls  map[string]int
+}
+
+func (e *gradedEvaluator) Evaluate(s decision.State) ([]float64, map[decision.ActorID]float64) {
+	n := len(s.PossibleMoves())
+	policy := make([]float64, n)
+	for i := range policy {
+		policy[i] = 0.2 / float64(n-1)
+	}
+	policy[0] = 0.8
+	return policy, map[decision.ActorID]float64{1: 0}
+}
+
+func (e *gradedEvaluator) EvaluateTerminal(s decision.State) map[decision.ActorID]float64 {
+	e.calls[s.ID()]++
+	g, ok := e.grades[s.ID()]
+	if !ok {
+		return nil
+	}
+	return map[decision.ActorID]float64{1: g}
+}
+
+func gradedRoot() *gradedState {
+	return &gradedState{name: "root", children: []decision.State{
+		&gradedState{name: "faux"}, &gradedState{name: "juste"},
+	}}
+}
+
+func TestRunMCTS_TerminalEvaluator_PrefersBetterGrade(t *testing.T) {
+	eval := &gradedEvaluator{
+		grades: map[string]float64{"faux": -0.8, "juste": 0.9},
+		calls:  map[string]int{},
+	}
+	best := NewAlphaMCTS(eval, 1.5).RunMCTS(gradedRoot(), 200)
+	if best.ID() != "juste" {
+		t.Errorf("expected the well graded terminal state, got %q", best.ID())
+	}
+	// Les visites répétées d'un nœud terminal ne doivent pas réévaluer l'état.
+	for _, name := range []string{"faux", "juste"} {
+		if eval.calls[name] != 1 {
+			t.Errorf("EvaluateTerminal(%q) called %d times, expected 1", name, eval.calls[name])
+		}
+	}
+	if eval.calls["root"] != 0 {
+		t.Error("EvaluateTerminal must not be called on a non-terminal state")
+	}
+}
+
+func TestRunMCTS_TerminalEvaluator_NilKeepsDefault(t *testing.T) {
+	// Sans note, les deux états valent +1 : le prior départage.
+	eval := &gradedEvaluator{calls: map[string]int{}}
+	best := NewAlphaMCTS(eval, 1.5).RunMCTS(gradedRoot(), 200)
+	if best.ID() != "faux" {
+		t.Errorf("expected the prior to decide, got %q", best.ID())
+	}
+	if eval.calls["faux"] != 1 {
+		t.Errorf("nil result should be cached too, got %d calls", eval.calls["faux"])
+	}
+}
+
+func TestRunMCTS_TerminalEvaluator_IgnoresMalformedState(t *testing.T) {
+	// Undecided sans coup possible : l'état n'est pas terminal.
+	eval := &gradedEvaluatorNoMoves{}
+	NewAlphaMCTS(eval, 1.5).RunMCTS(&malformedState{}, 10)
+	if eval.terminalCalls != 0 {
+		t.Errorf("EvaluateTerminal called %d times on a non-terminal state", eval.terminalCalls)
+	}
+}
+
+type gradedEvaluatorNoMoves struct{ terminalCalls int }
+
+func (e *gradedEvaluatorNoMoves) Evaluate(decision.State) ([]float64, map[decision.ActorID]float64) {
+	return nil, nil
+}
+
+func (e *gradedEvaluatorNoMoves) EvaluateTerminal(decision.State) map[decision.ActorID]float64 {
+	e.terminalCalls++
+	return nil
+}
+
+// --- Nœuds sans coup possible ---
+
+// deadEndState est Undecided mais n'offre aucun coup, comme un état dont la
+// génération des coups a échoué.
+type deadEndState struct{ gradedState }
+
+func (s *deadEndState) Evaluate() decision.ActorID { return decision.Undecided }
+
+func TestDeadEnd_IsNeutral(t *testing.T) {
+	const visits = 5
+	tests := []struct {
+		name string
+		mcts *MCTS
+		want float64 // gain par visite
+	}{
+		{"AlphaZero", NewAlphaMCTS(&gradedEvaluator{calls: map[string]int{}}, 1.5), 0},
+		{"MCTS pur", NewMCTS(), 0.5},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			node := tt.mcts.newNode(&deadEndState{gradedState{name: "impasse"}}, nil)
+			node.getPossibleMoves()
+			for range visits {
+				if tt.mcts.evaluator != nil {
+					node.backpropagateTerminal()
+				} else {
+					node.backpropagate(node.outcome())
+				}
+			}
+			if got := node.wins / node.visits; got != tt.want {
+				t.Errorf("mean reward = %f, want %f", got, tt.want)
+			}
+		})
+	}
+}
+
+// failingMovesEvaluator se comporte comme un évaluateur LLM : sans coup
+// possible, il ne peut pas fournir de policy.
+type failingMovesEvaluator struct{ gradedEvaluator }
+
+func (e *failingMovesEvaluator) Evaluate(s decision.State) ([]float64, map[decision.ActorID]float64) {
+	if len(s.PossibleMoves()) == 0 {
+		return nil, nil
+	}
+	return e.gradedEvaluator.Evaluate(s)
+}
+
+func TestRunMCTS_DeadEndIsNotALoss(t *testing.T) {
+	// Le coup préféré par la policy mène à une panne, l'autre à un échec noté
+	// -0.5. La panne ne doit pas être traitée comme pire que l'échec.
+	root := &gradedState{name: "root", children: []decision.State{
+		&deadEndState{gradedState{name: "panne"}}, &gradedState{name: "échec"},
+	}}
+	eval := &failingMovesEvaluator{gradedEvaluator{
+		grades: map[string]float64{"échec": -0.5}, calls: map[string]int{},
+	}}
+	m := NewAlphaMCTS(eval, 1.5)
+	if best := m.RunMCTS(root, 200); best.ID() != "panne" {
+		t.Errorf("a failed branch was treated as a loss: got %q", best.ID())
+	}
+	if m.ExpandErrors() != 1 {
+		t.Errorf("ExpandErrors() = %d, want 1", m.ExpandErrors())
+	}
+}

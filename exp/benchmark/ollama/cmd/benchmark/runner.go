@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -38,6 +39,9 @@ func (ts *TokenStats) Total() int {
 
 // verbose contrôle l'affichage des logs détaillés.
 var verbose bool
+
+// errNoStep signale une recherche MCTS interrompue avant la fin du raisonnement.
+var errNoStep = errors.New("recherche interrompue")
 
 // Config décrit une configuration de benchmark.
 type Config struct {
@@ -77,6 +81,11 @@ func RunOneShot(ctx context.Context, baseURL, model string, problem problems.Pro
 }
 
 // RunMCTSReasoning résout le problème via le reasoning package + MCTS.
+//
+// Retourne une erreur si la recherche s'interrompt sans étape suivante, par
+// exemple quand le modèle ne répond plus. Sans cela, une réponse vide ou
+// partielle serait notée 0, alors qu'une panne en one-shot est exclue de la
+// moyenne.
 func RunMCTSReasoning(ctx context.Context, baseURL, model string, problem problems.Problem, iterations int, tokens *TokenStats) (string, error) {
 	gen := &modelGenerator{baseURL: baseURL, model: model, tokens: tokens}
 	judge := &modelJudge{baseURL: baseURL, model: model, tokens: tokens}
@@ -103,7 +112,8 @@ func RunMCTSReasoning(ctx context.Context, baseURL, model string, problem proble
 		result := m.RunMCTS(current, iterations)
 		next, ok := result.(*reasoning.State)
 		if !ok || next == current {
-			break
+			return "", fmt.Errorf("mcts: aucune étape trouvée après %d étape(s): %w",
+				len(current.Steps()), errors.Join(errNoStep, current.LastError()))
 		}
 		current = next
 
