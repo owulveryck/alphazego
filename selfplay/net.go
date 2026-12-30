@@ -29,11 +29,15 @@ type Net struct {
 	// et 1e-4.
 	Rate, L2 float64
 
+	// Terminal, s'il est renseigné, donne les gains de fin de partie, comme
+	// negotiation.Evaluator. Sinon, le gagnant reçoit 1 et les autres -1.
+	Terminal mcts.TerminalEvaluator
+
 	network *neural.Network
 	actors  []decision.ActorID // nil : une seule valeur
 }
 
-var _ mcts.Evaluator = (*Net)(nil)
+var _ mcts.TerminalEvaluator = (*Net)(nil)
 
 // NewNet relie au MCTS un réseau à une seule valeur. Ses dimensions doivent
 // correspondre à [board.Tensorizable] pour les états évalués.
@@ -104,6 +108,14 @@ func (n *Net) Evaluate(state decision.State) ([]float64, map[decision.ActorID]fl
 		values[actor] = predicted[i]
 	}
 	return policy, values
+}
+
+// EvaluateTerminal retourne les gains donnés par Terminal, ou nil sans lui.
+func (n *Net) EvaluateTerminal(state decision.State) map[decision.ActorID]float64 {
+	if n.Terminal == nil {
+		return nil
+	}
+	return n.Terminal.EvaluateTerminal(state)
 }
 
 // Learn fait un seul pas de gradient sur les exemples. Une [Memory] améliore

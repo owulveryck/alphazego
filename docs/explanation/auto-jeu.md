@@ -45,7 +45,7 @@ type Learner interface {
 `Table` et `Net` l'implémentent. On peut donc remplacer l'une par l'autre sans changer la boucle :
 
 ```go
-network, err := neural.New(27, 64, 9, 1, rng)
+network, err := neural.New(27, []int{64}, 9, 1, rng)
 // gérer err
 trainer, err := selfplay.NewTrainer(selfplay.NewNet(network), selfplay.DefaultConfig(), rng)
 ```
@@ -107,7 +107,7 @@ Mêmes réglages et mêmes graines que le tableau précédent :
 - **Le réseau n'a pas grandi.** Ce qui lui manquait, c'étaient des positions, pas des neurones.
 - **Le nombre de coups dépend du problème.** Sept coups couvrent tout le morpion. Dans un grand jeu, des ouvertures aussi longues donneraient surtout des positions sans intérêt.
 
-`TrainFrom` accepte toute fonction qui fournit un état : on peut aussi tirer au sort les paramètres d'un problème.
+`TrainFrom` accepte toute fonction qui fournit un état : on peut aussi tirer au sort les paramètres d'un problème, comme le fait [le réseau qui apprend à négocier](negociation.md#un-réseau-qui-apprend-à-négocier).
 
 Pour suivre l'apprentissage :
 

@@ -10,7 +10,7 @@ import (
 // Le réseau apprend deux situations opposées : selon l'entrée active, il doit
 // choisir l'action 0 et gagner, ou l'action 1 et perdre.
 func ExampleNetwork_Train() {
-	n, err := neural.New(2, 8, 3, 1, rand.New(rand.NewSource(1)))
+	n, err := neural.New(2, []int{8}, 3, 1, rand.New(rand.NewSource(1)))
 	if err != nil {
 		fmt.Println(err)
 		return

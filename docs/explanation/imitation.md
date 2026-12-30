@@ -51,7 +51,7 @@ go run ./exp/imitation/cmd -iterations 100
 `selfplay.NewNet` relie un réseau au moteur, pour tout état qui implémente `board.Tensorizable` :
 
 ```go
-network, err := neural.New(27, 64, 9, 1, rng) // 27 entrées, 64 neurones, 9 actions, 1 valeur
+network, err := neural.New(27, []int{64}, 9, 1, rng) // 27 entrées, une couche de 64 neurones, 9 actions, 1 valeur
 // gérer err, puis entraîner avec des exemples de selfplay.NewSample
 best := mcts.NewAlphaMCTS(selfplay.NewNet(network), 1.5).RunMCTS(state, 100)
 ```

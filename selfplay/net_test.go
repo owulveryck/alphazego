@@ -13,7 +13,7 @@ import (
 
 func newNet(t *testing.T, inputs, actions int) (*Net, *neural.Network) {
 	t.Helper()
-	network, err := neural.New(inputs, 8, actions, 1, rand.New(rand.NewSource(1)))
+	network, err := neural.New(inputs, []int{8}, actions, 1, rand.New(rand.NewSource(1)))
 	if err != nil {
 		t.Fatal(err)
 	}

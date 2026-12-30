@@ -158,7 +158,7 @@ func TestErrors(t *testing.T) {
 // période d'auto-jeu, sans professeur.
 func TestSelfPlay_Memory(t *testing.T) {
 	rng := rand.New(rand.NewSource(1))
-	network, err := neural.New(27, 64, 9, 1, rng)
+	network, err := neural.New(27, []int{64}, 9, 1, rng)
 	if err != nil {
 		t.Fatal(err)
 	}

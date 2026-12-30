@@ -4,10 +4,10 @@
 //
 // # Architecture
 //
-//	entrées ──> couche cachée (ReLU) ──┬──> policy : un logit par action, softmax
-//	                                   └──> value  : des nombres dans [-1, 1], tanh
+//	entrées ──> couches cachées (ReLU) ──┬──> policy : un logit par action, softmax
+//	                                     └──> value  : des nombres dans [-1, 1], tanh
 //
-// Les deux têtes partagent la couche cachée : ce qui aide à prédire le résultat
+// Les deux têtes partagent les couches cachées : ce qui aide à prédire le résultat
 // aide aussi à choisir un coup.
 //
 // # Conventions

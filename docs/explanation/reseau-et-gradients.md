@@ -16,6 +16,17 @@ La [table de l'auto-jeu](auto-jeu.md) ne sait rien d'une position jamais rencont
 
 Les deux têtes partagent la couche cachée. Repérer une menace sert à la fois à choisir un coup et à prédire le résultat.
 
+## Une ou plusieurs couches
+
+`neural.New` reçoit la taille de chaque couche cachée :
+
+```go
+neural.New(27, []int{64}, 9, 1, rng)      // une couche : le morpion
+neural.New(16, []int{64, 64}, 13, 2, rng) // deux couches : la négociation
+```
+
+La première couche repère des motifs simples, la suivante les combine. Au morpion, une seule suffit : avec la solution exacte pour modèle, une deuxième n'améliore presque pas les réponses sur des positions cachées. En négociation, la bonne offre dépend de la patience, de la solution de repli et du nombre d'offres restantes **à la fois**, et la deuxième couche aide : beaucoup avec la solution exacte pour modèle, un peu par auto-jeu. Voir [Un réseau qui apprend à négocier](negociation.md#un-réseau-qui-apprend-à-négocier).
+
 ## Apprendre : descendre la pente
 
 La perte mesure l'erreur du réseau sur un exemple (voir [Formules](../reference/formules.md)) :
@@ -34,7 +45,8 @@ Le gradient se calcule en remontant des sorties vers les entrées (`backward` da
 |---|---|---|
 | Logits de la policy | `p - π` | Trop confiant : baisser. Pas assez : monter. |
 | Entrée de `tanh` | `2(v - z)(1 - v²)` | L'erreur, amortie quand `v` approche de ±1 |
-| Neurone caché | somme des erreurs des deux têtes, pondérées | Sa part de responsabilité |
+| Neurone de la dernière couche cachée | somme des erreurs des deux têtes, pondérées | Sa part de responsabilité |
+| Neurone d'une couche précédente | somme des erreurs de la couche suivante, pondérées | Idem, une couche plus bas |
 | Entrée de `ReLU` | la même si le neurone est actif, sinon 0 | Un neurone éteint n'apprend pas |
 
 ## Une valeur par acteur
@@ -44,7 +56,7 @@ Beaucoup de problèmes ne sont pas à somme nulle. Dans une négociation, un éc
 Le réseau peut donc prédire plusieurs valeurs, et `selfplay.NewActorNet` les attribue aux acteurs :
 
 ```go
-network, err := neural.New(inputs, 64, actions, 2, rng) // 2 valeurs
+network, err := neural.New(inputs, []int{64}, actions, 2, rng) // 2 valeurs
 // gérer err
 net, err := selfplay.NewActorNet(network, 1, 2)         // acteurs, dans l'ordre du jeu
 ```
@@ -52,6 +64,8 @@ net, err := selfplay.NewActorNet(network, 1, 2)         // acteurs, dans l'ordre
 - **L'acteur courant vient toujours en premier.** Le réseau voit chaque situation du point de vue de celui qui doit jouer, et n'a pas à l'apprendre deux fois.
 - **La liste des acteurs est explicite.** Après un refus, la même partie fait une contre-offre : elle joue deux fois de suite, et « l'acteur précédent » n'est pas l'adversaire.
 - **La perte fait la moyenne des erreurs de valeur.** La policy garde ainsi le même poids quel que soit le nombre d'acteurs.
+
+Quand la partie ne désigne pas de gagnant, `Net.Terminal` donne les gains de fin de partie, par exemple `negotiation.Evaluator{}`.
 
 Un réseau à une valeur (`NewNet`) refuse d'apprendre si les gains ne sont pas opposés ou si un acteur joue deux fois de suite. Sans ce contrôle, il apprendrait des gains faux sans que rien ne le signale.
 
