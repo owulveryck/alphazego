@@ -4,12 +4,9 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log"
-	"path/filepath"
 	"time"
 
 	"github.com/owulveryck/alphazego/decision/samples/haggling"
@@ -23,18 +20,9 @@ func main() {
 	category := flag.Int("category", 0, "grande catégorie eBay, par exemple 11450 pour les vêtements (0 = toutes)")
 	flag.Parse()
 
-	// Les deux fichiers sont lus en même temps : le second prend quelques minutes.
 	start := time.Now()
-	var offers []ebay.Offer
-	var offersErr error
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		offers, offersErr = read(filepath.Join(*dir, "anon_bo_threads.csv.gz"), ebay.ReadOffers)
-	}()
-	listings, err := read(filepath.Join(*dir, "anon_bo_lists.csv.gz"), ebay.ReadListings)
-	<-done
-	if err := errors.Join(offersErr, err); err != nil {
+	offers, listings, err := ebay.Read(*dir)
+	if err != nil {
 		log.Fatal(err)
 	}
 	log.Printf("%d offres lues en %v", len(offers), time.Since(start).Round(time.Second))
@@ -67,15 +55,4 @@ func main() {
 	for _, r := range invented[6:20] {
 		fmt.Printf("%4.0f %% %7.1f %% %6.1f %% %6.1f %%\n", 100*r.Offer, 100*r.Accepted, 100*r.Countered, 100*r.Declined)
 	}
-}
-
-// read ouvre un fichier compressé, le lit et le ferme.
-func read[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
-	file, err := ebay.Open(path)
-	if err != nil {
-		var none T
-		return none, err
-	}
-	result, err := parse(file)
-	return result, errors.Join(err, file.Close())
 }

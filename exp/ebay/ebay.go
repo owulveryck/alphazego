@@ -22,6 +22,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"time"
@@ -71,18 +73,43 @@ func (o Offer) Accepted() bool { return o.Answer == Accepted || o.Answer == Auto
 type Listing struct {
 	Price    float32 // prix affiché, 0 si l'objet est inconnu
 	Floor    float32 // seuil sous lequel eBay refuse à la place du vendeur, 0 s'il n'y en a pas
-	Category int32   // grande catégorie (meta_categ_id)
+	Usual    float32 // prix moyen du même produit vendu à prix fixe, sans négociation, 0 si inconnu
+	Seller   uint32
+	Feedback uint32 // note du vendeur à la mise en vente : ses évaluations positives moins les négatives, 0 au moins
+	Category int32  // grande catégorie (meta_categ_id)
+	Start    int32  // mise en vente, en jours depuis le 1er janvier 2012
+	Used     bool   // objet d'occasion
 }
 
-// Listings contient les annonces, par numéro d'objet.
-type Listings []Listing
+// firstUsed est le plus petit code d'état (item_cndtn_id) d'un objet d'occasion. Les
+// codes inférieurs sont les objets neufs ou remis à neuf.
+const firstUsed = 2750
+
+// Listings contient les annonces, par numéro d'objet. Elles sont rangées par pages :
+// agrandir un seul tableau de cette taille prendrait trois fois sa mémoire.
+type Listings [][]Listing
+
+const pageSize = 1 << 16
 
 // Of retourne l'annonce d'un objet. ok est faux si son prix affiché est inconnu.
 func (l Listings) Of(item uint32) (listing Listing, ok bool) {
-	if int(item) >= len(l) || l[item].Price <= 0 {
+	page, i := int(item/pageSize), item%pageSize
+	if page >= len(l) || l[page] == nil || l[page][i].Price <= 0 {
 		return Listing{}, false
 	}
-	return l[item], true
+	return l[page][i], true
+}
+
+// set enregistre l'annonce d'un objet.
+func (l *Listings) set(item int, listing Listing) {
+	page := item / pageSize
+	for page >= len(*l) {
+		*l = append(*l, nil)
+	}
+	if (*l)[page] == nil {
+		(*l)[page] = make([]Listing, pageSize)
+	}
+	(*l)[page][item%pageSize] = listing
 }
 
 // Open ouvre un fichier compressé avec gzip. Il est décompressé à part, pendant que
@@ -105,23 +132,60 @@ func Open(path string) (io.ReadCloser, error) {
 	return r, nil
 }
 
+// Read lit les deux fichiers du NBER dans le dossier dir, en même temps. Il faut deux à
+// trois minutes et plusieurs gigaoctets de mémoire.
+func Read(dir string) ([]Offer, Listings, error) {
+	// Par défaut, Go laisse la mémoire perdue atteindre celle qui sert avant de faire le
+	// ménage. Ici, ce serait plusieurs gigaoctets.
+	defer debug.SetGCPercent(debug.SetGCPercent(20))
+	var offers []Offer
+	var offersErr error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		offers, offersErr = readFile(filepath.Join(dir, "anon_bo_threads.csv.gz"), ReadOffers)
+	}()
+	listings, err := readFile(filepath.Join(dir, "anon_bo_lists.csv.gz"), ReadListings)
+	<-done
+	if err := errors.Join(offersErr, err); err != nil {
+		return nil, nil, err
+	}
+	return offers, listings, nil
+}
+
+// readFile ouvre un fichier compressé, le lit et le ferme.
+func readFile[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
+	file, err := Open(path)
+	if err != nil {
+		var none T
+		return none, err
+	}
+	result, err := parse(file)
+	return result, errors.Join(err, file.Close())
+}
+
 // ReadListings lit le fichier des annonces.
 func ReadListings(r io.Reader) (Listings, error) {
-	t, err := newTable(r, "anon_item_id", "start_price_usd", "decline_price", "meta_categ_id")
+	t, err := newTable(r, "anon_item_id", "start_price_usd", "decline_price", "meta_categ_id",
+		"anon_slr_id", "fdbk_score_start", "auct_start_dt", "item_cndtn_id", "ref_price3", "ref_price4")
 	if err != nil {
 		return nil, err
 	}
 	var listings Listings
 	for t.next() {
 		item := t.integer(0, maxItem)
-		l := Listing{Price: t.number(1), Floor: t.number(2), Category: int32(t.integer(3, 1<<31-1))}
+		l := Listing{
+			Price: t.number(1), Floor: t.number(2), Category: int32(t.integer(3, 1<<31-1)),
+			Seller: uint32(t.integer(4, 1<<32-1)), Feedback: t.feedback(5), Start: t.day(6),
+			Used: t.number(7) >= firstUsed, Usual: t.number(8),
+		}
+		if l.Usual == 0 { // pas de vente sous le même titre : le même produit suffit
+			l.Usual = t.number(9)
+		}
 		if t.err != nil {
 			break
 		}
-		if item >= len(listings) {
-			listings = append(listings, make(Listings, item+1-len(listings))...)
-		}
-		listings[item] = l
+		listings.set(item, l)
 	}
 	return listings, t.err
 }
@@ -203,10 +267,11 @@ type table struct {
 	fields  [][]byte
 	line    int
 	err     error
+	days    map[string]int32 // jours déjà lus : il y en a peu, et les relire est lent
 }
 
 func newTable(r io.Reader, names ...string) (*table, error) {
-	t := &table{scan: bufio.NewScanner(r), names: names, line: 1}
+	t := &table{scan: bufio.NewScanner(r), names: names, line: 1, days: map[string]int32{}}
 	t.scan.Buffer(make([]byte, 1<<20), 1<<20)
 	if !t.scan.Scan() {
 		return nil, errors.Join(errors.New("ebay: fichier vide"), t.scan.Err())
@@ -284,6 +349,15 @@ func (t *table) number(i int) float32 {
 	return float32(x)
 }
 
+// feedback lit la note d'un vendeur. Quelques-unes sont négatives : elles comptent pour 0.
+func (t *table) feedback(i int) uint32 {
+	field := t.fields[t.columns[i]]
+	if len(field) > 0 && field[0] == '-' {
+		return 0
+	}
+	return uint32(t.number(i))
+}
+
 // origin est la date à partir de laquelle on compte les secondes.
 var origin = time.Date(2012, 1, 1, 0, 0, 0, 0, time.UTC).Unix()
 
@@ -294,4 +368,20 @@ func (t *table) date(i int) int32 {
 		t.fail(i)
 	}
 	return int32(at.Unix() - origin)
+}
+
+// day lit un jour comme 03jul2012.
+func (t *table) day(i int) int32 {
+	field := t.fields[t.columns[i]]
+	day, ok := t.days[string(field)]
+	if !ok {
+		at, err := time.Parse("02Jan2006", string(field))
+		if err != nil {
+			t.fail(i)
+			return 0
+		}
+		day = int32((at.Unix() - origin) / (24 * 3600))
+		t.days[string(field)] = day
+	}
+	return day
 }

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
+	"sync"
 )
 
 // Sample est un exemple d'apprentissage.
@@ -92,6 +94,9 @@ func sampleLoss(a activations, s Sample) float64 {
 // Train effectue un pas de descente de gradient sur le lot et retourne la perte
 // mesurée avant ce pas. rate est la longueur du pas, l2 le poids de la
 // régularisation (1e-4 dans AlphaGo Zero).
+//
+// Un grand lot est réparti entre les cœurs de l'ordinateur. Le résultat ne dépend pas
+// de leur nombre.
 func (n *Network) Train(batch []Sample, rate, l2 float64) (float64, error) {
 	if err := n.checkBatch(batch); err != nil {
 		return 0, err
@@ -103,17 +108,41 @@ func (n *Network) Train(batch []Sample, rate, l2 float64) (float64, error) {
 	return loss, nil
 }
 
+// chunk est le nombre d'exemples confiés d'un coup à un cœur. Cette taille ne dépend
+// pas de l'ordinateur : le résultat non plus, quel que soit son nombre de cœurs.
+const chunk = 32
+
 // gradient retourne la perte et sa dérivée par rapport à chaque paramètre, dans
-// l'ordre de params. Le lot doit être valide.
+// l'ordre de params. Le lot doit être valide. Au-delà de [chunk] exemples, le calcul
+// est réparti entre les cœurs.
 func (n *Network) gradient(batch []Sample, l2 float64) (float64, []float64) {
-	grad := make([]float64, len(n.params))
-	g := n.view(grad)
 	scale := 1 / float64(len(batch))
-	var loss float64
-	for _, s := range batch {
-		a := n.forward(s.Features, s.Legal)
-		loss += scale * sampleLoss(a, s)
-		n.backward(a, s, scale, g)
+	chunks := slices.Collect(slices.Chunk(batch, chunk))
+	losses, grads := make([]float64, len(chunks)), make([][]float64, len(chunks))
+	compute := func(c int) {
+		grads[c] = make([]float64, len(n.params))
+		g := n.view(grads[c])
+		for _, s := range chunks[c] {
+			a := n.forward(s.Features, s.Legal)
+			losses[c] += scale * sampleLoss(a, s)
+			n.backward(a, s, scale, g)
+		}
+	}
+	var wait sync.WaitGroup
+	for c := 1; c < len(chunks); c++ {
+		wait.Go(func() { compute(c) })
+	}
+	compute(0)
+	wait.Wait()
+
+	// Les morceaux sont additionnés dans l'ordre, pas dans celui où ils finissent :
+	// l'ordre change les arrondis.
+	loss, grad := losses[0], grads[0]
+	for c := 1; c < len(chunks); c++ {
+		loss += losses[c]
+		for i, x := range grads[c] {
+			grad[i] += x
+		}
 	}
 	for i, p := range n.params {
 		grad[i] += 2 * l2 * p

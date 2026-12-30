@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"runtime"
+	"slices"
 	"testing"
 
 	"github.com/owulveryck/alphazego/decision/board/samples/tictactoe"
@@ -126,6 +128,35 @@ func TestGradient(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestGradient_ManyExamples : répartir un grand lot entre les cœurs ne change rien. Le
+// résultat est la moyenne des exemples, et toujours exactement le même.
+func TestGradient_ManyExamples(t *testing.T) {
+	n := newNetwork(t, 5, []int{7, 6}, 4, 2)
+	batch := randomBatch(rand.New(rand.NewSource(2)), 3*chunk+5, 5, 4, 2)
+	loss, grad := n.gradient(batch, 0.01)
+	var meanLoss float64
+	mean := make([]float64, len(grad))
+	for _, s := range batch {
+		l, g := n.gradient([]Sample{s}, 0.01)
+		meanLoss += l / float64(len(batch))
+		for i, x := range g {
+			mean[i] += x / float64(len(batch))
+		}
+	}
+	if math.Abs(loss-meanLoss) > 1e-12 {
+		t.Errorf("perte %v, %v en moyenne", loss, meanLoss)
+	}
+	for i := range grad {
+		if math.Abs(grad[i]-mean[i]) > 1e-12 {
+			t.Errorf("paramètre %d : gradient %v, %v en moyenne", i, grad[i], mean[i])
+		}
+	}
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	if l, g := n.gradient(batch, 0.01); l != loss || !slices.Equal(g, grad) {
+		t.Error("le résultat dépend du nombre de cœurs")
 	}
 }
 
