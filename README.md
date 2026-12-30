@@ -95,7 +95,9 @@ Avec l'option `-past`, le programme devine les habitudes d'un vendeur d'après s
 
 Ce vendeur est-il réaliste ? `exp/ebay` le compare à 28 millions de vraies négociations eBay : il discute trop, et l'ancrage n'y apparaît pas à objet égal. Les premières offres de 50 à 65 % du prix affiché y ont le plus rapporté en moyenne.
 
-Trois niveaux y sont séparés : le **prix minimum** de l'objet, deviné pendant la discussion ; les **habitudes** du vendeur (`Habits`), devinées d'après son passé (`Profile`) ; et la **formule** qui en tire ses réponses, qui est une hypothèse.
+Un réseau peut-il le remplacer ? `exp/realseller` apprend à répondre comme les vrais vendeurs, puis cherche la meilleure offre face à lui. Sur des vendeurs jamais vus, il prédit mieux qu'un tableau de moyennes et que la formule réajustée. Ses conseils pour la première offre ne font pas mieux que « toujours 65 % ». Ce qui rapporte le plus, d'après les réponses observées, est de revenir après un refus : 40, puis 60, puis 80 % du prix affiché.
+
+Dans la formule, trois niveaux sont séparés : le **prix minimum** de l'objet, deviné pendant la discussion ; les **habitudes** du vendeur (`Habits`), devinées d'après son passé (`Profile`) ; et la **formule** qui en tire ses réponses, qui est une hypothèse.
 
 ### Raisonnement (`decision/reasoning`)
 
@@ -124,6 +126,8 @@ go run ./exp/imitation/cmd/autojeu             # un réseau apprend le morpion s
 go run ./exp/bargaining/cmd                    # un réseau apprend à négocier seul
 go run ./exp/sellers/cmd                       # deviner les habitudes d'un vendeur
 go run ./exp/ebay/cmd -data ~/ebay             # réactions de vrais vendeurs (données à télécharger)
+go run ./exp/realseller/cmd/train -data ~/ebay # un réseau apprend à répondre comme eux
+go run ./exp/realseller/cmd/advise -price 100  # quelle offre faire face à ce vendeur appris ?
 ```
 
 ## Structure
@@ -146,6 +150,7 @@ exp/                               Expériences
 ├── bargaining/                    Un réseau apprend à négocier par auto-jeu
 ├── sellers/                       Deviner les habitudes d'un vendeur d'après son passé
 ├── ebay/                          Mesurer les réactions de vrais vendeurs, sur 28 millions de négociations
+├── realseller/                    Un réseau répond comme un vrai vendeur, et l'acheteur cherche sa meilleure offre
 ├── benchmark/                     Raisonnement par LLM : problèmes, Vertex AI et Ollama (modules séparés)
 └── wardley/                       Exploration de cartes Wardley avec un LLM (module séparé)
 ```
@@ -160,6 +165,7 @@ exp/                               Expériences
 - [Acheter à un vendeur dont on ignore le secret](docs/explanation/vendeur-inconnu.md) -- quelle offre faire, puis la suivante
 - [Deviner les habitudes d'un vendeur](docs/explanation/habitudes-vendeur.md) -- ce que ses négociations passées apprennent
 - [Ce que font les vrais vendeurs](docs/explanation/vraies-negociations.md) -- 28 millions de négociations eBay
+- [Un réseau qui répond comme un vrai vendeur](docs/explanation/vendeur-appris.md) -- ce qu'il apprend, et comment il peut tromper l'acheteur
 - [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications

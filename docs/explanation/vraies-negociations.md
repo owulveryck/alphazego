@@ -11,7 +11,7 @@ go run ./exp/ebay/cmd -data ~/ebay
 go run ./exp/ebay/cmd -data ~/ebay -min 100 -max 500   # objets affichés de 100 à 500 $
 ```
 
-La lecture prend environ deux minutes et jusqu'à 7 Go de mémoire.
+La lecture prend environ deux minutes et jusqu'à 6 Go de mémoire.
 
 ## La réaction à une première offre
 
@@ -60,7 +60,7 @@ Non. Voici les réponses immédiates à une première offre de 60 % :
 - **Il est trop sensible à l'ancrage** : 0,3 dans le modèle, presque 0 dans les données.
 - **Il s'en va pour de bon.** Sur eBay, un acheteur refusé peut refaire une offre.
 
-La méthode reste valable : la recherche trouve la meilleure stratégie *face au vendeur qu'on lui donne*. C'est ce vendeur qu'il faut remplacer, par exemple par un réseau qui apprend à répondre comme les vrais.
+La méthode reste valable : la recherche trouve la meilleure stratégie *face au vendeur qu'on lui donne*. C'est ce vendeur qu'il faut remplacer : [un réseau apprend à répondre comme les vrais](vendeur-appris.md).
 
 ## Limites
 

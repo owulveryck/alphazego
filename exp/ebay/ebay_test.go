@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -26,9 +27,21 @@ const threads = offersHeader +
 	"7,1,20,01jan2012 12:00:00,2,7,90\n" +
 	"3,1,10,01jan2012 00:00:09,0,9,30\n"
 
-const lists = "start_price_usd,anon_item_id,decline_price,meta_categ_id\n" +
-	"100,7,,1\n" +
-	"40,3,25.5,11450\n"
+const (
+	listsHeader = "start_price_usd,anon_item_id,decline_price,meta_categ_id,anon_slr_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4\n"
+	lists       = listsHeader +
+		"100,7,,1,5,-1,31dec2011,1000,,\n" +
+		"40,3,25.5,11450,6,320,02jan2012,3000,38,35\n"
+)
+
+// listed décrit des annonces à 100 $, dont seul le numéro compte.
+func listed(items ...string) string {
+	data := listsHeader
+	for _, item := range items {
+		data += "100," + item + ",,1,5,0,01jan2012,1000,,\n"
+	}
+	return data
+}
 
 func offers(t *testing.T, data string) []Offer {
 	t.Helper()
@@ -76,10 +89,23 @@ func TestReadOffers(t *testing.T) {
 
 func TestReadListings(t *testing.T) {
 	l := listings(t, lists)
-	if got, ok := l.Of(3); !ok || got != (Listing{Price: 40, Floor: 25.5, Category: 11450}) {
-		t.Errorf("objet 3 : %v, %v", got, ok)
+	want := Listing{Price: 40, Floor: 25.5, Usual: 38, Seller: 6, Feedback: 320, Category: 11450, Start: 1, Used: true}
+	if got, ok := l.Of(3); !ok || got != want {
+		t.Errorf("objet 3 : %+v, %v", got, ok)
 	}
-	for _, unknown := range []uint32{4, 8} {
+	// Note négative, mise en vente avant 2012, neuf, prix habituel inconnu.
+	if got, ok := l.Of(7); !ok || got != (Listing{Price: 100, Seller: 5, Category: 1, Start: -1}) {
+		t.Errorf("objet 7 : %+v, %v", got, ok)
+	}
+	far := strconv.Itoa(3*pageSize + 2)
+	l = listings(t, listed("4", far)+"50,5,,1,5,0,01jan2012,2750,,12\n")
+	if got, _ := l.Of(5); got.Usual != 12 || !got.Used {
+		t.Errorf("à défaut du même titre, le même produit donne le prix habituel : %+v", got)
+	}
+	if got, ok := l.Of(3*pageSize + 2); !ok || got.Price != 100 {
+		t.Errorf("objet %s : %+v, %v", far, got, ok)
+	}
+	for _, unknown := range []uint32{3, 8, pageSize + 4, 4 * pageSize} {
 		if _, ok := l.Of(unknown); ok {
 			t.Errorf("l'objet %d devrait être inconnu", unknown)
 		}
@@ -141,10 +167,7 @@ func TestReactions_AnswersAndSkips(t *testing.T) {
 		row("6", "0", "1", "0") + // offre nulle
 		row("7", "2", "1", "50") + // début manquant
 		row("9", "0", "1", "50") // annonce inconnue
-	list := "anon_item_id,start_price_usd,decline_price,meta_categ_id\n"
-	for _, id := range []string{"1", "2", "3", "4", "5", "6", "7"} {
-		list += id + ",100,,1\n"
-	}
+	list := listed("1", "2", "3", "4", "5", "6", "7")
 	reactions, skipped := Reactions(offers(t, data), listings(t, list), nil)
 	r := reactions[10]
 	if skipped != 4 || r.Count != 4 || r.Accepted != .5 || r.Declined != .25 || r.AutoDeclined != 0 || r.Expired != .25 || r.Bought != .5 {
@@ -173,7 +196,8 @@ func TestRead_Errors(t *testing.T) {
 		}
 	}
 	for name, data := range map[string]string{
-		"vide": "", "catégorie vide": lists + "10,8,,\n", "prix": lists + "x,8,,1\n",
+		"vide": "", "catégorie vide": lists + "10,8,,,5,0,01jan2012,1000,,\n", "prix": lists + "x,8,,1,5,0,01jan2012,1000,,\n",
+		"jour": lists + "10,8,,1,5,0,32jan2012,1000,,\n", "note": lists + "10,8,,1,5,x,01jan2012,1000,,\n",
 	} {
 		if _, err := ReadListings(strings.NewReader(data)); err == nil {
 			t.Errorf("annonces, %s : erreur attendue", name)
@@ -181,15 +205,44 @@ func TestRead_Errors(t *testing.T) {
 	}
 }
 
-func TestOpen(t *testing.T) {
-	var packed bytes.Buffer
-	w := gzip.NewWriter(&packed)
-	if _, err := io.WriteString(w, threads); err != nil {
+// packed compresse un texte avec gzip.
+func packed(t *testing.T, text string) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	if _, err := io.WriteString(w, text); err != nil {
 		t.Fatal(err)
 	}
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
+	return b.Bytes()
+}
+
+func TestRead(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name), packed(t, text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("anon_bo_threads.csv.gz", threads)
+	if _, _, err := Read(dir); err == nil {
+		t.Error("annonces absentes : erreur attendue")
+	}
+	write("anon_bo_lists.csv.gz", lists)
+	o, l, err := Read(dir)
+	if err != nil || !reflect.DeepEqual(o, offers(t, threads)) || !reflect.DeepEqual(l, listings(t, lists)) {
+		t.Errorf("%v, %v, %v", o, l, err)
+	}
+	write("anon_bo_threads.csv.gz", "vide")
+	if o, l, err := Read(dir); err == nil || o != nil || l != nil {
+		t.Errorf("offres illisibles : %v, %v, %v", o, l, err)
+	}
+}
+
+func TestOpen(t *testing.T) {
+	packed := packed(t, threads)
 	dir := t.TempDir()
 	write := func(name string, data []byte) string {
 		path := filepath.Join(dir, name)
@@ -206,11 +259,11 @@ func TestOpen(t *testing.T) {
 		got, err := ReadOffers(file)
 		return got, errors.Join(err, file.Close())
 	}
-	if got, err := read(write("bon.gz", packed.Bytes())); err != nil || len(got) != 6 {
+	if got, err := read(write("bon.gz", packed)); err != nil || len(got) != 6 {
 		t.Errorf("%d offres, erreur %v", len(got), err)
 	}
 	// Un téléchargement interrompu doit se voir.
-	if _, err := read(write("coupé.gz", packed.Bytes()[:packed.Len()-9])); err == nil {
+	if _, err := read(write("coupé.gz", packed[:len(packed)-9])); err == nil {
 		t.Error("archive coupée : erreur attendue")
 	}
 	if _, err := read(write("texte.gz", []byte(threads))); err == nil {
@@ -226,7 +279,7 @@ func TestAnchoring(t *testing.T) {
 		return item + "," + buyer + "," + buyer + ",01jan2012 00:00:00,0,7," + offer + "\n" +
 			item + "," + buyer + "," + buyer + ",01jan2012 01:00:00,2,2," + ask + "\n"
 	}
-	list := "anon_item_id,start_price_usd,decline_price,meta_categ_id\n1,100,,1\n2,100,,1\n3,100,,1\n"
+	list := listed("1", "2", "3")
 	near := func(name string, got, want float64) {
 		t.Helper()
 		if math.Abs(got-want) > 1e-6 {

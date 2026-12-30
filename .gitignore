@@ -22,3 +22,6 @@ go.work
 
 # Build output
 bin/
+
+# Réseau enregistré par exp/realseller/cmd/train
+/vendeur.json
