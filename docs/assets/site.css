@@ -71,8 +71,12 @@ a:hover { text-decoration-thickness: 2px; }
 .sommaire p { color: var(--mute); margin: 0 0 20px; }
 .sommaire section + section { margin-top: clamp(40px, 5vw, 68px); }
 .sommaire h2 { font-size: clamp(28px, 3.4vw, 42px); margin: 0 0 14px; padding-bottom: 12px; border-bottom: 5px solid var(--sun); }
-.sommaire ul { list-style: none; margin: 0; padding: 0; columns: 2 420px; column-gap: clamp(28px, 5vw, 72px); }
+.sommaire h3 { font-size: clamp(22px, 2.4vw, 28px); margin: 36px 0 4px; }
+.sommaire :is(ul, ol) { list-style: none; margin: 0; padding: 0; columns: 2 420px; column-gap: clamp(28px, 5vw, 72px); }
 .sommaire li { break-inside: avoid; padding: 0 0 20px; color: var(--mute); line-height: 1.45; }
+.sommaire ol { counter-reset: page; }
+.sommaire ol li { position: relative; padding-left: 34px; }
+.sommaire ol li::before { counter-increment: page; content: counter(page); position: absolute; left: 0; font: 800 21px/1.3 var(--title); color: var(--ink); }
 .sommaire li a { font: 600 21px/1.3 var(--title); }
 
 /* pages */
@@ -83,6 +87,7 @@ a:hover { text-decoration-thickness: 2px; }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1320px; margin: 0 auto; padding: 0 max(3vw, 16px); }
 .menu summary { font: 600 18px/1 var(--title); padding: 16px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
 .menu h2 { font-size: 18px; margin: 24px 0 6px; }
+.menu h3 { font-size: 15px; margin: 14px 0 2px; }
 .menu ul { list-style: none; margin: 0; padding: 0; font-size: 15px; line-height: 1.35; }
 .menu li a { display: block; padding: 6px 10px; margin-left: -10px; border-radius: 8px; color: var(--mute); text-decoration: none; }
 .menu li a:hover { color: var(--ink); background: var(--soft); }

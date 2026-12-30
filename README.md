@@ -174,18 +174,32 @@ Pour commencer :
 - [Quel prix proposer ?](docs/tutorials/quel-prix-proposer.md) -- conseiller un acheteur face à un vendeur qui a des habitudes
 - [Les mots du projet](docs/reference/glossaire.md) -- MCTS, cpuct, BATNA, gradient : chaque mot technique avec un exemple
 
-Pour comprendre :
+Pour comprendre, par thème et dans l'ordre de lecture :
 
-- [Framework générique](docs/explanation/framework-generique.md) -- pourquoi State est plus qu'un jeu
-- [L'auto-jeu](docs/explanation/auto-jeu.md) -- comment AlphaZero apprend de ses propres parties
-- [Un réseau et ses gradients](docs/explanation/reseau-et-gradients.md) -- comment le réseau apprend, et comment le vérifier
-- [Du par cœur à la généralisation](docs/explanation/imitation.md) -- le réseau face à des positions jamais vues
-- [Négocier avec MCTS](docs/explanation/negociation.md) -- offres alternées et comparaison à l'équilibre exact
-- [Acheter à un vendeur dont on ignore le secret](docs/explanation/vendeur-inconnu.md) -- quelle offre faire, puis la suivante
-- [Deviner les habitudes d'un vendeur](docs/explanation/habitudes-vendeur.md) -- ce que ses négociations passées apprennent
-- [Ce que font les vrais vendeurs](docs/explanation/vraies-negociations.md) -- 28 millions de négociations eBay
-- [Un réseau qui répond comme un vrai vendeur](docs/explanation/vendeur-appris.md) -- ce qu'il apprend, et comment il peut tromper l'acheteur
-- [L'animation « Le prix caché »](docs/animation/README.md) -- l'achat d'un vélo, du premier essai à la dernière offre
+**MCTS**
+
+1. [L'algorithme MCTS](docs/explanation/mcts.md) -- explorer des suites de coups, et revenir vers celles qui réussissent
+2. [Framework générique](docs/explanation/framework-generique.md) -- pourquoi State est plus qu'un jeu
+
+**AlphaZero**
+
+1. [De MCTS à AlphaZero](docs/explanation/de-mcts-a-alphazero.md) -- ce qu'un réseau change dans la recherche
+2. [L'auto-jeu](docs/explanation/auto-jeu.md) -- comment AlphaZero apprend de ses propres parties
+3. [Un réseau et ses gradients](docs/explanation/reseau-et-gradients.md) -- comment le réseau apprend, et comment le vérifier
+4. [Du par cœur à la généralisation](docs/explanation/imitation.md) -- le réseau face à des positions jamais vues
+
+**Négociation**
+
+1. [Négocier avec MCTS](docs/explanation/negociation.md) -- offres alternées et comparaison à l'équilibre exact
+2. [Acheter à un vendeur dont on ignore le secret](docs/explanation/vendeur-inconnu.md) -- quelle offre faire, puis la suivante
+3. [Deviner les habitudes d'un vendeur](docs/explanation/habitudes-vendeur.md) -- ce que ses négociations passées apprennent
+4. [Ce que font les vrais vendeurs](docs/explanation/vraies-negociations.md) -- 28 millions de négociations eBay
+5. [Un réseau qui répond comme un vrai vendeur](docs/explanation/vendeur-appris.md) -- ce qu'il apprend, et comment il peut tromper l'acheteur
+6. [L'animation « Le prix caché »](docs/animation/README.md) -- l'achat d'un vélo, du premier essai à la dernière offre
+
+**Raisonnement**
+
+1. [MCTS + IA générative](docs/explanation/mcts-genai.md) -- aider un petit modèle de langage à raisonner (expérimental)
 
 Pour faire :
 
