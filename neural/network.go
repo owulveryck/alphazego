@@ -13,7 +13,7 @@ import (
 // Plusieurs goroutines peuvent appeler [Network.Predict] en même temps, mais
 // pas pendant [Network.Train].
 type Network struct {
-	inputs, hidden, actions int
+	inputs, hidden, actions, values int
 
 	// params contient tous les paramètres à la suite. weights en donne des
 	// vues par couche. Un seul slice simplifie la mise à jour, la
@@ -29,18 +29,21 @@ type weights struct {
 	hiddenB []float64 // [hidden]
 	policyW []float64 // [actions × hidden], ligne par action
 	policyB []float64 // [actions]
-	valueW  []float64 // [hidden]
-	valueB  []float64 // [1]
+	valueW  []float64 // [values × hidden], ligne par valeur
+	valueB  []float64 // [values]
 }
 
 // New crée un réseau aux poids aléatoires et aux biais nuls. À rng identique, le
 // réseau est identique.
-func New(inputs, hidden, actions int, rng *rand.Rand) (*Network, error) {
-	if inputs < 1 || hidden < 1 || actions < 1 {
-		return nil, fmt.Errorf("neural: dimensions invalides (%d, %d, %d)", inputs, hidden, actions)
+//
+// values est le nombre de valeurs prédites : 1 suffit pour un jeu à somme nulle,
+// où le gain de l'un est la perte de l'autre. Sinon, il en faut une par acteur.
+func New(inputs, hidden, actions, values int, rng *rand.Rand) (*Network, error) {
+	if inputs < 1 || hidden < 1 || actions < 1 || values < 1 {
+		return nil, fmt.Errorf("neural: dimensions invalides (%d, %d, %d, %d)", inputs, hidden, actions, values)
 	}
-	n := &Network{inputs: inputs, hidden: hidden, actions: actions}
-	n.params = make([]float64, hidden*(inputs+1)+actions*(hidden+1)+hidden+1)
+	n := &Network{inputs: inputs, hidden: hidden, actions: actions, values: values}
+	n.params = make([]float64, hidden*(inputs+1)+(actions+values)*(hidden+1))
 	n.weights = n.view(n.params)
 	// Initialisation de He pour la couche ReLU : la variance 2/entrées garde
 	// des activations d'ampleur stable. Les têtes utilisent 1/entrées.
@@ -69,13 +72,16 @@ func (n *Network) view(p []float64) weights {
 		hiddenB: next(n.hidden),
 		policyW: next(n.actions * n.hidden),
 		policyB: next(n.actions),
-		valueW:  next(n.hidden),
-		valueB:  next(1),
+		valueW:  next(n.values * n.hidden),
+		valueB:  next(n.values),
 	}
 }
 
 // Size retourne le nombre de paramètres du réseau.
 func (n *Network) Size() int { return len(n.params) }
+
+// Values retourne le nombre de valeurs prédites.
+func (n *Network) Values() int { return n.values }
 
 // activations conserve les résultats intermédiaires d'une prédiction, dont la
 // rétropropagation a besoin.
@@ -83,20 +89,20 @@ type activations struct {
 	hidden    []float64 // sortie de la couche cachée, après ReLU
 	policy    []float64 // probabilités, 0 pour les actions illégales
 	logPolicy []float64 // log des probabilités, -Inf pour les actions illégales
-	value     float64
+	values    []float64
 }
 
-// Predict retourne la probabilité de chaque action et la valeur estimée, dans
+// Predict retourne la probabilité de chaque action et les valeurs estimées, dans
 // [-1, 1]. legal indique les actions permises.
 //
 // Panique si les dimensions ne correspondent pas au réseau ou si aucune action
 // n'est légale : ce sont des erreurs de programmation.
-func (n *Network) Predict(features []float32, legal []bool) (policy []float64, value float64) {
+func (n *Network) Predict(features []float32, legal []bool) (policy, values []float64) {
 	if err := n.checkInput(features, legal); err != nil {
 		panic(err)
 	}
 	a := n.forward(features, legal)
-	return a.policy, a.value
+	return a.policy, a.values
 }
 
 // checkInput vérifie les dimensions et la présence d'une action légale.
@@ -121,6 +127,7 @@ func (n *Network) forward(features []float32, legal []bool) activations {
 		hidden:    make([]float64, n.hidden),
 		policy:    make([]float64, n.actions),
 		logPolicy: make([]float64, n.actions),
+		values:    make([]float64, n.values),
 	}
 	for j := range a.hidden {
 		sum := n.hiddenB[j]
@@ -151,7 +158,9 @@ func (n *Network) forward(features []float32, legal []bool) activations {
 		a.policy[k] = math.Exp(a.logPolicy[k])
 	}
 
-	a.value = math.Tanh(n.valueB[0] + dot(n.valueW, a.hidden))
+	for m := range a.values {
+		a.values[m] = math.Tanh(n.valueB[m] + dot(n.valueW[m*n.hidden:][:n.hidden], a.hidden))
+	}
 	return a
 }
 

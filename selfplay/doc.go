@@ -22,9 +22,9 @@
 // Deux [Learner] sont fournis. La [Table] associe une policy et des valeurs à chaque état. Elle convient aux
 // petits problèmes et rend l'apprentissage facile à observer. Contrairement à
 // un réseau de neurones, elle ne généralise pas aux états jamais rencontrés.
-// [Net] entraîne un tel réseau, mais demande un jeu à somme nulle ou un seul
-// acteur, et des états convertibles en tenseur. Une [Memory] améliore nettement
-// son apprentissage.
+// [Net] entraîne un tel réseau, mais demande des états convertibles en tenseur.
+// [NewNet] convient aux jeux à somme nulle, [NewActorNet] aux autres. Une
+// [Memory] améliore nettement l'apprentissage du réseau.
 //
 // Avec la [Table], le package fonctionne avec tout [decision.State], sans
 // supposer un jeu à somme nulle ni à deux acteurs.

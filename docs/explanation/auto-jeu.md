@@ -45,7 +45,7 @@ type Learner interface {
 `Table` et `Net` l'implémentent. On peut donc remplacer l'une par l'autre sans changer la boucle :
 
 ```go
-network, err := neural.New(27, 64, 9, rng)
+network, err := neural.New(27, 64, 9, 1, rng)
 // gérer err
 trainer, err := selfplay.NewTrainer(selfplay.NewNet(network), selfplay.DefaultConfig(), rng)
 ```

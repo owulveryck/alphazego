@@ -8,9 +8,9 @@ import (
 	"github.com/owulveryck/alphazego/decision/board/samples/tictactoe"
 )
 
-func newNetwork(t *testing.T, inputs, hidden, actions int) *Network {
+func newNetwork(t *testing.T, inputs, hidden, actions, values int) *Network {
 	t.Helper()
-	n, err := New(inputs, hidden, actions, rand.New(rand.NewSource(1)))
+	n, err := New(inputs, hidden, actions, values, rand.New(rand.NewSource(1)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -18,14 +18,17 @@ func newNetwork(t *testing.T, inputs, hidden, actions int) *Network {
 }
 
 // randomBatch crée des exemples aléatoires, avec une action illégale chacun.
-func randomBatch(rng *rand.Rand, size, inputs, actions int) []Sample {
+func randomBatch(rng *rand.Rand, size, inputs, actions, values int) []Sample {
 	batch := make([]Sample, size)
 	for i := range batch {
 		s := Sample{
 			Features: make([]float32, inputs),
 			Legal:    make([]bool, actions),
 			Policy:   make([]float64, actions),
-			Value:    2*rng.Float64() - 1,
+			Values:   make([]float64, values),
+		}
+		for m := range s.Values {
+			s.Values[m] = 2*rng.Float64() - 1
 		}
 		for j := range s.Features {
 			s.Features[j] = float32(rng.NormFloat64())
@@ -60,8 +63,8 @@ func ticTacToeBatch(t *testing.T) []Sample {
 		}
 		policy := make([]float64, len(legal))
 		policy[move] = 1
-		value := []float64{0, -0.5, 0.8}[i%3]
-		batch = append(batch, Sample{game.Features(), legal, policy, value})
+		values := []float64{[]float64{0, -0.5, 0.8}[i%3]}
+		batch = append(batch, Sample{game.Features(), legal, policy, values})
 		if err := game.Play(move); err != nil {
 			t.Fatal(err)
 		}
@@ -78,10 +81,11 @@ func TestGradient(t *testing.T) {
 		batch []Sample
 		l2    float64
 	}{
-		"un exemple":     {newNetwork(t, 5, 7, 4), randomBatch(rng, 1, 5, 4), 0},
-		"lot":            {newNetwork(t, 5, 7, 4), randomBatch(rng, 6, 5, 4), 0},
-		"régularisation": {newNetwork(t, 5, 7, 4), randomBatch(rng, 6, 5, 4), 0.1},
-		"morpion":        {newNetwork(t, 27, 16, 9), ticTacToeBatch(t), 1e-4},
+		"un exemple":     {newNetwork(t, 5, 7, 4, 1), randomBatch(rng, 1, 5, 4, 1), 0},
+		"lot":            {newNetwork(t, 5, 7, 4, 1), randomBatch(rng, 6, 5, 4, 1), 0},
+		"régularisation": {newNetwork(t, 5, 7, 4, 1), randomBatch(rng, 6, 5, 4, 1), 0.1},
+		"3 valeurs":      {newNetwork(t, 5, 7, 4, 3), randomBatch(rng, 6, 5, 4, 3), 0.01},
+		"morpion":        {newNetwork(t, 27, 16, 9, 1), ticTacToeBatch(t), 1e-4},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, grad := tc.n.gradient(tc.batch, tc.l2)
@@ -119,9 +123,9 @@ func TestGradient(t *testing.T) {
 }
 
 func TestPredict(t *testing.T) {
-	n := newNetwork(t, 5, 7, 4)
-	for _, s := range randomBatch(rand.New(rand.NewSource(3)), 20, 5, 4) {
-		policy, value := n.Predict(s.Features, s.Legal)
+	n := newNetwork(t, 5, 7, 4, 1)
+	for _, s := range randomBatch(rand.New(rand.NewSource(3)), 20, 5, 4, 1) {
+		policy, values := n.Predict(s.Features, s.Legal)
 		var sum float64
 		for k, p := range policy {
 			if s.Legal[k] != (p > 0) {
@@ -129,15 +133,15 @@ func TestPredict(t *testing.T) {
 			}
 			sum += p
 		}
-		if math.Abs(sum-1) > 1e-12 || value < -1 || value > 1 {
-			t.Errorf("somme %v, valeur %v", sum, value)
+		if math.Abs(sum-1) > 1e-12 || len(values) != 1 || values[0] < -1 || values[0] > 1 {
+			t.Errorf("somme %v, valeurs %v", sum, values)
 		}
 	}
 }
 
 // Des logits énormes ne doivent pas produire de NaN.
 func TestPredict_LargeLogits(t *testing.T) {
-	n := newNetwork(t, 1, 1, 3)
+	n := newNetwork(t, 1, 1, 3, 2)
 	copy(n.policyB, []float64{5000, -5000, 5000})
 	policy, _ := n.Predict([]float32{0}, []bool{true, true, true})
 	if math.Abs(policy[0]-0.5) > 1e-9 || policy[1] != 0 || math.Abs(policy[2]-0.5) > 1e-9 {
@@ -146,7 +150,7 @@ func TestPredict_LargeLogits(t *testing.T) {
 }
 
 func TestPredict_PanicsOnBadInput(t *testing.T) {
-	n := newNetwork(t, 2, 3, 2)
+	n := newNetwork(t, 2, 3, 2, 1)
 	for name, call := range map[string]func(){
 		"entrées":       func() { n.Predict(make([]float32, 1), []bool{true, true}) },
 		"actions":       func() { n.Predict(make([]float32, 2), []bool{true}) },
@@ -164,14 +168,14 @@ func TestPredict_PanicsOnBadInput(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
-	if _, err := New(1, 0, 1, nil); err == nil {
+	if _, err := New(1, 0, 1, 1, nil); err == nil {
 		t.Error("erreur attendue pour une couche vide")
 	}
-	n := newNetwork(t, 27, 32, 9)
-	if want := 27*32 + 32 + 32*9 + 9 + 32 + 1; n.Size() != want {
+	n := newNetwork(t, 27, 32, 9, 1)
+	if want := 27*32 + 32 + 32*9 + 9 + 32 + 1; n.Size() != want || n.Values() != 1 {
 		t.Errorf("Size() = %d, attendu %d", n.Size(), want)
 	}
-	other := newNetwork(t, 27, 32, 9)
+	other := newNetwork(t, 27, 32, 9, 1)
 	for i, p := range n.params {
 		if p != other.params[i] {
 			t.Fatal("réseaux différents à graine égale")
@@ -180,18 +184,19 @@ func TestNew(t *testing.T) {
 }
 
 func TestInvalidBatch(t *testing.T) {
-	n := newNetwork(t, 1, 2, 2)
+	n := newNetwork(t, 1, 2, 2, 1)
 	valid := func() Sample {
-		return Sample{[]float32{1}, []bool{true, false}, []float64{1, 0}, 0}
+		return Sample{[]float32{1}, []bool{true, false}, []float64{1, 0}, []float64{0}}
 	}
 	for name, change := range map[string]func(*Sample){
-		"entrées":         func(s *Sample) { s.Features = nil },
-		"taille policy":   func(s *Sample) { s.Policy = nil },
-		"action illégale": func(s *Sample) { s.Policy = []float64{0.5, 0.5} },
-		"négative":        func(s *Sample) { s.Policy = []float64{-1, 0} },
-		"NaN":             func(s *Sample) { s.Policy = []float64{math.NaN(), 0} },
-		"somme":           func(s *Sample) { s.Policy = []float64{0.5, 0} },
-		"valeur":          func(s *Sample) { s.Value = math.NaN() },
+		"entrées":           func(s *Sample) { s.Features = nil },
+		"taille policy":     func(s *Sample) { s.Policy = nil },
+		"action illégale":   func(s *Sample) { s.Policy = []float64{0.5, 0.5} },
+		"négative":          func(s *Sample) { s.Policy = []float64{-1, 0} },
+		"NaN":               func(s *Sample) { s.Policy = []float64{math.NaN(), 0} },
+		"somme":             func(s *Sample) { s.Policy = []float64{0.5, 0} },
+		"valeur":            func(s *Sample) { s.Values = []float64{math.NaN()} },
+		"nombre de valeurs": func(s *Sample) { s.Values = nil },
 	} {
 		s := valid()
 		change(&s)
@@ -210,7 +215,7 @@ func TestInvalidBatch(t *testing.T) {
 // TestTrain_Memorizes : un réseau correct doit pouvoir apprendre par cœur
 // quelques positions.
 func TestTrain_Memorizes(t *testing.T) {
-	n := newNetwork(t, 27, 32, 9)
+	n := newNetwork(t, 27, 32, 9, 1)
 	batch := ticTacToeBatch(t)
 	before, err := n.Loss(batch, 0)
 	if err != nil {
@@ -233,14 +238,14 @@ func TestTrain_Memorizes(t *testing.T) {
 		t.Errorf("perte de %.4f à %.4f, attendu moins de 0.01", before, after)
 	}
 	for i, s := range batch {
-		policy, value := n.Predict(s.Features, s.Legal)
+		policy, values := n.Predict(s.Features, s.Legal)
 		for k, p := range s.Policy {
 			if math.Abs(policy[k]-p) > 0.05 {
 				t.Errorf("position %d, action %d : %.3f, attendu %.3f", i, k, policy[k], p)
 			}
 		}
-		if math.Abs(value-s.Value) > 0.1 { // converge plus lentement que la policy
-			t.Errorf("position %d : valeur %.3f, attendu %.3f", i, value, s.Value)
+		if math.Abs(values[0]-s.Values[0]) > 0.1 { // converge plus lentement que la policy
+			t.Errorf("position %d : valeur %.3f, attendu %.3f", i, values[0], s.Values[0])
 		}
 	}
 }

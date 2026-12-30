@@ -46,7 +46,7 @@ func ExampleTrainer_Train() {
 // Un réseau apprend le morpion par auto-jeu, avec une mémoire de 100 exemples.
 func ExampleNewMemory() {
 	rng := rand.New(rand.NewSource(1))
-	network, err := neural.New(27, 16, 9, rng)
+	network, err := neural.New(27, 16, 9, 1, rng)
 	if err != nil {
 		fmt.Println(err)
 		return

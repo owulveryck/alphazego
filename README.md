@@ -40,13 +40,13 @@ L'`Evaluator` est le point d'injection de la connaissance du domaine. Il peut ê
 
 ### Auto-jeu (`selfplay`)
 
-Le package `selfplay` implémente la boucle d'apprentissage d'AlphaZero : MCTS joue contre lui-même, et ses parties améliorent l'évaluateur qui le guide. Il entraîne tout `Learner` : une table, utilisable avec tout `decision.State`, ou un réseau de neurones pour les jeux à somme nulle.
+Le package `selfplay` implémente la boucle d'apprentissage d'AlphaZero : MCTS joue contre lui-même, et ses parties améliorent l'évaluateur qui le guide. Il entraîne tout `Learner` : une table, utilisable avec tout `decision.State`, ou un réseau de neurones pour les états convertibles en tenseur.
 
 Faire varier les positions de départ (`RandomOpenings`) mène le réseau à plus de 98 % de coups parfaits au morpion en 8 000 parties, sans recherche ni professeur.
 
 ### Réseau de neurones (`neural`)
 
-Un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. `selfplay.NewNet` le relie à MCTS. En imitant la table au morpion, il trouve plus de 9 coups parfaits sur 10 dans des positions jamais vues. Par auto-jeu, sans professeur, il atteint 90 % de coups parfaits en 8 000 parties, et 98 % avec 30 itérations de MCTS.
+Un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. `selfplay.NewNet` le relie à MCTS pour les jeux à somme nulle, et `selfplay.NewActorNet` pour les autres, avec une valeur par acteur. En imitant la table au morpion, il trouve plus de 9 coups parfaits sur 10 dans des positions jamais vues. Par auto-jeu, sans professeur, il atteint 90 % de coups parfaits en 8 000 parties, et 98 % avec 30 itérations de MCTS.
 
 ### Jeux de plateau (`decision/board`)
 
