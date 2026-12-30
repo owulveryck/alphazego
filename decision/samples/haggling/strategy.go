@@ -97,15 +97,14 @@ func (h *Haggling) closest(steps int) decision.State {
 
 // Seller est un vendeur simulé, avec son secret.
 type Seller struct {
-	floor int
-	rng   *rand.Rand
+	seller
+	rng *rand.Rand
 }
 
 // NewSeller tire un vendeur au hasard parmi ceux que décrit start, l'état initial
 // du marchandage.
 func NewSeller(start *Haggling, rng *rand.Rand) *Seller {
-	low := start.params.steps(start.params.Floor[0])
-	return &Seller{floor: low + rng.Intn(len(start.belief)), rng: rng}
+	return &Seller{seller: start.sellers[decision.Draw(start.belief, rng.Float64())], rng: rng}
 }
 
 // Floor retourne le prix minimum du vendeur, en fraction du prix affiché, avant
@@ -114,19 +113,27 @@ func (s *Seller) Floor(h *Haggling) float64 { return float64(s.floor) / float64(
 
 // Answer retourne l'état après la réponse du vendeur à l'offre en attente. h doit
 // attendre une réponse : son acteur courant est [decision.Nature].
+//
+// Le vendeur suit ses propres habitudes, que l'acheteur ne connaît pas forcément :
+// sa réponse peut être imprévue pour h, voir [Haggling.Observe].
 func (s *Seller) Answer(h *Haggling) *Haggling {
-	ask, accepted, rupture := h.answer(s.floor)
-	want := deciding
-	switch {
-	case accepted:
-		want = bought
-	case s.rng.Float64() < rupture:
-		want = broken
+	a := s.answer(h)
+	u := s.rng.Float64()
+	end := *h
+	if u -= a.accept; u < 0 {
+		end.phase, end.history = bought, h.history+"="
+		return &end
 	}
-	for _, m := range h.PossibleMoves() {
-		if next := m.(*Haggling); next.phase == want && (want != deciding || next.ask == ask) {
-			return next
+	if u -= a.leave; u < 0 {
+		end.phase, end.history = broken, h.history+"!"
+		return &end
+	}
+	price := h.last + 1
+	for ; price < h.ask; price++ {
+		if u -= a.counter(price); u < 0 {
+			break
 		}
 	}
-	panic("haggling: ce vendeur ne fait pas partie de ceux du marchandage")
+	next, _ := h.Observe(float64(price) / float64(h.params.Steps))
+	return next
 }

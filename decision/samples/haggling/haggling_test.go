@@ -133,10 +133,10 @@ func TestAnswer(t *testing.T) {
 		{"basse", offer(start, 8), 16, 18, false, 0.05 + 0.25},
 		{"acceptée", offer(start, 19), 16, 19, true, 0},
 	} {
-		ask, accept, rupture := c.h.answer(c.floor)
-		if ask != c.ask || accept != c.accept || math.Abs(rupture-c.rupture) > 1e-12 {
+		a := start.sellers[c.floor-12].answer(c.h)
+		if a.price != c.ask || a.accept != map[bool]float64{true: 1}[c.accept] || math.Abs(a.leave-c.rupture) > 1e-12 {
 			t.Errorf("%s : prix %d, accepté %v, rupture %v ; %d, %v, %v attendus",
-				c.name, ask, accept, rupture, c.ask, c.accept, c.rupture)
+				c.name, a.price, a.accept, a.leave, c.ask, c.accept, c.rupture)
 		}
 	}
 
@@ -144,9 +144,8 @@ func TestAnswer(t *testing.T) {
 	// vendeur donne son meilleur prix : ceil(13.6) = 14.
 	h := offer(start, 8)
 	h.ask, h.offers = 17, 3
-	last := h.offer(12)
-	if ask, accept, _ := last.answer(16); ask != 14 || accept {
-		t.Errorf("dernière offre : prix %d, accepté %v ; 14 et refus attendus", ask, accept)
+	if a := start.sellers[4].answer(h.offer(12)); a.price != 14 || a.accept != 0 {
+		t.Errorf("dernière offre : prix %d, accepté %v ; 14 et refus attendus", a.price, a.accept)
 	}
 }
 
@@ -159,9 +158,8 @@ func TestBelief(t *testing.T) {
 			continue
 		}
 		for i, b := range next.belief {
-			ask, _, _ := h.answer(12 + i)
-			if (b > 0) != (ask == next.ask) {
-				t.Errorf("contre-offre %d : probabilité %v pour le minimum %d, qui répondrait %d", next.ask, b, 12+i, ask)
+			if price := h.sellers[i].answer(h).price; (b > 0) != (price == next.ask) {
+				t.Errorf("contre-offre %d : probabilité %v pour le minimum %d, qui répondrait %d", next.ask, b, 12+i, price)
 			}
 		}
 	}
@@ -202,16 +200,6 @@ func TestSeller(t *testing.T) {
 	if got := deals / n; math.Abs(got-want.Deal) > 0.01 {
 		t.Errorf("part de ventes simulée %v, %v attendue", got, want.Deal)
 	}
-}
-
-func TestSeller_Unknown(t *testing.T) {
-	defer func() {
-		if recover() == nil {
-			t.Error("un vendeur impossible devrait être refusé")
-		}
-	}()
-	h := mustNew(t, func(p *Params) { p.Floor = [2]float64{0.6, 0.6}; p.Anchoring = 0 })
-	(&Seller{floor: 19, rng: rand.New(rand.NewSource(1))}).Answer(h.offer(6))
 }
 
 func TestObserve(t *testing.T) {

@@ -25,29 +25,14 @@ type Params struct {
 	MaxOffers int
 	// Budget est le prix le plus élevé que l'acheteur accepterait de payer. Il
 	// dépasse 1 s'il tient à cet achat au point de payer plus que le prix
-	// affiché : il prend alors moins de risques. Ce
-	// qu'il paie en moins est son gain. Sans achat, il ne gagne rien.
+	// affiché : il prend alors moins de risques. Ce qu'il paie en moins est son
+	// gain. Sans achat, il ne gagne rien.
 	Budget float64
 	// Lowest est la première offre la plus basse envisagée.
 	Lowest float64
 
-	// Floor donne les bornes du prix minimum du vendeur. Toutes les valeurs
-	// entre les deux sont équiprobables. C'est son secret.
-	Floor [2]float64
-	// Anchoring est l'influence de la première offre sur ce minimum. À 0, elle
-	// n'en a aucune. À 0.3, le vendeur parcourt 30 % du chemin entre son
-	// minimum et une première offre plus basse.
-	Anchoring float64
-	// Concession est la part du chemin vers son minimum que le vendeur
-	// parcourt à chaque contre-offre.
-	Concession float64
-	// Impatience est la probabilité que le vendeur mette fin à la discussion
-	// après n'importe quelle offre refusée.
-	Impatience float64
-	// Offense est la probabilité supplémentaire de rupture pour une offre
-	// vexante. Elle est proportionnelle à l'écart avec son minimum : une offre
-	// à la moitié du minimum ajoute Offense/2.
-	Offense float64
+	// Habits décrit le vendeur.
+	Habits
 }
 
 // DefaultParams retourne un vendeur plausible, mais inventé : ces nombres ne
@@ -55,8 +40,10 @@ type Params struct {
 func DefaultParams() Params {
 	return Params{
 		Steps: 20, MaxOffers: 4, Budget: 1, Lowest: 0.3,
-		Floor: [2]float64{0.6, 0.95}, Anchoring: 0.3, Concession: 0.4,
-		Impatience: 0.05, Offense: 0.5,
+		Habits: Habits{
+			Floor: [2]float64{0.6, 0.95}, Anchoring: 0.3, Concession: 0.4,
+			Impatience: 0.05, Offense: 0.5,
+		},
 	}
 }
 
@@ -69,18 +56,12 @@ func (p Params) validate() error {
 		return errors.New("haggling: il faut au moins 2 pas et 1 offre")
 	case !in(p.Budget, 0, 10) || !in(p.Lowest, 0, 1):
 		return errors.New("haggling: Budget doit être dans [0, 10] et Lowest dans [0, 1]")
-	case !(p.Floor[0] > 0) || !in(p.Floor[1], p.Floor[0], 1):
-		return fmt.Errorf("haggling: Floor = %v doit être croissant et dans ]0, 1]", p.Floor)
-	case p.steps(p.Floor[1]) < p.steps(p.Floor[0]) || p.steps(p.Floor[0]) < 1:
-		return fmt.Errorf("haggling: Floor = %v est plus fin que les pas", p.Floor)
-	case !in(p.Anchoring, 0, 1) || !in(p.Concession, 0, 1) || !in(p.Impatience, 0, 1) || !in(p.Offense, 0, 1):
-		return errors.New("haggling: Anchoring, Concession, Impatience et Offense doivent être dans [0, 1]")
 	}
 	return nil
 }
 
 // steps convertit une fraction du prix affiché en pas.
-func (p Params) steps(x float64) int { return int(math.Round(x * float64(p.Steps))) }
+func (p Params) steps(x float64) int { return toSteps(x, p.Steps) }
 
 // phase est l'étape courante du marchandage.
 type phase uint8
@@ -96,30 +77,56 @@ const (
 // vendeur a répondu, et ce qu'il peut en déduire. Il est immuable et implémente
 // [decision.ChanceState].
 type Haggling struct {
-	params *Params // partagé entre les états, jamais modifié
-	phase  phase
-	offers int // offres déjà faites
-	first  int // première offre, en pas
-	last   int // dernière offre, ou prix payé après un achat
-	ask    int // dernier prix demandé par le vendeur
-	// belief est la probabilité de chaque minimum possible, du plus bas au plus
-	// haut, d'après les réponses reçues. Sa somme est 1.
+	params  *Params  // partagé entre les états, jamais modifié
+	sellers []seller // les vendeurs possibles, partagés eux aussi
+	phase   phase
+	offers  int // offres déjà faites
+	first   int // première offre, en pas
+	last    int // dernière offre, ou prix payé après un achat
+	ask     int // dernier prix demandé par le vendeur
+	// belief est la probabilité de chaque vendeur de sellers, d'après les réponses
+	// reçues. Sa somme est 1.
 	belief  []float64
 	history string
 }
 
 var _ decision.ChanceState = (*Haggling)(nil)
 
-// New crée un marchandage où l'acheteur va faire sa première offre.
+// New crée un marchandage où l'acheteur va faire sa première offre. Il connaît les
+// habitudes du vendeur, mais pas son prix minimum.
 func New(p Params) (*Haggling, error) {
+	return NewAgainst(p, []Candidate{{Habits: p.Habits, Probability: 1}})
+}
+
+// NewAgainst crée un marchandage où l'acheteur hésite aussi sur les habitudes du
+// vendeur : candidates donne les possibilités et leurs probabilités, par exemple
+// tirées d'un [Profile]. Les habitudes de p sont ignorées.
+func NewAgainst(p Params, candidates []Candidate) (*Haggling, error) {
 	if err := p.validate(); err != nil {
 		return nil, err
 	}
-	belief := make([]float64, p.steps(p.Floor[1])-p.steps(p.Floor[0])+1)
-	for i := range belief {
-		belief[i] = 1 / float64(len(belief))
+	h := &Haggling{params: &p, ask: p.Steps}
+	var total float64
+	for _, c := range candidates {
+		if !(c.Probability >= 0) || math.IsInf(c.Probability, 1) {
+			return nil, fmt.Errorf("haggling: probabilité %v invalide", c.Probability)
+		}
+		total += c.Probability
 	}
-	return &Haggling{params: &p, ask: p.Steps, belief: belief}, nil
+	if !(total > 0) {
+		return nil, errors.New("haggling: aucun vendeur possible")
+	}
+	for _, c := range candidates {
+		sellers, err := c.sellers(p.Steps)
+		if err != nil {
+			return nil, err
+		}
+		for range sellers {
+			h.belief = append(h.belief, c.Probability/total/float64(len(sellers)))
+		}
+		h.sellers = append(h.sellers, sellers...)
+	}
+	return h, nil
 }
 
 // CurrentActor retourne [Buyer], ou [decision.Nature] quand on attend la réponse
@@ -221,8 +228,8 @@ func (h *Haggling) Probabilities() []float64 {
 
 // answers retourne les réponses possibles à l'offre en attente et leurs
 // probabilités. Chaque réponse met à jour ce que l'acheteur sait du vendeur (règle
-// de Bayes) : une contre-offre à 90 % exclut les minimums qui auraient mené à une
-// autre réponse.
+// de Bayes) : une contre-offre à 90 % rend moins probables les vendeurs qui
+// auraient plutôt répondu autre chose.
 func (h *Haggling) answers() (moves []decision.State, probabilities []float64) {
 	accept := make([]float64, len(h.belief))
 	leave := make([]float64, len(h.belief))
@@ -231,16 +238,17 @@ func (h *Haggling) answers() (moves []decision.State, probabilities []float64) {
 		if b == 0 {
 			continue
 		}
-		price, accepted, rupture := h.answer(h.params.steps(h.params.Floor[0]) + i)
-		if accepted {
-			accept[i] = b
-			continue
+		a := h.sellers[i].answer(h)
+		accept[i] = b * a.accept
+		leave[i] = b * a.leave
+		for ask := h.last + 1; ask <= h.ask; ask++ {
+			if p := a.counter(ask); p > 0 {
+				if counters[ask] == nil {
+					counters[ask] = make([]float64, len(h.belief))
+				}
+				counters[ask][i] = b * p
+			}
 		}
-		if counters[price] == nil {
-			counters[price] = make([]float64, len(h.belief))
-		}
-		counters[price][i] = b * (1 - rupture)
-		leave[i] = b * rupture
 	}
 	add := func(weights []float64, phase phase, ask int, mark string) {
 		var total float64
@@ -273,12 +281,12 @@ func (h *Haggling) answers() (moves []decision.State, probabilities []float64) {
 // dernier prix demandé ; il y est ramené sinon.
 //
 // Un vrai vendeur ne suit pas exactement le modèle. Le prix retenu est le sien,
-// arrondi au pas supérieur pour ne jamais le sous-estimer, mais ce que l'on en déduit vient de la réponse prévue la plus proche.
-// expected est faux si cet écart existe : les conseils suivants sont alors moins
-// sûrs.
+// arrondi au pas supérieur pour ne jamais le sous-estimer, mais ce que l'on en
+// déduit vient de la réponse prévue la plus proche. expected est faux si cet écart
+// existe : les conseils suivants sont alors moins sûrs. Si [Habits.Noise] n'est pas
+// nul, toutes les contre-offres sont prévues.
 func (h *Haggling) Observe(ask float64) (next *Haggling, expected bool) {
-	price := int(math.Ceil(min(max(ask, 0), 1)*float64(h.params.Steps) - 1e-9))
-	price = min(max(price, h.last+1), h.ask)
+	price := h.asked(ask)
 	next = &Haggling{}
 	*next = *h // si le modèle n'attendait aucune contre-offre, on n'apprend rien
 	gap := math.MaxInt
@@ -293,6 +301,13 @@ func (h *Haggling) Observe(ask float64) (next *Haggling, expected bool) {
 	next.phase, next.ask = deciding, price
 	next.history = h.history + strconv.Itoa(price) + ";"
 	return next, gap == 0
+}
+
+// asked convertit en pas une contre-offre réelle, entre la dernière offre et le
+// dernier prix demandé.
+func (h *Haggling) asked(ask float64) int {
+	price := int(math.Ceil(min(max(ask, 0), 1)*float64(h.params.Steps) - 1e-9))
+	return min(max(price, h.last+1), h.ask)
 }
 
 // Offer retourne la dernière offre de l'acheteur, en fraction du prix affiché. ok
@@ -321,26 +336,6 @@ func (h *Haggling) String() string {
 		return "pas de vente"
 	}
 	return "le vendeur demande " + percent(h.ask)
-}
-
-// answer retourne la réponse à l'offre en attente d'un vendeur dont le minimum est
-// floor, en pas : son nouveau prix, s'il accepte l'offre, et sinon la probabilité
-// qu'il mette fin à la discussion.
-func (h *Haggling) answer(floor int) (ask int, accepted bool, rupture float64) {
-	p := h.params
-	low := float64(floor) - p.Anchoring*float64(max(0, floor-h.first))
-	concession := p.Concession
-	if h.offers == p.MaxOffers {
-		concession = 1 // dernière chance : il donne son meilleur prix
-	}
-	// Arrondi au pas supérieur : il ne descend jamais sous son minimum.
-	ask = int(math.Ceil(float64(h.ask) - concession*(float64(h.ask)-low) - 1e-9))
-	ask = min(ask, h.ask)
-	if h.last >= ask {
-		return ask, true, 0
-	}
-	insult := float64(max(0, floor-h.last)) / float64(floor)
-	return ask, false, min(1, p.Impatience+p.Offense*insult)
 }
 
 // ID retourne un identifiant unique de l'état : l'historique des échanges. Il ne

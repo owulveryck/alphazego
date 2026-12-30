@@ -12,6 +12,12 @@
 // probabilités. Ses réponses sont donc tirées au sort ([decision.ChanceState]), et
 // chacune révèle un peu de son secret.
 //
+// # Deviner les habitudes du vendeur
+//
+// [New] suppose ses habitudes connues ; seul son prix minimum est secret. Un
+// [Profile] les devine d'après ses négociations passées ([Record]), et [NewAgainst]
+// crée un marchandage où l'acheteur hésite entre plusieurs vendeurs.
+//
 // # Un vendeur inventé
 //
 // Les règles du vendeur ([Params]) sont une hypothèse, pas une mesure. Elles
