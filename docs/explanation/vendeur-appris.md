@@ -2,6 +2,8 @@
 
 [La mesure sur eBay](vraies-negociations.md) a montré que le vendeur inventé n'est pas réaliste. Le package `exp/realseller` le remplace par un réseau de neurones, qui apprend à répondre comme les vrais. L'acheteur cherche ensuite sa meilleure stratégie face à lui.
 
+Une [animation](../animation/README.md) raconte tout cela sur l'achat d'un vélo.
+
 En résumé :
 
 - **Le réseau prédit mieux** que la formule et qu'un tableau de moyennes, sur des vendeurs jamais vus. Quand il annonce 25 % de chances d'accepter, c'est 24 % en vrai.

@@ -18,6 +18,7 @@ Cette documentation suit la [structure Divio](https://docs.divio.com/documentati
 - [Deviner les habitudes d'un vendeur](explanation/habitudes-vendeur.md) -- Ce que ses négociations passées apprennent, combien il en faut, et pourquoi il faut aussi noter les échecs
 - [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre, l'ancrage, et ce que vaut le vendeur inventé
 - [Un réseau qui répond comme un vrai vendeur](explanation/vendeur-appris.md) -- 33 millions de réponses apprises, la comparaison avec la formule, et le piège d'une recherche qui exploite les erreurs du réseau
+- [L'animation « Le prix caché »](animation/README.md) -- L'achat d'un vélo en trois minutes et demie : imiter un vendeur, s'entraîner contre lui, conseiller, vérifier
 - [Les problèmes du benchmark](explanation/problemes-benchmark.md) -- Les 10 problèmes d'ordonnancement, leur structure, leur chemin critique et leur intérêt
 
 ## Référence

@@ -5,6 +5,14 @@
 
 Implémentation d'AlphaZero en Go, from scratch.
 
+## En images
+
+Un exemple de ce que fait le projet : quel prix proposer à un vendeur qui cache son minimum ? Un réseau apprend à répondre comme les vendeurs d'eBay, puis le programme s'entraîne contre lui.
+
+[![Animation : un réseau apprend à imiter les vendeurs d'eBay, puis un programme s'entraîne contre lui et conseille trois offres pour un vélo affiché 1 000 $](docs/animation/prix-cache.gif)](docs/animation/README.md)
+
+Il en existe une [version avec des boutons](docs/animation/README.md), pour avancer à son rythme.
+
 ## Principe
 
 Le projet s'articule autour de quatre couches. Chacune ne connaît que celles du dessous :
@@ -166,6 +174,7 @@ exp/                               Expériences
 - [Deviner les habitudes d'un vendeur](docs/explanation/habitudes-vendeur.md) -- ce que ses négociations passées apprennent
 - [Ce que font les vrais vendeurs](docs/explanation/vraies-negociations.md) -- 28 millions de négociations eBay
 - [Un réseau qui répond comme un vrai vendeur](docs/explanation/vendeur-appris.md) -- ce qu'il apprend, et comment il peut tromper l'acheteur
+- [L'animation « Le prix caché »](docs/animation/README.md) -- l'achat d'un vélo, du premier essai à la dernière offre
 - [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications
