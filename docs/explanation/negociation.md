@@ -65,7 +65,37 @@ Pour savoir ce qui manque au moteur, on peut lui donner un évaluateur qui conna
 
 Les priors placent ici la moitié de la probabilité sur le meilleur coup. Ils aident plus que les valeurs : la difficulté est surtout de savoir **quoi explorer**. C'est le rôle de la policy dans AlphaZero, voir [De MCTS à AlphaZero](de-mcts-a-alphazero.md).
 
-Ces priors peuvent être appris sans connaître la solution : voir [L'auto-jeu](auto-jeu.md).
+Ces priors peuvent être appris sans connaître la solution, avec une table pour une seule négociation (voir [L'auto-jeu](auto-jeu.md)), ou avec un réseau pour toutes.
+
+## Un réseau qui apprend à négocier
+
+Une table apprend une négociation précise. Si la patience de B change, elle ne sait plus rien. Le package `exp/bargaining` entraîne donc un réseau sur une **famille** de négociations : à chaque partie, le nombre d'offres (1 à 4), la patience (0,5 à 1) et la BATNA (0 à 0,4) de chacun sont tirés au hasard.
+
+`Features()` décrit la situation en 16 nombres, du point de vue de celui qui doit jouer : faut-il répondre ou proposer, combien d'offres restent, et pour chaque partie sa patience, ce que vaut un accord maintenant ou au tour suivant, sa BATNA, et ce que lui rapporte l'offre en attente. Le réseau a 13 sorties pour les coups (garder 0 à 10 unités, accepter, refuser) et deux valeurs, une par partie.
+
+L'équilibre exact ne sert qu'à noter le réseau, jamais à l'entraîner. Première offre dans 300 négociations **jamais vues**, avec 200 itérations de recherche et trois graines :
+
+| | Offres optimales | Perte moyenne |
+|---|---|---|
+| MCTS sans réseau | 46 % | 7,5 points |
+| Une couche de 64, après 10 000 parties, seule | 54 à 60 % | 4,9 à 5,9 points |
+| Une couche de 64 + MCTS | 72 à 74 % | 2,8 à 3,2 points |
+| Deux couches de 64, après 10 000 parties, seules | 59 à 65 % | 4,3 à 4,5 points |
+| **Deux couches de 64 + MCTS** | **75 à 76 %** | **2,3 à 2,6 points** |
+
+Un point est 1 % de la valeur à partager. Avec deux couches et MCTS, une offre fausse coûte donc en moyenne 10 points, soit une unité.
+
+- **Le réseau généralise.** Il n'a jamais vu ces négociations, ni aucune solution.
+- **La recherche reste utile.** Elle corrige une partie de ses erreurs, comme au morpion.
+- **Il plafonne vers 5 000 à 7 500 parties.** Le même réseau à deux couches, entraîné sur les solutions exactes de 1 500 négociations, atteint environ 87 % avec MCTS. Il a donc la capacité de faire mieux : ce qui limite, ce sont les exemples produits par l'auto-jeu.
+
+### Ce qui compte dans les réglages
+
+Essais avec deux couches et deux graines, sur 200 ou 300 négociations de test :
+
+- **Un état vaut son meilleur coup (`BestMoveBackup`).** C'est décisif : avec la moyenne des essais, MCTS + réseau reste à 45 à 48 % après 3 000 parties, contre 68 à 70 %.
+- **Des départs variés.** Avec jusqu'à 4 offres et réponses au hasard avant chaque partie, on passe de 72 % à 76 à 79 %. Sans elles, le réseau voit peu ce qui suit un refus, alors que c'est ce qui fixe la bonne offre.
+- **Sans gain clair** : une première couche de 128 neurones, ou un pas de gradient qui diminue.
 
 ## Limites
 
@@ -80,4 +110,5 @@ go run ./decision/samples/negotiation/cmd                      # MCTS contre MCT
 go run ./decision/samples/negotiation/cmd -discount-b 0.6      # B est pressé
 go run ./decision/samples/negotiation/cmd -rounds 1 -iterations 1000000
 go run ./decision/samples/negotiation/cmd -iterations 1000 -train 3000   # après auto-jeu
+go run ./exp/bargaining/cmd                                    # un réseau apprend à négocier (environ 1 min)
 ```

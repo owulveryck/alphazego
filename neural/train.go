@@ -124,9 +124,10 @@ func (n *Network) gradient(batch []Sample, l2 float64) (float64, []float64) {
 // backward ajoute à g le gradient d'un exemple, multiplié par scale. Le calcul
 // remonte des sorties vers les entrées, en appliquant la règle de la chaîne.
 func (n *Network) backward(a activations, s Sample, scale float64, g weights) {
-	// deltaHidden accumule la dérivée de la perte par rapport à chaque neurone
-	// caché. Les deux têtes y contribuent.
-	deltaHidden := make([]float64, n.hidden)
+	// deltaHidden accumule la dérivée de la perte par rapport à chaque neurone de
+	// la dernière couche cachée. Les deux têtes y contribuent.
+	top := a.hidden[len(a.hidden)-1]
+	deltaHidden := make([]float64, len(top))
 
 	// Tête policy. La dérivée de l'entropie croisée à travers le softmax se
 	// simplifie en p - π. Elle est nulle pour une action illégale.
@@ -136,9 +137,9 @@ func (n *Network) backward(a activations, s Sample, scale float64, g weights) {
 			continue
 		}
 		g.policyB[k] += delta
-		for j, h := range a.hidden {
-			g.policyW[k*n.hidden+j] += delta * h
-			deltaHidden[j] += delta * n.policyW[k*n.hidden+j]
+		for j, h := range top {
+			g.policyW[k*len(top)+j] += delta * h
+			deltaHidden[j] += delta * n.policyW[k*len(top)+j]
 		}
 	}
 
@@ -146,20 +147,31 @@ func (n *Network) backward(a activations, s Sample, scale float64, g weights) {
 	for m, v := range a.values {
 		delta := scale * 2 * (v - s.Values[m]) / float64(n.values) * (1 - v*v)
 		g.valueB[m] += delta
-		for j, h := range a.hidden {
-			g.valueW[m*n.hidden+j] += delta * h
-			deltaHidden[j] += delta * n.valueW[m*n.hidden+j]
+		for j, h := range top {
+			g.valueW[m*len(top)+j] += delta * h
+			deltaHidden[j] += delta * n.valueW[m*len(top)+j]
 		}
 	}
 
-	// Couche cachée : un neurone éteint par ReLU ne transmet aucun gradient.
-	for j, h := range a.hidden {
-		if h <= 0 {
-			continue
+	// Couches cachées, de la dernière à la première. Chacune transmet à la
+	// précédente sa part de responsabilité. Un neurone éteint par ReLU ne
+	// transmet aucun gradient.
+	for l := len(a.hidden) - 1; l >= 0; l-- {
+		in := a.inputs
+		if l > 0 {
+			in = a.hidden[l-1]
 		}
-		g.hiddenB[j] += deltaHidden[j]
-		for i, x := range s.Features {
-			g.hiddenW[j*n.inputs+i] += deltaHidden[j] * float64(x)
+		deltaIn := make([]float64, len(in))
+		for j, h := range a.hidden[l] {
+			if h <= 0 {
+				continue
+			}
+			g.hiddenB[l][j] += deltaHidden[j]
+			for i, x := range in {
+				g.hiddenW[l][j*len(in)+i] += deltaHidden[j] * x
+				deltaIn[i] += deltaHidden[j] * n.hiddenW[l][j*len(in)+i]
+			}
 		}
+		deltaHidden = deltaIn
 	}
 }

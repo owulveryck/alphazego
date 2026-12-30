@@ -28,7 +28,7 @@ func main() {
 
 	rng := rand.New(rand.NewSource(*seed))
 	start := tictactoe.NewTicTacToe()
-	network, err := neural.New(len(start.Features()), *neurons, start.ActionSize(), 1, rng)
+	network, err := neural.New(len(start.Features()), []int{*neurons}, start.ActionSize(), 1, rng)
 	if err != nil {
 		log.Fatal(err)
 	}

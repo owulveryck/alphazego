@@ -1,6 +1,7 @@
 package neural
 
 import (
+	"fmt"
 	"math"
 	"math/rand"
 	"testing"
@@ -8,7 +9,7 @@ import (
 	"github.com/owulveryck/alphazego/decision/board/samples/tictactoe"
 )
 
-func newNetwork(t *testing.T, inputs, hidden, actions, values int) *Network {
+func newNetwork(t *testing.T, inputs int, hidden []int, actions, values int) *Network {
 	t.Helper()
 	n, err := New(inputs, hidden, actions, values, rand.New(rand.NewSource(1)))
 	if err != nil {
@@ -81,11 +82,13 @@ func TestGradient(t *testing.T) {
 		batch []Sample
 		l2    float64
 	}{
-		"un exemple":     {newNetwork(t, 5, 7, 4, 1), randomBatch(rng, 1, 5, 4, 1), 0},
-		"lot":            {newNetwork(t, 5, 7, 4, 1), randomBatch(rng, 6, 5, 4, 1), 0},
-		"régularisation": {newNetwork(t, 5, 7, 4, 1), randomBatch(rng, 6, 5, 4, 1), 0.1},
-		"3 valeurs":      {newNetwork(t, 5, 7, 4, 3), randomBatch(rng, 6, 5, 4, 3), 0.01},
-		"morpion":        {newNetwork(t, 27, 16, 9, 1), ticTacToeBatch(t), 1e-4},
+		"un exemple":     {newNetwork(t, 5, []int{7}, 4, 1), randomBatch(rng, 1, 5, 4, 1), 0},
+		"lot":            {newNetwork(t, 5, []int{7}, 4, 1), randomBatch(rng, 6, 5, 4, 1), 0},
+		"régularisation": {newNetwork(t, 5, []int{7}, 4, 1), randomBatch(rng, 6, 5, 4, 1), 0.1},
+		"3 valeurs":      {newNetwork(t, 5, []int{7}, 4, 3), randomBatch(rng, 6, 5, 4, 3), 0.01},
+		"2 couches":      {newNetwork(t, 5, []int{7, 6}, 4, 2), randomBatch(rng, 6, 5, 4, 2), 0.01},
+		"3 couches":      {newNetwork(t, 5, []int{6, 8, 7}, 4, 2), randomBatch(rng, 6, 5, 4, 2), 0},
+		"morpion":        {newNetwork(t, 27, []int{16}, 9, 1), ticTacToeBatch(t), 1e-4},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, grad := tc.n.gradient(tc.batch, tc.l2)
@@ -110,10 +113,14 @@ func TestGradient(t *testing.T) {
 			// Un gradient nul partout passerait la comparaison si la perte
 			// ignorait une couche.
 			g := tc.n.view(grad)
-			for layer, part := range map[string][]float64{
-				"hiddenW": g.hiddenW, "hiddenB": g.hiddenB, "policyW": g.policyW,
-				"policyB": g.policyB, "valueW": g.valueW, "valueB": g.valueB,
-			} {
+			parts := map[string][]float64{
+				"policyW": g.policyW, "policyB": g.policyB, "valueW": g.valueW, "valueB": g.valueB,
+			}
+			for l := range g.hiddenW {
+				parts[fmt.Sprintf("hiddenW[%d]", l)] = g.hiddenW[l]
+				parts[fmt.Sprintf("hiddenB[%d]", l)] = g.hiddenB[l]
+			}
+			for layer, part := range parts {
 				if dot(part, part) == 0 {
 					t.Errorf("%s : gradient nul", layer)
 				}
@@ -123,7 +130,7 @@ func TestGradient(t *testing.T) {
 }
 
 func TestPredict(t *testing.T) {
-	n := newNetwork(t, 5, 7, 4, 1)
+	n := newNetwork(t, 5, []int{7}, 4, 1)
 	for _, s := range randomBatch(rand.New(rand.NewSource(3)), 20, 5, 4, 1) {
 		policy, values := n.Predict(s.Features, s.Legal)
 		var sum float64
@@ -141,7 +148,7 @@ func TestPredict(t *testing.T) {
 
 // Des logits énormes ne doivent pas produire de NaN.
 func TestPredict_LargeLogits(t *testing.T) {
-	n := newNetwork(t, 1, 1, 3, 2)
+	n := newNetwork(t, 1, []int{1}, 3, 2)
 	copy(n.policyB, []float64{5000, -5000, 5000})
 	policy, _ := n.Predict([]float32{0}, []bool{true, true, true})
 	if math.Abs(policy[0]-0.5) > 1e-9 || policy[1] != 0 || math.Abs(policy[2]-0.5) > 1e-9 {
@@ -150,7 +157,7 @@ func TestPredict_LargeLogits(t *testing.T) {
 }
 
 func TestPredict_PanicsOnBadInput(t *testing.T) {
-	n := newNetwork(t, 2, 3, 2, 1)
+	n := newNetwork(t, 2, []int{3}, 2, 1)
 	for name, call := range map[string]func(){
 		"entrées":       func() { n.Predict(make([]float32, 1), []bool{true, true}) },
 		"actions":       func() { n.Predict(make([]float32, 2), []bool{true}) },
@@ -168,14 +175,19 @@ func TestPredict_PanicsOnBadInput(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
-	if _, err := New(1, 0, 1, 1, nil); err == nil {
-		t.Error("erreur attendue pour une couche vide")
+	for _, hidden := range [][]int{nil, {0}, {4, 0}, {-1, 4}} {
+		if _, err := New(1, hidden, 1, 1, nil); err == nil {
+			t.Errorf("couches %v : erreur attendue", hidden)
+		}
 	}
-	n := newNetwork(t, 27, 32, 9, 1)
+	if n, want := newNetwork(t, 16, []int{64, 32}, 13, 2), 16*64+64+64*32+32+(13+2)*(32+1); n.Size() != want {
+		t.Errorf("deux couches : Size() = %d, attendu %d", n.Size(), want)
+	}
+	n := newNetwork(t, 27, []int{32}, 9, 1)
 	if want := 27*32 + 32 + 32*9 + 9 + 32 + 1; n.Size() != want || n.Values() != 1 {
 		t.Errorf("Size() = %d, attendu %d", n.Size(), want)
 	}
-	other := newNetwork(t, 27, 32, 9, 1)
+	other := newNetwork(t, 27, []int{32}, 9, 1)
 	for i, p := range n.params {
 		if p != other.params[i] {
 			t.Fatal("réseaux différents à graine égale")
@@ -184,7 +196,7 @@ func TestNew(t *testing.T) {
 }
 
 func TestInvalidBatch(t *testing.T) {
-	n := newNetwork(t, 1, 2, 2, 1)
+	n := newNetwork(t, 1, []int{2}, 2, 1)
 	valid := func() Sample {
 		return Sample{[]float32{1}, []bool{true, false}, []float64{1, 0}, []float64{0}}
 	}
@@ -215,7 +227,7 @@ func TestInvalidBatch(t *testing.T) {
 // TestTrain_Memorizes : un réseau correct doit pouvoir apprendre par cœur
 // quelques positions.
 func TestTrain_Memorizes(t *testing.T) {
-	n := newNetwork(t, 27, 32, 9, 1)
+	n := newNetwork(t, 27, []int{32}, 9, 1)
 	batch := ticTacToeBatch(t)
 	before, err := n.Loss(batch, 0)
 	if err != nil {

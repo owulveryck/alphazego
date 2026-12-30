@@ -68,7 +68,7 @@ func DefaultConfig() Config {
 // Fit entraîne un nouveau réseau sur les exemples, mélangés à chaque passage.
 func Fit(samples []neural.Sample, cfg Config, rng *rand.Rand) (*selfplay.Net, error) {
 	game := tictactoe.NewTicTacToe()
-	network, err := neural.New(len(game.Features()), cfg.Hidden, game.ActionSize(), 1, rng)
+	network, err := neural.New(len(game.Features()), []int{cfg.Hidden}, game.ActionSize(), 1, rng)
 	if err != nil {
 		return nil, err
 	}

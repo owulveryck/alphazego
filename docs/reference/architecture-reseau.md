@@ -1,6 +1,6 @@
 # Architecture du réseau de neurones
 
-> Le package `neural` du projet n'a pas de convolution : une seule couche cachée, suffisante pour le morpion. Voir [Un réseau et ses gradients](../explanation/reseau-et-gradients.md). Cette page décrit l'architecture d'origine.
+> Le package `neural` du projet n'a pas de convolution : une couche cachée pour le morpion, deux pour la négociation. Voir [Un réseau et ses gradients](../explanation/reseau-et-gradients.md). Cette page décrit l'architecture d'origine.
 
 Référence technique de l'architecture utilisée dans AlphaGo Zero / AlphaZero.
 

@@ -22,7 +22,8 @@
 //
 // Sans connaissance préalable, le MCTS converge lentement ici : il explore peu
 // les offres ambitieuses et propose des partages plus proches de 50/50 que
-// l'équilibre. Voir docs/explanation/negociation.md pour les mesures.
+// l'équilibre. Un réseau entraîné par auto-jeu réduit cet écart : voir
+// exp/bargaining, et docs/explanation/negociation.md pour les mesures.
 //
 // Chaque partie connaît la BATNA et l'impatience de l'autre. Le bluff et les
 // informations privées demandent des ensembles d'information, que

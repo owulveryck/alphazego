@@ -61,10 +61,10 @@ func (g entryGame) Features() []float32 {
 	return []float32{float32(1 - g.step), float32(g.step)}
 }
 
-// entryLearner note les fins de partie, et délègue le reste à un Net.
-type entryLearner struct{ *Net }
+// entryPayoffs donne les gains de fin de partie du jeu d'entrée.
+type entryPayoffs struct{ Uniform }
 
-func (entryLearner) EvaluateTerminal(s decision.State) map[decision.ActorID]float64 {
+func (entryPayoffs) EvaluateTerminal(s decision.State) map[decision.ActorID]float64 {
 	switch s.(entryGame).action {
 	case fight:
 		return map[decision.ActorID]float64{1: -0.5, 2: -0.5}
@@ -76,7 +76,7 @@ func (entryLearner) EvaluateTerminal(s decision.State) map[decision.ActorID]floa
 
 func newActorNet(t *testing.T, inputs, actions int, actors ...decision.ActorID) (*Net, *neural.Network) {
 	t.Helper()
-	network, err := neural.New(inputs, 16, actions, len(actors), rand.New(rand.NewSource(1)))
+	network, err := neural.New(inputs, []int{16}, actions, len(actors), rand.New(rand.NewSource(1)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,9 +91,10 @@ func newActorNet(t *testing.T, inputs, actions int, actors ...decision.ActorID) 
 // (entrer, partager) et prédit un gain positif pour les deux acteurs.
 func TestActorNet_LearnsNonZeroSum(t *testing.T) {
 	net, _ := newActorNet(t, 2, 4, 1, 2)
+	net.Terminal = entryPayoffs{}
 	cfg := DefaultConfig()
 	cfg.Iterations = 50
-	if err := newTrainer(t, entryLearner{net}, cfg, 1).Train(entryGame{}, 1000); err != nil {
+	if err := newTrainer(t, net, cfg, 1).Train(entryGame{}, 1000); err != nil {
 		t.Fatal(err)
 	}
 	if policy, _ := net.Evaluate(entryGame{}); policy[1] < 0.8 {
@@ -111,7 +112,8 @@ func TestActorNet_LearnsNonZeroSum(t *testing.T) {
 // Un réseau à une valeur doit refuser ce jeu au lieu d'apprendre des gains faux.
 func TestNet_RefusesNonZeroSum(t *testing.T) {
 	net, _ := newNet(t, 2, 4)
-	if err := newTrainer(t, entryLearner{net}, DefaultConfig(), 1).Train(entryGame{}, 20); err == nil {
+	net.Terminal = entryPayoffs{}
+	if err := newTrainer(t, net, DefaultConfig(), 1).Train(entryGame{}, 20); err == nil {
 		t.Error("erreur attendue")
 	}
 }
@@ -157,7 +159,7 @@ func TestActorNet_TurnOrder(t *testing.T) {
 }
 
 func TestActorNet_Errors(t *testing.T) {
-	two, err := neural.New(27, 4, 9, 2, rand.New(rand.NewSource(1)))
+	two, err := neural.New(27, []int{4}, 9, 2, rand.New(rand.NewSource(1)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +204,8 @@ func TestActorNet_Errors(t *testing.T) {
 // Le moteur accepte le réseau, y compris avec la valeur du meilleur coup.
 func TestActorNet_WithMCTS(t *testing.T) {
 	net, _ := newActorNet(t, 2, 4, 1, 2)
-	m := mcts.NewAlphaMCTS(entryLearner{net}, 1.5, mcts.WithBestMoveBackup())
+	net.Terminal = entryPayoffs{}
+	m := mcts.NewAlphaMCTS(net, 1.5, mcts.WithBestMoveBackup())
 	if got := m.RunMCTS(entryGame{}, 500).(entryGame).action; got != enter || m.ExpandErrors() != 0 {
 		t.Errorf("action %d, %d erreurs", got, m.ExpandErrors())
 	}

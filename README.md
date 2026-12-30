@@ -58,7 +58,7 @@ Le [morpion](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/s
 
 ### Négociation (`decision/samples/negotiation`)
 
-Un marchandage à offres alternées entre deux parties, avec coût du temps et solution de repli (BATNA). Ce problème n'est pas un jeu de plateau, et un échec peut faire perdre les deux parties. L'équilibre exact y est calculable, ce qui permet de mesurer l'écart avec MCTS.
+Un marchandage à offres alternées entre deux parties, avec coût du temps et solution de repli (BATNA). Ce problème n'est pas un jeu de plateau, et un échec peut faire perdre les deux parties. L'équilibre exact y est calculable, ce qui permet de mesurer l'écart avec MCTS. Par auto-jeu, un réseau apprend à négocier des situations jamais vues : 75 % de premières offres optimales avec 200 itérations de MCTS, contre 46 % sans réseau.
 
 ## Utilisation
 
@@ -76,6 +76,7 @@ best := m.RunMCTS(state, 800)
 go run decision/board/samples/tictactoe/cmd/main.go  # jouer au morpion contre l'IA
 go run ./decision/samples/negotiation/cmd            # deux IA négocient un partage
 go run ./exp/imitation/cmd/autojeu                    # un réseau apprend le morpion seul
+go run ./exp/bargaining/cmd                           # un réseau apprend à négocier seul
 ```
 
 ## Structure
@@ -89,6 +90,7 @@ mcts/                  Moteur MCTS (UCB1, PUCT, Evaluator)
 selfplay/              Apprentissage par auto-jeu (Learner, Table, Net, Memory, Trainer)
 neural/                Réseau policy/value en Go pur
 exp/imitation/         Expérience : le réseau imite la table au morpion
+exp/bargaining/        Expérience : un réseau apprend à négocier par auto-jeu
 ```
 
 ## Documentation
