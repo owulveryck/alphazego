@@ -9,7 +9,7 @@ import (
 )
 
 // Network est un réseau à une ou plusieurs couches cachées et deux têtes. Il doit être créé
-// avec [New].
+// avec [New], ou relu avec [Network.UnmarshalJSON].
 //
 // Plusieurs goroutines peuvent appeler [Network.Predict] en même temps, mais
 // pas pendant [Network.Train].
@@ -45,21 +45,17 @@ type weights struct {
 // values est le nombre de valeurs prédites : 1 suffit pour un jeu à somme nulle,
 // où le gain de l'un est la perte de l'autre. Sinon, il en faut une par acteur.
 func New(inputs int, hidden []int, actions, values int, rng *rand.Rand) (*Network, error) {
-	if inputs < 1 || len(hidden) == 0 || slices.Min(hidden) < 1 || actions < 1 || values < 1 {
-		return nil, fmt.Errorf("neural: dimensions invalides (%d, %v, %d, %d)", inputs, hidden, actions, values)
+	size, err := paramCount(inputs, hidden, actions, values)
+	if err != nil {
+		return nil, err
 	}
 	n := &Network{inputs: inputs, hidden: slices.Clone(hidden), actions: actions, values: values}
-	size, width := 0, inputs
-	for _, neurons := range hidden {
-		size += neurons * (width + 1)
-		width = neurons
-	}
-	n.params = make([]float64, size+(actions+values)*(width+1))
+	n.params = make([]float64, size)
 	n.weights = n.view(n.params)
 	// Initialisation de He pour les couches ReLU : la variance 2/entrées garde
 	// des activations d'ampleur stable d'une couche à l'autre. Les têtes
 	// utilisent 1/entrées.
-	width = inputs
+	width := inputs
 	for l, w := range n.hiddenW {
 		randomize(w, math.Sqrt(2/float64(width)), rng)
 		width = hidden[l]
@@ -67,6 +63,20 @@ func New(inputs int, hidden []int, actions, values int, rng *rand.Rand) (*Networ
 	randomize(n.policyW, math.Sqrt(1/float64(width)), rng)
 	randomize(n.valueW, math.Sqrt(1/float64(width)), rng)
 	return n, nil
+}
+
+// paramCount vérifie les dimensions d'un réseau et retourne son nombre de
+// paramètres.
+func paramCount(inputs int, hidden []int, actions, values int) (int, error) {
+	if inputs < 1 || len(hidden) == 0 || slices.Min(hidden) < 1 || actions < 1 || values < 1 {
+		return 0, fmt.Errorf("neural: dimensions invalides (%d, %v, %d, %d)", inputs, hidden, actions, values)
+	}
+	size, width := 0, inputs
+	for _, neurons := range hidden {
+		size += neurons * (width + 1)
+		width = neurons
+	}
+	return size + (actions+values)*(width+1), nil
 }
 
 // randomize remplit w selon une loi normale centrée d'écart type sigma.

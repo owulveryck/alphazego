@@ -58,7 +58,7 @@ Le package [`board`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision
 
 L'`Evaluator` est le point d'entrée de la connaissance du domaine. Ce peut être un réseau de neurones, une table, une heuristique, un modèle de langage, ou toute autre source.
 
-Le package `neural` fournit un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. Il ne connaît ni les jeux ni la recherche : `selfplay.NewNet` le relie à MCTS pour les jeux à somme nulle, et `selfplay.NewActorNet` pour les autres, avec une valeur par acteur.
+Le package `neural` fournit un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. Il s'enregistre en JSON, pour être relu ou reprendre son apprentissage. Il ne connaît ni les jeux ni la recherche : `selfplay.NewNet` le relie à MCTS pour les jeux à somme nulle, et `selfplay.NewActorNet` pour les autres, avec une valeur par acteur.
 
 ### 3. La recherche (`mcts`)
 

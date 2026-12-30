@@ -23,5 +23,11 @@
 // d'AlphaZero, (z-v)² - Σ π·log(p) + c·‖θ‖². Les gradients sont calculés par
 // rétropropagation, et les tests les comparent à un calcul numérique.
 //
+// # Enregistrer et relire
+//
+// Un [Network] s'enregistre avec encoding/json, seul ou dans une structure plus
+// grande. Le réseau relu prédit exactement la même chose et peut continuer à
+// apprendre.
+//
 // Le package ne dépend ni des jeux ni du moteur MCTS.
 package neural
