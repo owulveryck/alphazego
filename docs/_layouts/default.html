@@ -1,0 +1,62 @@
+---
+layout: base
+---
+{%- comment -%} Le menu vient des listes de README.md, la page d'accueil. {%- endcomment -%}
+{%- assign index = site.pages | where: "url", "/" | first -%}
+{%- assign parts = index.content | markdownify | split: '<h2' -%}
+{%- assign here = page.url | relative_url -%}
+{%- assign found = false -%}
+<header class="top"><a href="{{ '/' | relative_url }}">AlphaZeGo</a><a href="https://github.com/{{ site.repository }}">Code</a></header>
+<div class="page">
+<details class="menu" open><summary>Sommaire</summary><nav aria-label="Documentation">
+{%- for part in parts offset: 1 -%}
+  {%- assign title = part | split: '</h2>' | first | split: '>' | last %}
+  <h2>{{ title | split: ' (' | first }}</h2>
+  <ul>
+  {%- assign items = part | split: '<li>' -%}
+  {%- for item in items offset: 1 -%}
+    {%- assign link = item | split: '</a>' | first -%}
+    {%- assign href = link | split: 'href="' | last | split: '"' | first -%}
+    {%- if href == here %}
+    {%- assign found = true %}
+    <li>{{ link | replace: '<a ', '<a aria-current="page" ' }}</a></li>
+    {%- else -%}
+    {%- if found and next == nil %}{% assign next = link %}{% endif -%}
+    {%- unless found %}{% assign previous = link %}{% endunless %}
+    <li>{{ link }}</a></li>
+    {%- endif -%}
+  {%- endfor %}
+  </ul>
+{%- endfor %}
+</nav></details>
+<main id="contenu">
+{{ content | replace: '<table>', '<div class="scroll"><table>' | replace: '</table>', '</table></div>' }}
+{% if found %}<nav class="suite" aria-label="Pages voisines">{% if previous %}<p>Avant<br>{{ previous }}</a></p>{% endif %}{% if next %}<p>Ensuite<br>{{ next }}</a></p>{% endif %}</nav>{% endif %}
+<footer><a href="https://github.com/{{ site.repository }}/blob/main/docs/{{ page.path }}">Voir ou corriger cette page sur GitHub</a></footer>
+</main>
+</div>
+<script>
+{
+  // Sur téléphone, le menu est replié au départ.
+  const menu = document.querySelector('.menu');
+  const wide = matchMedia('(min-width: 900px)');
+  menu.open = wide.matches;
+  wide.addEventListener('change', () => { menu.open = wide.matches });
+  // Sous la page ouverte, le menu liste ses parties.
+  const current = menu.querySelector('[aria-current]');
+  const parts = [...document.querySelectorAll('main h2[id]')];
+  if (current && parts.length > 1) {
+    const list = document.createElement('ul');
+    for (const part of parts) {
+      const link = document.createElement('a');
+      link.href = '#' + part.id;
+      link.textContent = part.textContent;
+      const item = document.createElement('li');
+      item.append(link);
+      list.append(item);
+    }
+    current.after(list);
+    if (menu.open) menu.scrollTop = current.offsetTop - menu.offsetTop - 80;
+  }
+}
+</script>

@@ -91,6 +91,9 @@ button:focus-visible{outline:3px solid var(--sell);outline-offset:3px}
 #where h3{margin:0 0 6px;font-size:21px;font-weight:800;border-bottom:4px solid var(--c);padding-bottom:8px}
 #where ul{margin:0;padding:0;list-style:none}#where ul li{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.35}#where ul li:last-child{border:0}
 #where>div>p{max-width:72ch;margin:22px 0 0;color:var(--mute)}
+/* affichée dans la page d'accueil du site */
+.embed header,.embed #where{display:none}.embed main{padding-block:14px clamp(20px,3vw,40px)}
+header a{color:inherit;font-weight:600}
 @media(min-width:900px){#film{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}#scene{align-self:end}#cap p{min-height:2.7em}}
 @media(max-width:700px){#talk{min-height:58px}#film{gap:10px}#bars div{grid-template-columns:minmax(0,1fr);gap:2px}#bars .r span{grid-row:auto}#bars p{grid-column:1}#bars p+p{margin-top:1px}#cap{padding:14px 16px;gap:8px}#cap p{font-size:17px;min-height:6.75em}#ctl{gap:6px}#ctl>button{font-size:15px;padding:0 10px}#play{min-width:88px}#chaps button{padding:0 8px 6px}#where ol{grid-template-columns:minmax(0,1fr)}#real{grid-template-columns:minmax(0,1fr)}#grid{grid-template-columns:repeat(20,1fr)}#panel{min-height:480px}#loop li{padding-inline:12px 6px}#sims section{grid-template-columns:36px 1fr auto;padding-inline:10px;column-gap:8px}#sims svg{width:36px;height:43px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
@@ -99,7 +102,7 @@ button:focus-visible{outline:3px solid var(--sell);outline-offset:3px}
 <body>
 <header class="band"><div class="in">
 <h1>Acheter à quelqu'un qui cache son prix</h1>
-<p>Notre programme apprend d'abord à répondre comme un vrai vendeur. Ensuite, il s'entraîne contre lui pour mieux acheter.</p>
+<p>Notre programme apprend d'abord à répondre comme un vrai vendeur. Ensuite, il s'entraîne contre lui pour mieux acheter. <a href="https://owulveryck.github.io/alphazego/">Toute la documentation</a></p>
 </div></header>
 
 <main class="band"><div class="in" id="film">

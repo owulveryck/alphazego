@@ -1,0 +1,18 @@
+# Site web de la documentation : https://owulveryck.github.io/alphazego/
+# GitHub le reconstruit à chaque fusion sur main. Le menu et l'accueil viennent des listes
+# de README.md : pour ajouter une page, il suffit de l'y ajouter.
+title: AlphaZeGo
+description: AlphaZero construit pas à pas en Go, du morpion à la négociation.
+repository: owulveryck/alphazego
+markdown: kramdown
+kramdown:
+  input: GFM
+optional_front_matter:
+  remove_originals: true
+readme_index:
+  remove_originals: true
+defaults:
+  - scope: {path: ""}
+    values: {layout: default}
+  - scope: {path: "README.md"}
+    values: {layout: home}

@@ -6,7 +6,7 @@ Un vélo est affiché 1 000 $, et le vendeur cache son prix minimum. En trois mi
 
 ## Avancer à son rythme
 
-[`index.html`](index.html) est la même animation avec des boutons : pause, retour, et choix de la scène. GitHub n'en montre que le code. Il faut télécharger le fichier, ou cloner le dépôt, puis l'ouvrir dans un navigateur.
+[La même animation existe avec des boutons](https://owulveryck.github.io/alphazego/animation/prix-cache.html) : pause, retour, et choix de la scène. Sans connexion, ouvrir le fichier `docs/animation/prix-cache.html` dans un navigateur.
 
 ## D'où viennent les nombres
 

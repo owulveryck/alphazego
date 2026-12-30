@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{% if page.url == "/" %}{{ site.title }}{% else %}{{ page.title | strip_html }} | {{ site.title }}{% endif %}</title>
+<meta name="description" content="{{ site.description }}">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+{{ content }}
+</body>
+</html>

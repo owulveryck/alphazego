@@ -1,0 +1,29 @@
+---
+layout: base
+---
+<header class="hero">
+  <h1>AlphaZeGo</h1>
+  <p>{{ site.description }} Ici, un programme apprend à négocier l'achat d'un vélo.</p>
+  <nav><a href="{{ '/tutorials/morpion-pas-a-pas.html' | relative_url }}">Commencer par le morpion</a><a href="https://github.com/{{ site.repository }}">Voir le code</a></nav>
+</header>
+<iframe id="film" src="{{ '/animation/prix-cache.html' | relative_url }}" title="Animation : un programme apprend à négocier l'achat d'un vélo"></iframe>
+<main id="contenu" class="sommaire">
+{% assign parts = content | split: '<h2' %}{% for part in parts offset: 1 %}<section><h2{{ part | replace: ' (Explanation)', '' | replace: ' (How-to)', '' | replace: '</a> – ', '</a><br>' }}</section>
+{% endfor %}</main>
+<script>
+{
+  // L'animation est affichée entière : son cadre prend la hauteur de son contenu.
+  const film = document.getElementById('film');
+  const fit = () => {
+    const page = film.contentDocument;
+    if (!page?.getElementById('film')) return;
+    page.documentElement.classList.add('embed');
+    page.documentElement.dataset.theme = 'light';
+    const resize = () => { film.style.height = page.body.offsetHeight + 'px' };
+    new film.contentWindow.ResizeObserver(resize).observe(page.body);
+    resize();
+  };
+  film.addEventListener('load', fit);
+  if (film.contentDocument?.readyState == 'complete') fit();
+}
+</script>
