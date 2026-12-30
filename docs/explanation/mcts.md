@@ -9,9 +9,11 @@ Imagine que tu choisisses un restaurant dans une ville inconnue. Tu pourrais :
 
 MCTS résout exactement ce dilemme, appliqué aux coups d'un jeu. L'algorithme construit progressivement un **arbre de recherche** en équilibrant exploration et exploitation.
 
+Cet arbre est fait de situations, appelées **nœuds**. En haut, la **racine** est la position actuelle. Chaque coup possible mène à un **enfant**. Par exemple, après un premier coup au morpion, la racine a 8 enfants, un par case libre, qui ont eux-mêmes 7 enfants chacun. Les autres mots techniques sont dans [Les mots du projet](../reference/glossaire.md).
+
 ## Les quatre phases
 
-Chaque itération de MCTS exécute quatre phases dans l'ordre :
+Une **itération** est un essai : une suite de coups imaginée, puis notée. Chacune passe par quatre phases :
 
 ```
      Selection          Expansion        Simulation      Backpropagation
@@ -34,7 +36,9 @@ Chaque itération de MCTS exécute quatre phases dans l'ordre :
 
 ### 1. Sélection
 
-À partir de la racine, on descend dans l'arbre en choisissant à chaque nœud l'enfant avec le meilleur score **UCB1** (voir [référence/formules.md](../reference/formules.md)). On continue tant que le nœud est **complètement expansé** (tous ses coups légaux ont déjà été essayés) et **non terminal**.
+À partir de la racine, on descend dans l'arbre en choisissant à chaque nœud l'enfant avec le meilleur score **UCB1** (voir [référence/formules.md](../reference/formules.md)). On continue tant que le nœud est **complètement expansé** (tous ses coups légaux ont déjà été essayés) et **non terminal** (la partie n'est pas finie).
+
+UCB1 additionne la moyenne obtenue et un bonus pour ce que l'on a peu essayé. Par exemple, après 100 essais, un coup à 40 % de réussite essayé 10 fois passe avant un coup à 60 % essayé 60 fois : on le connaît trop mal pour l'écarter.
 
 Dans le code (`mcts/mcts.go`) :
 
@@ -64,7 +68,7 @@ Pourquoi un seul enfant à la fois ? Pour ne pas gaspiller du temps à explorer 
 
 ### 3. Simulation (Rollout)
 
-Depuis le nœud nouvellement créé, on joue des **coups aléatoires** jusqu'à la fin de la partie. C'est la méthode Monte Carlo : on estime la valeur d'une position en simulant des parties aléatoires.
+Depuis le nœud nouvellement créé, on joue des **coups aléatoires** jusqu'à la fin de la partie. C'est la méthode Monte Carlo, du nom du casino : on estime une valeur par des tirages au hasard. Par exemple, si l'on gagne 70 de ces parties sur 100, la position est sans doute bonne.
 
 Dans le code (`mcts/simulate.go`) :
 
@@ -81,7 +85,7 @@ func (node *mctsNode) simulate() decision.ActorID {
 
 Le rollout aléatoire est la **principale faiblesse** du MCTS pur. Pour le morpion (9 cases), les rollouts sont courts et informatifs. Pour le Go (361 intersections, parties de 200+ coups), un rollout aléatoire est essentiellement du bruit. C'est là que les réseaux de neurones interviennent (voir [alphago-et-reseaux-de-neurones.md](alphago-et-reseaux-de-neurones.md)).
 
-### 4. Backpropagation
+### 4. Backpropagation (la remontée du résultat)
 
 Le résultat de la simulation est **propagé vers le haut** de l'arbre, du nœud simulé jusqu'à la racine. Chaque nœud traversé met à jour :
 
@@ -104,11 +108,11 @@ if result == actorWhoMovedHere {
 
 ## Pourquoi ça converge
 
-Avec suffisamment d'itérations, MCTS converge vers le **minimax** optimal. La raison :
+Avec suffisamment d'itérations, MCTS finit par trouver le meilleur coup, celui du **minimax** : le coup qui laisse le moins de chances à l'adversaire, en supposant qu'il répond toujours au mieux. Par exemple, au morpion, deux joueurs minimax font toujours match nul. La raison :
 
 1. UCB1 garantit que chaque branche est visitée **infiniment souvent** (exploration)
 2. Mais les branches prometteuses sont visitées **exponentiellement plus** (exploitation)
-3. La loi des grands nombres assure que la moyenne des rollouts converge vers la vraie valeur minimax
+3. Plus une branche est explorée, plus ses essais se concentrent sur les bons coups des deux joueurs : sa moyenne se rapproche de la vraie valeur
 
 En pratique, on n'a pas besoin de convergence parfaite : quelques milliers d'itérations suffisent pour le morpion, quelques millions pour le Go.
 
@@ -122,9 +126,9 @@ En pratique, on n'a pas besoin de convergence parfaite : quelques milliers d'it�
 
 | Problème | Cause | Solution AlphaGo |
 |---|---|---|
-| Rollouts aléatoires = bruit sur grands plateaux | Parties trop longues, espace trop vaste | **Value network** remplace le rollout |
-| Exploration uniforme des coups | Tous les coups légaux sont traités également | **Policy network** biaise l'exploration |
-| Pas d'apprentissage entre parties | Chaque recherche repart de zéro | **Réseau entraîné par self-play** |
+| Rollouts aléatoires = bruit sur grands plateaux | Parties trop longues, espace trop vaste | Un réseau dit qui va gagner, sans jouer la suite (**value**) |
+| Exploration uniforme des coups | Tous les coups légaux sont traités également | Un réseau dit quels coups essayer d'abord (**policy**) |
+| Pas d'apprentissage entre parties | Chaque recherche repart de zéro | Le réseau apprend en jouant contre lui-même (**auto-jeu**) |
 
 ## Références
 

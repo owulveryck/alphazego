@@ -8,17 +8,26 @@ Dans ce tutoriel, vous allez construire un morpion (tic-tac-toe) jouable contre 
 - Une IA basée sur le MCTS (Monte Carlo Tree Search)
 - Une boucle de jeu interactive dans le terminal
 
-Le code final correspond à l'implémentation dans `decision/board/samples/tictactoe/` et `main.go`.
+Une version plus complète se trouve dans [`decision/board/samples/tictactoe`](https://github.com/owulveryck/alphazego/tree/main/decision/board/samples/tictactoe).
 
 ## Prérequis
 
-- Go installé (1.21+)
-- Le module `alphazego` disponible :
+Go 1.26 ou plus, et un dossier vide :
 
 ```bash
+mkdir mon-morpion && cd mon-morpion
 go mod init mon-morpion
 go get github.com/owulveryck/alphazego
+mkdir morpion
 ```
+
+Il y aura trois fichiers :
+
+- `morpion/morpion.go` : les règles du jeu
+- `morpion/morpion_test.go` : les tests
+- `main.go` : la partie dans le terminal
+
+À chaque étape, la commande `goimports -w .` ajoute les imports qui manquent.
 
 ## Étape 1 : Le plateau
 
@@ -34,7 +43,7 @@ Le morpion est une grille 3x3 = 9 cases :
 
 Chaque case contient `0` (vide), `1` (Actor1 / X) ou `2` (Actor2 / O).
 
-Définissez le struct et le constructeur :
+Dans `morpion/morpion.go`, définissez le struct et le constructeur :
 
 ```go
 package morpion
@@ -91,9 +100,17 @@ func (m *Morpion) Evaluate() decision.ActorID {
 }
 ```
 
-**Vérification** : écrivez un test pour valider les cas courants.
+**Vérification** : écrivez les tests des cas courants dans `morpion/morpion_test.go`.
 
 ```go
+package morpion
+
+import (
+    "testing"
+
+    "github.com/owulveryck/alphazego/decision"
+)
+
 func TestEvaluate_Actor1Wins(t *testing.T) {
     m := New()
     // X en haut : positions 0, 1, 2
@@ -131,6 +148,9 @@ C'est la méthode la plus importante pour le MCTS. Elle retourne un `[]decision.
 
 ```go
 func (m *Morpion) PossibleMoves() []decision.State {
+    if m.Evaluate() != decision.Undecided {
+        return nil // une partie finie n'a pas de suite
+    }
     var moves []decision.State
     for i := 0; i < BoardSize; i++ {
         if m.board[i] == 0 {
@@ -181,7 +201,7 @@ L'`ID()` encode le plateau + l'acteur courant en une chaîne de 10 octets. C'est
 
 ## Étape 5 : Premier test MCTS
 
-Avant de construire l'interface utilisateur, vérifions que le MCTS fonctionne avec notre implémentation.
+Avant de construire l'interface utilisateur, vérifions que le MCTS fonctionne avec notre implémentation. Ajoutez ce test, qui a aussi besoin des packages `alphazego/decision/board` et `alphazego/mcts` :
 
 ```go
 func TestMCTS_FullGame(t *testing.T) {
@@ -207,7 +227,7 @@ func TestMCTS_FullGame(t *testing.T) {
 ```
 
 ```bash
-go test -v -run TestMCTS
+go test -v -run TestMCTS ./...
 ```
 
 ## Étape 6 : `Play()` pour l'interaction humaine
@@ -262,7 +282,7 @@ func (m *Morpion) String() string {
 
 ## Étape 8 : La boucle de jeu complète
 
-Assemblez le tout dans un `main.go` :
+Assemblez le tout dans `main.go`, à la racine :
 
 ```go
 package main
@@ -271,6 +291,8 @@ import (
     "fmt"
     "log"
     "strconv"
+
+    "mon-morpion/morpion"
 
     "github.com/owulveryck/alphazego/decision"
     "github.com/owulveryck/alphazego/decision/board"
@@ -287,7 +309,9 @@ func main() {
         // Tour de l'humain
         fmt.Print("Votre coup (0-8) : ")
         var input string
-        fmt.Scan(&input)
+        if _, err := fmt.Scan(&input); err != nil {
+            log.Fatal(err)
+        }
         val, err := strconv.ParseUint(input, 10, 8)
         if err != nil {
             fmt.Println("Entrée invalide")
@@ -307,7 +331,9 @@ func main() {
         bestState := m.RunMCTS(game, 1000)
         aiMove := bestState.(board.ActionRecorder).LastAction()
         fmt.Printf("L'IA joue en %d\n", aiMove)
-        game.Play(uint8(aiMove))
+        if err := game.Play(uint8(aiMove)); err != nil {
+            log.Fatal(err)
+        }
     }
 
     // Résultat
@@ -324,13 +350,13 @@ func main() {
 ```
 
 ```bash
-go run decision/board/samples/tictactoe/cmd/main.go
+go run .
 ```
 
 ## Pour aller plus loin
 
-- **Augmenter les itérations** : plus d'itérations = IA plus forte (essayez 5000 ou 10000)
-- **Implémenter `Tensorizable`** : pour connecter un réseau de neurones, voir la [référence des interfaces](../reference/interfaces-evaluator.md)
-- **Implémenter un `Evaluator`** : pour remplacer les rollouts aléatoires par une évaluation intelligente, voir le [how-to Evaluator](../how-to/implementer-evaluator.md)
-- **Mode AlphaZero** : utiliser `mcts.NewAlphaMCTS(evaluator, cpuct)` avec un réseau entraîné, voir [de MCTS à AlphaZero](../explanation/de-mcts-a-alphazero.md)
-- **Autre jeu** : adaptez ce tutoriel à un autre jeu en suivant le [how-to implémenter un jeu](../how-to/implementer-un-jeu.md)
+- **Rendre l'IA plus forte** : augmentez les itérations, à 5 000 ou 10 000
+- **Lui faire apprendre le jeu** : [Un réseau apprend le morpion seul](apprendre-seul.md)
+- **Changer d'adversaire** : [Quel prix proposer ?](quel-prix-proposer.md), face à quelqu'un qui a des habitudes
+- **Changer de jeu** : [Implémenter un nouveau jeu](../how-to/implementer-un-jeu.md)
+- **Comprendre la recherche** : [L'algorithme MCTS](../explanation/mcts.md)

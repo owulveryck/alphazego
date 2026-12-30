@@ -2,11 +2,13 @@
 
 ## Le problème fondamental
 
-Le Go a un facteur de branchement d'environ **250** (nombre de coups légaux moyens) et des parties de **200+ coups**. L'arbre de jeu complet contient environ 10^170 positions -- plus que le nombre d'atomes dans l'univers observable.
+Au go, un joueur a en moyenne **250 coups possibles** (c'est le *facteur de branchement*), et une partie dure plus de **200 coups**. Par comparaison, le morpion a au plus 9 coups possibles, et 9 coups par partie. L'arbre de jeu complet contient environ 10^170 positions -- plus que le nombre d'atomes dans l'univers observable.
 
-Le MCTS pur ne peut pas gérer cette complexité. Ses rollouts aléatoires sont du bruit, et son exploration uniforme gaspille du temps sur des coups absurdes qu'un joueur humain éliminerait instantanément.
+Le [MCTS pur](mcts.md) ne peut pas gérer cette complexité. Ses parties jouées au hasard (*rollouts*) n'apprennent presque rien, et son exploration uniforme gaspille du temps sur des coups absurdes qu'un joueur humain éliminerait instantanément.
 
-La percée d'AlphaGo : utiliser des **réseaux de neurones convolutifs** pour donner au MCTS une "intuition" humaine (voire surhumaine).
+La percée d'AlphaGo : utiliser des [**réseaux de neurones**](../reference/glossaire.md#réseau-de-neurones) pour donner au MCTS une "intuition". Un bon joueur ne regarde pas les 250 coups : il en voit tout de suite quatre ou cinq d'intéressants.
+
+Cette page raconte l'histoire d'AlphaGo. Les mots techniques sont expliqués dans [Les mots du projet](../reference/glossaire.md).
 
 ## Les deux cerveaux d'AlphaGo
 
@@ -64,11 +66,11 @@ Le value network prend un état de plateau et produit un **scalaire** entre -1 e
 
 ## Pourquoi la convolution ?
 
-Le plateau de Go (ou de morpion) est une **grille 2D**, exactement comme une image. Les réseaux convolutifs excellent sur ce type de données grâce à deux propriétés :
+Le plateau de Go (ou de morpion) est une **grille 2D**, exactement comme une image. Une **convolution** est un petit calcul répété partout sur la grille, pour repérer le même motif où qu'il soit. Par exemple, dans une photo, un filtre qui repère les bords. Cela marche bien pour deux raisons :
 
 ### Localité spatiale
 
-Les motifs au Go sont locaux : un "oeil", un "atari", une "echelle" sont des configurations de pierres voisines. Une convolution 3x3 capture exactement ces relations de voisinage.
+Les motifs au Go sont locaux. Un "œil" (une case vide entourée), un "atari" (un groupe sur le point d'être pris) ou une "échelle" (une course-poursuite) sont des dessins de pierres voisines. Une convolution 3x3 capture exactement ces relations de voisinage.
 
 ```
 Filtre 3x3 détectant        Application sur le plateau :
@@ -89,7 +91,7 @@ Voir [référence/architecture-réseau.md](../reference/architecture-reseau.md) 
 
 ## Représentation du plateau en tenseur
 
-Le plateau n'est pas passé au réseau sous forme de grille brute. Il est encodé en **plans de features** (feature planes), chacun de taille H x W :
+Un réseau ne lit que des nombres. Le plateau est donc traduit en plusieurs grilles de 0 et de 1, une par question : « où sont mes pierres ? », « où sont celles de l'autre ? ». Ces grilles empilées forment un **tenseur**, un tableau de nombres à trois dimensions :
 
 Pour AlphaGo Zero (Go 19x19) :
 
@@ -118,17 +120,17 @@ Tenseur d'entrée : `[3][3][3]` -- suffisant pour un réseau minimaliste.
 ### AlphaGo (2016) -- Silver et al., Nature
 
 - **Deux réseaux séparés** : policy (13 couches CNN) et value (13 couches CNN)
-- Policy pré-entraîné par **apprentissage supervisé** sur 30 millions de parties humaines
-- Affiné par **reinforcement learning** (self-play)
+- Policy pré-entraînée par **apprentissage supervisé**, c'est-à-dire en imitant des exemples : 30 millions de positions tirées de parties humaines
+- Affinée par **apprentissage par renforcement**, c'est-à-dire en jouant et en gardant ce qui gagne
 - Simulation = **mélange** rollout aléatoire + value network : `v_final = λ * v_network + (1-λ) * v_rollout`
 - A battu Lee Sedol 4-1
 
 ### AlphaGo Zero (2017) -- Silver et al., Nature
 
 - **Un seul réseau à deux têtes** (policy + value partagent le tronc)
-- **Aucune donnée humaine** : entraîné uniquement par self-play (tabula rasa)
+- **Aucune donnée humaine** : entraîné uniquement en jouant contre lui-même (*self-play*), en partant de rien
 - **Pas de rollout** : la value network seule remplace la simulation
-- Architecture **ResNet** (blocs résiduels) au lieu de CNN simple
+- Architecture **ResNet** : chaque étage du réseau ajoute une correction au précédent, ce qui permet d'en empiler beaucoup
 - A battu AlphaGo 100-0
 
 ### AlphaZero (2018) -- Silver et al., Science
@@ -181,8 +183,10 @@ Réseau (v0)  ──►  Self-play avec MCTS  ──►  Données d'entraînemen
 1. MCTS (guidé par le réseau courant) choisit les coups
 2. On stocke pour chaque position : `(état, politique_MCTS, résultat_final)`
 3. On entraîne le réseau pour que :
-   - sa **policy** prédise la politique MCTS (cross-entropy loss)
-   - sa **value** prédise le résultat final (MSE loss)
+   - sa **policy** imite les coups choisis par la recherche
+   - sa **value** prédise le résultat final
+
+Les deux erreurs sont réunies dans une seule note, la [perte](../reference/formules.md#loss-function-dentrainement).
 
 La politique MCTS est **meilleure** que la politique brute du réseau (car elle fait de la recherche), donc le réseau apprend à imiter une version améliorée de lui-même. C'est un cercle vertueux.
 

@@ -167,6 +167,15 @@ exp/                               Expériences
 
 **[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**. GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
+Pour commencer :
+
+- [Le morpion pas à pas](docs/tutorials/morpion-pas-a-pas.md) -- écrire les règles, puis jouer contre l'IA
+- [Un réseau apprend le morpion seul](docs/tutorials/apprendre-seul.md) -- de 740 défaites sur 1 000 à aucune, en quelques secondes
+- [Quel prix proposer ?](docs/tutorials/quel-prix-proposer.md) -- conseiller un acheteur face à un vendeur qui a des habitudes
+- [Les mots du projet](docs/reference/glossaire.md) -- MCTS, cpuct, BATNA, gradient : chaque mot technique avec un exemple
+
+Pour comprendre :
+
 - [Framework générique](docs/explanation/framework-generique.md) -- pourquoi State est plus qu'un jeu
 - [L'auto-jeu](docs/explanation/auto-jeu.md) -- comment AlphaZero apprend de ses propres parties
 - [Un réseau et ses gradients](docs/explanation/reseau-et-gradients.md) -- comment le réseau apprend, et comment le vérifier
@@ -177,7 +186,12 @@ exp/                               Expériences
 - [Ce que font les vrais vendeurs](docs/explanation/vraies-negociations.md) -- 28 millions de négociations eBay
 - [Un réseau qui répond comme un vrai vendeur](docs/explanation/vendeur-appris.md) -- ce qu'il apprend, et comment il peut tromper l'acheteur
 - [L'animation « Le prix caché »](docs/animation/README.md) -- l'achat d'un vélo, du premier essai à la dernière offre
-- [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
-- [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
+
+Pour faire :
+
+- [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- décrire son propre problème
+- [Modéliser le hasard](docs/how-to/modeliser-le-hasard.md) -- un dé, ou une personne aux réponses incertaines
+- [Brancher un réseau de neurones](docs/how-to/integrer-reseau-neurones.md), [l'entraîner](docs/how-to/entrainer-un-reseau.md), [l'enregistrer](docs/how-to/enregistrer-un-reseau.md)
+- [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- guider la recherche avec ce que l'on sait
+- [Préparer un achat](docs/how-to/preparer-un-achat.md) -- demander conseil au programme, et savoir jusqu'où le croire
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications
-- [Tutoriel morpion](docs/tutorials/morpion-pas-a-pas.md) -- construire le morpion de zéro

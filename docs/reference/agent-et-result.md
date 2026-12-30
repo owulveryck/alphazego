@@ -8,7 +8,7 @@
 type ActorID int
 ```
 
-Type distinct basé sur `int`. Identifie un décideur dans un problème de décision séquentiel. Sert aussi de résultat : `Evaluate()` retourne directement le `ActorID` du gagnant.
+Type distinct basé sur `int`. C'est le numéro d'un décideur : par exemple, 1 pour X et 2 pour O au morpion, ou 1 pour l'acheteur. Sert aussi de résultat : `Evaluate()` retourne directement le `ActorID` du gagnant.
 
 Il n'y a pas de type `Result` séparé : le résultat EST l'identifiant du gagnant.
 
@@ -19,8 +19,8 @@ Il n'y a pas de type `Result` séparé : le résultat EST l'identifiant du gagna
 | `Undecided` | `0` | Aucun joueur. Jeu en cours, ou case vide. |
 | `Stalemate` | `-1` | Match nul. La partie est terminée sans vainqueur. |
 | `Nature` | `-2` | Le hasard. Acteur courant d'un état dont la suite est tirée au sort, voir [`ChanceState`](interfaces-evaluator.md#interface-chancestate). |
-| `Actor1` | `1` | Premier joueur (X au morpion) |
-| `Actor2` | `2` | Second joueur (O au morpion) |
+
+Les numéros positifs sont libres. Chaque problème nomme les siens : par exemple `tictactoe.Cross` (1) et `tictactoe.Circle` (2), ou `haggling.Buyer` (1).
 
 ### Pourquoi Stalemate = -1 ?
 

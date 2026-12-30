@@ -1,6 +1,6 @@
 # Implémenter un Evaluator
 
-Guide pour créer une implémentation de l'interface `mcts.Evaluator`, qui permet d'utiliser le MCTS en mode AlphaZero.
+Un **évaluateur** donne deux avis à la recherche : quels coups essayer d'abord (la *policy*), et ce que vaut la situation (la *value*). Par exemple, au morpion : « 92 % pour le centre, et la position est à égalité ». Ce guide montre comment écrire le vôtre, avec l'interface `mcts.Evaluator`.
 
 ## Prérequis
 
@@ -137,80 +137,73 @@ func (r *RolloutEvaluator) Evaluate(state decision.State) ([]float64, map[decisi
 }
 ```
 
-### Évaluateur ONNX (pour un vrai réseau)
+### Évaluateur à règle simple
 
-Utilise un modèle ONNX exporté depuis PyTorch. L'état doit implémenter `board.Tensorizable` pour la conversion en tenseur.
+Un évaluateur peut aussi contenir ce que vous savez du problème. Celui-ci préfère le centre au morpion, puis les coins, et ne note pas la position :
 
 ```go
-type ONNXEvaluator struct {
-    session    *ort.Session
-    actionSize int
-}
+type CenterFirst struct{}
 
-func NewONNXEvaluator(modelPath string, actionSize int) (*ONNXEvaluator, error) {
-    session, err := ort.NewSession(modelPath)
-    if err != nil {
-        return nil, err
-    }
-    return &ONNXEvaluator{session: session, actionSize: actionSize}, nil
-}
-
-func (e *ONNXEvaluator) Evaluate(state decision.State) ([]float64, map[decision.ActorID]float64) {
-    moves := state.PossibleMoves()
-    n := len(moves)
-    if n == 0 {
-        return nil, map[decision.ActorID]float64{}
-    }
-
-    // 1. Convertir l'état en tenseur via Tensorizable
-    t := state.(board.Tensorizable)
-    features := t.Features()
-    shape := t.FeatureShape()
-
-    // 2. Appeler le réseau
-    input := ort.NewTensor(features, []int64{1, int64(shape[0]), int64(shape[1]), int64(shape[2])})
-    outputs, _ := e.session.Run([]ort.Tensor{input})
-
-    // 3. Extraire la policy brute (sur tout l'espace d'action)
-    rawPolicy := outputs[0].Float64s() // taille = actionSize
-
-    // 4. Masquer les actions illégales et normaliser
-    //    La policy retournée ne doit contenir que les actions légales,
-    //    dans le même ordre que state.PossibleMoves().
-    policy := filterLegalMoves(state, rawPolicy)
-
-    // 5. Extraire la value et construire la map par acteur
-    //    Le réseau retourne une value v ∈ [-1, 1] du point de vue de l'acteur courant.
-    //    Pour un jeu à 2 acteurs somme nulle :
-    v := outputs[1].Float64s()[0]
-    values := map[decision.ActorID]float64{
-        state.CurrentActor():  v,
-        state.PreviousActor(): -v,
-    }
-
-    return policy, values
-}
-
-// filterLegalMoves extrait les probabilités des actions légales
-// depuis le vecteur brut du réseau et les normalise.
-func filterLegalMoves(state decision.State, rawPolicy []float64) []float64 {
+func (CenterFirst) Evaluate(state decision.State) ([]float64, map[decision.ActorID]float64) {
+    weights := [9]float64{2, 1, 2, 1, 4, 1, 2, 1, 2} // le centre est la case 4
     moves := state.PossibleMoves()
     policy := make([]float64, len(moves))
     sum := 0.0
-
-    for i, move := range moves {
-        // Identifier l'index de l'action dans l'espace complet
-        action := move.(board.ActionRecorder).LastAction()
-        p := math.Exp(rawPolicy[action]) // softmax sur les logits
-        policy[i] = p
-        sum += p
+    for i, next := range moves {
+        policy[i] = weights[next.(board.ActionRecorder).LastAction()]
+        sum += policy[i]
     }
-
-    // Normaliser
     for i := range policy {
         policy[i] /= sum
     }
-    return policy
+    return policy, map[decision.ActorID]float64{
+        state.CurrentActor():  0,
+        state.PreviousActor(): 0,
+    }
+}
+```
+
+### Un réseau du projet
+
+Rien à écrire : `selfplay.NewNet` et `selfplay.NewActorNet` sont des `Evaluator`. Voir [Brancher un réseau de neurones](integrer-reseau-neurones.md).
+
+### Un réseau venu d'ailleurs
+
+Pour un réseau entraîné avec un autre outil, il faut faire la traduction : écarter les coups interdits, remettre les probabilités dans l'ordre de `PossibleMoves`, et donner une valeur à chaque acteur. Ici, `Predict` représente l'appel à cet outil.
+
+```go
+type External struct {
+    // Predict retourne un score par coup possible du jeu, et la valeur de la
+    // position pour celui qui doit jouer, dans [-1, 1].
+    Predict func(features []float32) (scores []float64, value float64)
+}
+
+func (e *External) Evaluate(state decision.State) ([]float64, map[decision.ActorID]float64) {
+    scores, value := e.Predict(state.(board.Tensorizable).Features())
+
+    // Softmax sur les seuls coups permis. Retirer le plus grand score évite un
+    // dépassement dans l'exponentielle.
+    moves := state.PossibleMoves()
+    policy := make([]float64, len(moves))
+    highest := math.Inf(-1)
+    for i, next := range moves {
+        policy[i] = scores[next.(board.ActionRecorder).LastAction()]
+        highest = max(highest, policy[i])
+    }
+    sum := 0.0
+    for i := range policy {
+        policy[i] = math.Exp(policy[i] - highest)
+        sum += policy[i]
+    }
+    for i := range policy {
+        policy[i] /= sum
+    }
+
+    // Deux acteurs, à somme nulle : le gain de l'un est la perte de l'autre.
+    return policy, map[decision.ActorID]float64{
+        state.CurrentActor():  value,
+        state.PreviousActor(): -value,
+    }
 }
 ```
 
@@ -220,7 +213,7 @@ func filterLegalMoves(state decision.State, rawPolicy []float64) []float64 {
 // Créer l'évaluateur
 eval := &MonEvaluator{...}
 
-// Créer le MCTS AlphaZero avec cpuct = 1.5
+// Créer le MCTS AlphaZero. 1.5 est cpuct, la curiosité de la recherche
 m := mcts.NewAlphaMCTS(eval, 1.5)
 
 // Jouer un coup
@@ -259,11 +252,11 @@ La map `values` contient une valeur par acteur. Pour un jeu à 2 acteurs somme n
 
 ### Thread-safety
 
-Si le MCTS est parallélisé, l'`Evaluator` doit être thread-safe. Typiquement, protéger l'appel au réseau avec un `sync.Mutex` ou utiliser un pool de sessions.
+Une recherche n'utilise qu'une goroutine. Mais si vous partagez un évaluateur entre plusieurs recherches lancées en même temps, il doit supporter plusieurs appels à la fois.
 
 ### Performance
 
-L'`Evaluate` est appelé une fois par expansion de nœud (pas une fois par itération). Pour le morpion avec 800 itérations, il est appelé au plus ~800 fois. Pour le Go avec 1600 itérations, idem. Le batching (évaluer plusieurs positions en un seul appel réseau) est une optimisation possible pour le MCTS parallèle.
+`Evaluate` est appelé une fois par situation nouvelle : au plus une fois par itération, et jamais sur une partie terminée. Si l'appel est lent, comme avec un réseau distant ou un LLM, c'est lui qui fixe la durée de la recherche.
 
 ## Vérification
 

@@ -6,6 +6,7 @@ Ce guide explique comment implémenter l'interface `decision.State` pour connect
 
 - Connaissance de base de Go (structs, interfaces, slices)
 - Avoir lu la [documentation du framework générique](../explanation/framework-generique.md)
+- Pour débuter, préférer le tutoriel [Le morpion pas à pas](../tutorials/morpion-pas-a-pas.md)
 
 ## 1. Définir le struct d'état
 
@@ -58,14 +59,14 @@ Retourne l'`ActorID` du gagnant, `decision.Stalemate` pour un nul, ou `decision.
 ```go
 func (j *MonJeu) Evaluate() decision.ActorID {
     // Vérifier les conditions de victoire
-    if victoire(decision.ActorID(1)) {
+    if j.victoire(1) {
         return decision.ActorID(1)
     }
-    if victoire(decision.ActorID(2)) {
+    if j.victoire(2) {
         return decision.ActorID(2)
     }
     // Vérifier le match nul (plateau plein, etc.)
-    if plateauPlein() {
+    if j.plateauPlein() {
         return decision.Stalemate
     }
     return decision.Undecided // partie en cours
@@ -80,6 +81,9 @@ Retourne un slice de `decision.State`, chaque élément représentant un état a
 
 ```go
 func (j *MonJeu) PossibleMoves() []decision.State {
+    if j.Evaluate() != decision.Undecided {
+        return nil // une partie finie n'a pas de suite
+    }
     var moves []decision.State
     for i := 0; i < N; i++ {
         if j.plateau[i] == 0 { // case vide
@@ -163,37 +167,14 @@ move := bestState.(board.ActionRecorder).LastAction()
 game.Play(uint8(move))
 ```
 
-## 6. Optionnel : `Tensorizable` pour AlphaZero
+## 6. Aller plus loin
 
-Si vous voulez utiliser un réseau de neurones, implémentez `board.Tensorizable` :
-
-```go
-func (j *MonJeu) Features() []float32    { /* tenseur aplati [C*H*W] */ }
-func (j *MonJeu) FeatureShape() [3]int   { return [3]int{C, H, W} }
-func (j *MonJeu) ActionSize() int        { return N }
-```
-
-Voir la [référence des interfaces](../reference/interfaces-evaluator.md) pour les détails du contrat.
-
-## 7. Optionnel : `Evaluator` pour une évaluation custom
-
-Implémentez `mcts.Evaluator` pour remplacer les rollouts aléatoires :
-
-```go
-type MonÉvaluateur struct{}
-
-func (e *MonÉvaluateur) Evaluate(state decision.State) ([]float64, float64) {
-    moves := state.PossibleMoves()
-    policy := make([]float64, len(moves))
-    // ... calculer les probabilités pour chaque coup ...
-    value := 0.0 // estimation de la position
-    return policy, value
-}
-
-m := mcts.NewAlphaMCTS(évaluateur, 1.5) // cpuct entre 1.0 et 5.0
-```
-
-Voir le [how-to Evaluator](implementer-evaluator.md) pour un guide détaillé.
+| Vous voulez | À faire |
+|---|---|
+| Que le programme apprenne le jeu | [Entraîner par auto-jeu](entrainer-un-reseau.md) |
+| Le guider avec un réseau de neurones | [Brancher un réseau de neurones](integrer-reseau-neurones.md) |
+| Le guider avec ce que vous savez du jeu | [Implémenter un Evaluator](implementer-evaluator.md) |
+| Un dé, ou une personne aux réponses incertaines | [Modéliser le hasard](modeliser-le-hasard.md) |
 
 ## Erreurs courantes
 
@@ -201,6 +182,6 @@ Voir le [how-to Evaluator](implementer-evaluator.md) pour un guide détaillé.
 |--------|------------|----------|
 | Muter le plateau dans `PossibleMoves()` | Tous les états partagent le même tableau | Toujours copier le plateau avant de modifier |
 | Oublier `lastAction` dans `PossibleMoves()` | `LastAction()` retourne 0 pour tous les coups | Affecter `lastAction: i` dans chaque état fils |
-| Collisions d'`ID()` | Le MCTS confond des états différents | Inclure l'acteur courant dans l'ID |
-| `Evaluate()` ne détecte pas le nul | Le MCTS boucle indéfiniment | Vérifier le plateau plein / absence de coups |
+| Deux situations avec le même `ID()` | Pendant l'apprentissage, la table les confond | Inclure l'acteur courant dans l'ID |
+| `Evaluate()` ne détecte pas le nul | La partie ne se termine jamais | Vérifier le plateau plein / absence de coups |
 | `Play()` sans validation | État incohérent silencieux | Valider bornes, occupation, partie terminée |

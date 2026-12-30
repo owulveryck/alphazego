@@ -2,6 +2,8 @@
 
 La [table de l'auto-jeu](auto-jeu.md) ne sait rien d'une position jamais rencontrée. Un réseau de neurones remplace cette mémoire par un calcul : deux positions voisines donnent des réponses voisines. Le package `neural` en propose un, assez petit pour être lu en entier.
 
+Un réseau est une grande formule avec beaucoup de nombres réglables, les **poids** : 2 442 pour le morpion. Au départ, ils sont tirés au hasard, et les réponses ne valent rien. **Apprendre, c'est ajuster ces nombres**, un peu à chaque exemple, pour que les réponses s'améliorent.
+
 ## L'architecture
 
 ```
@@ -11,10 +13,10 @@ La [table de l'auto-jeu](auto-jeu.md) ne sait rien d'une position jamais rencont
 
 - **Entrées** : les 27 nombres de `TicTacToe.Features()`.
 - **Couche cachée** : chaque neurone fait une somme pondérée des entrées, puis `ReLU` remplace les résultats négatifs par 0.
-- **Policy** : `softmax` transforme les scores en probabilités. Les coups illégaux sont exclus avant ce calcul.
-- **Value** : `tanh` ramène le résultat entre -1 et 1, du point de vue de celui qui doit jouer. Au morpion, un nombre suffit : ce que l'un gagne, l'autre le perd.
+- **Policy**, quel coup jouer : `softmax` transforme les scores, appelés *logits*, en probabilités. Par exemple, les scores 2, 1 et 0 deviennent 67 %, 24 % et 9 %. Les coups illégaux sont exclus avant ce calcul.
+- **Value**, qui va gagner : `tanh` ramène le résultat entre -1 et 1, du point de vue de celui qui doit jouer. Au morpion, un nombre suffit : ce que l'un gagne, l'autre le perd.
 
-Les deux têtes partagent la couche cachée. Repérer une menace sert à la fois à choisir un coup et à prédire le résultat.
+Ces deux sorties s'appellent les **têtes** du réseau. Elles partagent la couche cachée. Repérer une menace sert à la fois à choisir un coup et à prédire le résultat.
 
 ## Une ou plusieurs couches
 
@@ -29,17 +31,17 @@ La première couche repère des motifs simples, la suivante les combine. Au morp
 
 ## Apprendre : descendre la pente
 
-La perte mesure l'erreur du réseau sur un exemple (voir [Formules](../reference/formules.md)) :
+La **perte** est la note d'erreur du réseau sur un exemple : 0 serait parfait. Elle additionne l'erreur sur le résultat, l'erreur sur le choix du coup, et une petite pénalité sur les grands poids ([chaque terme, avec un exemple](../reference/formules.md#loss-function-dentrainement)) :
 
 ```
 (z - v)²  -  Σ π·log(p)  +  c·‖θ‖²
 ```
 
-Le **gradient** indique, pour chaque paramètre, dans quel sens la perte augmente. Un pas d'apprentissage déplace tous les paramètres dans le sens opposé. C'est ce que fait `Network.Train`.
+Le **gradient** indique, pour chaque poids, dans quel sens la perte augmente. Un pas d'apprentissage déplace tous les poids dans le sens opposé. C'est comme descendre une colline dans le brouillard : on ne voit pas la vallée, mais on sent la pente sous ses pieds, et on fait un petit pas vers le bas. C'est ce que fait `Network.Train`.
 
 ## La rétropropagation
 
-Le gradient se calcule en remontant des sorties vers les entrées (`backward` dans `neural/train.go`) :
+Quand le réseau se trompe, quels poids en sont responsables ? La **rétropropagation** répond en remontant des sorties vers les entrées : chaque étage transmet à celui d'avant sa part de l'erreur. Par exemple, si le réseau donnait 80 % à un coup qui en méritait 30, l'erreur est de 50 points, et chaque neurone en reçoit une part selon son poids dans la décision (`backward` dans `neural/train.go`) :
 
 | Étape | Dérivée de la perte | Lecture |
 |---|---|---|
@@ -51,7 +53,7 @@ Le gradient se calcule en remontant des sorties vers les entrées (`backward` da
 
 ## Une valeur par acteur
 
-Beaucoup de problèmes ne sont pas à somme nulle. Dans une négociation, un échec peut coûter aux deux parties, et un accord profiter aux deux. Une seule valeur ne peut pas le dire.
+Au morpion, ce que l'un gagne, l'autre le perd : c'est un jeu **à somme nulle**. Beaucoup de problèmes ne le sont pas. Dans une négociation, un échec peut coûter aux deux parties, et un accord profiter aux deux. Une seule valeur ne peut pas le dire.
 
 Le réseau peut donc prédire plusieurs valeurs, et `selfplay.NewActorNet` les attribue aux acteurs :
 

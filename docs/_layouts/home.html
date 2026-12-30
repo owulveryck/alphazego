@@ -3,13 +3,17 @@ layout: base
 ---
 <header class="hero">
   <h1>AlphaZeGo</h1>
-  <p>{{ site.description }} Ici, un programme apprend à négocier l'achat d'un vélo.</p>
-  <nav><a href="{{ '/tutorials/morpion-pas-a-pas.html' | relative_url }}">Commencer par le morpion</a><a href="https://github.com/{{ site.repository }}">Voir le code</a></nav>
+  <p>AlphaZero est le programme qui a appris seul les échecs et le jeu de go. Ce projet le reconstruit pas à pas, en langage Go, pour comprendre comment il marche, puis pour lui faire négocier un prix.</p>
+  <nav><a href="{{ '/tutorials/morpion-pas-a-pas.html' | relative_url }}">Commencer le premier tutoriel</a><a href="https://github.com/{{ site.repository }}">Voir le code</a></nav>
 </header>
+<main id="contenu">
+{% include projet.html %}
+<header class="exemple"><h2>Un exemple complet&nbsp;: acheter un vélo</h2><p>Le vendeur cache son prix minimum. Quelle offre lui faire, puis la suivante ?</p></header>
 <iframe id="film" src="{{ '/animation/prix-cache.html' | relative_url }}" title="Animation : un programme apprend à négocier l'achat d'un vélo"></iframe>
-<main id="contenu" class="sommaire">
+<div class="sommaire">
 {% assign parts = content | split: '<h2' %}{% for part in parts offset: 1 %}<section><h2{{ part | replace: ' (Explanation)', '' | replace: ' (How-to)', '' | replace: '</a> – ', '</a><br>' }}</section>
-{% endfor %}</main>
+{% endfor %}</div>
+</main>
 <script>
 {
   // L'animation est affichée entière : son cadre prend la hauteur de son contenu.

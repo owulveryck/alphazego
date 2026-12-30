@@ -10,6 +10,8 @@
 → Proposez 550 €.
 ```
 
+Les mots techniques sont expliqués en chemin, et rassemblés dans [Les mots du projet](../reference/glossaire.md#la-négociation).
+
 Le vendeur est **inventé**. Cette étape sert à vérifier la méthode, pas à donner de vrais conseils d'achat : voir [Limites](#limites).
 
 ## Ce qui change par rapport à la négociation
@@ -24,15 +26,16 @@ L'acheteur est donc le seul à décider. Les réponses du vendeur sont tirées a
 
 ## Le vendeur simulé
 
-| Paramètre | Effet | Valeur par défaut |
-|---|---|---|
-| `Floor` | Bornes du prix minimum secret, toutes les valeurs étant équiprobables | 60 à 95 % du prix affiché |
-| `Anchoring` | Une première offre basse fait baisser ce minimum : c'est l'**ancrage** | 0,3 |
-| `Concession` | Part du chemin vers son minimum que le vendeur fait à chaque réponse | 0,4 |
-| `Impatience` | Risque de rupture à chaque refus | 5 % |
-| `Offense` | Risque supplémentaire si l'offre est très en dessous de son minimum | 0,5 |
+Les prix sont donnés en part du prix affiché. Les exemples sont pour un objet affiché 1 000 €.
 
-| `Noise` | Flou de ses réponses : son prix varie un peu autour de la règle | 0 |
+| Paramètre | Effet | Valeur par défaut | Par exemple |
+|---|---|---|---|
+| `Floor` | Entre quelles limites se trouve le prix minimum secret. Toutes les valeurs ont la même chance | 60 à 95 % | Son minimum peut être 600 €, 800 € ou 950 € |
+| `Anchoring` | Une première offre basse fait baisser ce minimum : c'est l'**ancrage** | 0,3 | Minimum de 800 €, première offre de 400 € : il descend à 680 € |
+| `Concession` | Part du chemin vers son minimum que le vendeur fait à chaque réponse | 0,4 | De 1 000 € vers 680 €, il fait 40 % du chemin : 872 € |
+| `Impatience` | Risque de rupture à chaque refus | 5 % | Une fois sur vingt, il se lasse et s'en va |
+| `Offense` | Risque supplémentaire si l'offre est très en dessous de son minimum | 0,5 | 400 € pour un minimum de 800 € : 25 % de risque en plus |
+| `Noise` | Flou de ses réponses : son prix varie un peu autour de la règle | 0 | À 0,2, il répond parfois 850 € ou 950 € au lieu de 900 € |
 
 L'acheteur a droit à quatre offres.
 
@@ -50,7 +53,7 @@ Une offre basse fait donc descendre le vendeur, mais augmente le risque de le pe
 
 ## Déduire le secret
 
-Au départ, l'acheteur considère tous les minimums comme aussi probables. Chaque réponse en élimine : un vendeur qui descend vite à 85 % n'a sans doute pas un minimum de 95 %. C'est la règle de Bayes, appliquée dans `answers()`.
+Au départ, l'acheteur considère tous les minimums comme aussi probables. Chaque réponse en élimine : un vendeur qui descend vite à 85 % n'a sans doute pas un minimum de 95 %. C'est la [règle de Bayes](../reference/glossaire.md#règle-de-bayes), appliquée dans `answers()` : à chaque indice, on corrige ce que l'on croit.
 
 Ces probabilités donnent aussi celles de la réponse suivante. La recherche n'a donc jamais besoin de connaître le secret.
 
@@ -59,11 +62,13 @@ Ces probabilités donnent aussi celles de la réponse suivante. La recherche n'a
 Jusqu'ici, chaque état de l'arbre appartenait à un acteur qui cherche son meilleur coup. Un état dont la suite est tirée au sort (`decision.ChanceState`) se traite autrement :
 
 - **Choix de la branche** : on visite chaque réponse selon sa probabilité, sans chercher la meilleure.
-- **Valeur** : c'est la moyenne des réponses, pesées par leur probabilité, et non la meilleure d'entre elles.
+- **Valeur** : c'est la moyenne des réponses, pesées par leur probabilité, et non la meilleure d'entre elles. Par exemple, une chance sur quatre d'économiser 400 € vaut 100 €, pas 400.
 
 Sans cela, MCTS prendrait ses désirs pour des réalités : il supposerait que le vendeur donne toujours la réponse la plus favorable.
 
 ## Ce que trouve le programme
+
+Trois stratégies sont comparées à la meilleure possible : celle du programme (MCTS), celle du négociateur Chris Voss, et la plus courante, couper la poire en deux, c'est-à-dire proposer à chaque fois le milieu entre les deux prix.
 
 Ce problème est assez petit pour en calculer la meilleure stratégie possible (`Solver`), ce qui permet de noter les autres. Économie moyenne sur 1 000 €, une vente manquée comptant pour 0 :
 

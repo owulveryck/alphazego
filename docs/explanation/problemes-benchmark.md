@@ -14,7 +14,7 @@ L'ordonnancement de tâches sous contraintes de dépendances coche ces trois cas
 
 ### Le makespan
 
-Le makespan est le temps total d'exécution du projet, de la première tâche commencée à la dernière terminée. C'est la métrique à minimiser.
+Le makespan est la durée totale du projet, de la première tâche commencée à la dernière terminée. Par exemple, pour un repas prêt à 20 h dont les courses commencent à 17 h, il est de trois heures. C'est ce que l'on cherche à réduire.
 
 ```
 Temps →  0  1  2  3  4  5  6  7  8
@@ -27,7 +27,7 @@ Temps →  0  1  2  3  4  5  6  7  8
 
 ### Le chemin critique
 
-Le chemin critique est la plus longue chaîne de dépendances. Il détermine le makespan optimal — aucun planning ne peut faire mieux, même avec un parallélisme infini.
+Le [chemin critique](https://fr.wikipedia.org/wiki/Chemin_critique) est la plus longue chaîne de tâches qui s'attendent les unes les autres. Par exemple, peler, puis cuire, puis servir : mettre la table en même temps ne fait rien gagner. Il détermine le makespan optimal — aucun planning ne peut faire mieux, même avec un parallélisme infini.
 
 ```
          ┌──A──┐

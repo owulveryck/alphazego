@@ -2,7 +2,7 @@
 
 ## L'intuition
 
-Un `ActorID` identifie un **décideur** : une entité qui prend des décisions dans un problème séquentiel. Le mot "joueur" est utilisé par convention, mais le concept est plus large. Selon le domaine, il désigne des choses très différentes :
+Un `ActorID` est le numéro d'un **décideur**. Par exemple, au morpion, 1 pour X et 2 pour O. Le mot "joueur" est utilisé par convention, mais l'idée est plus large. Selon le domaine, il désigne des choses très différentes :
 
 | Domaine | ActorID désigne | Exemple concret |
 |---------|-----------------|-----------------|
@@ -34,10 +34,11 @@ Les constantes prédéfinies :
 const (
     Undecided   ActorID = 0   // jeu en cours / case vide
     Stalemate ActorID = -1  // match nul
-    Actor1    ActorID = 1   // premier joueur
-    Actor2    ActorID = 2   // second joueur
+    Nature    ActorID = -2  // personne ne décide : la suite est tirée au sort
 )
 ```
+
+Les numéros positifs sont libres : chaque problème nomme les siens, comme `tictactoe.Cross` (1) ou `haggling.Buyer` (1).
 
 ## Comment le MCTS utilise les ActorID
 
@@ -77,7 +78,7 @@ Cette convention fonctionne pour n'importe quel nombre de joueurs. Que le jeu ai
 
 Le morpion est le cas classique. Deux joueurs alternent : quand l'un joue, c'est au tour de l'autre. La logique de tour est triviale : `PreviousActor = 3 - CurrentActor` (puisque `3 - 1 = 2` et `3 - 2 = 1`).
 
-Dans ce cas, le jeu est **adversarial** : ce qui est bon pour un joueur est mauvais pour l'autre. Le MCTS exploite cette propriété dans la backpropagation AlphaZero en inversant le signe de la valeur à chaque niveau de l'arbre.
+Dans ce cas, le jeu est **à somme nulle** : ce que l'un gagne, l'autre le perd. Une seule valeur suffit donc pour les deux : si X espère 0,6, O espère -0,6.
 
 ### 1 joueur
 
@@ -85,7 +86,7 @@ Un problème à un seul joueur (planification, optimisation) est modélisable : 
 
 ### N joueurs
 
-Pour N > 2, chaque implémentation de `State` définit sa propre logique de tour via `PreviousActor()`. Le chemin MCTS pur (rollouts + backpropagation discrète) fonctionne directement. Le chemin AlphaZero (backpropagation avec alternance de signe) est limité à 2 joueurs pour l'instant.
+Pour N > 2, chaque implémentation de `State` définit sa propre logique de tour via `PreviousActor()`. Le chemin MCTS pur (rollouts + backpropagation discrète) fonctionne directement. Le chemin AlphaZero aussi : l'évaluateur donne une valeur à chaque joueur, par exemple `{A: 0.6, B: -0.3, C: -0.3}`.
 
 ## Pourquoi pas une interface Player plus riche ?
 
@@ -106,7 +107,7 @@ Le mot "agent" a deux sens qui se superposent dans les projets de recherche en I
 |---|---|---|
 | **Nature** | Un identifiant (`int`) | Un système autonome |
 | **Question** | "À qui le tour ?" | "Qui décide ?" |
-| **Exemples** | `Actor1 = 1`, `Actor2 = 2` | Un humain, un MCTS, un LLM |
+| **Exemples** | `Cross = 1`, `Circle = 2` | Un humain, un MCTS, un LLM (modèle de langage) |
 
 Un `ActorID` est un **rôle** dans le problème. Un agent agentique est le **système** qui occupe ce rôle. Le framework ne fait aucune distinction : il voit des rôles qui alternent, indépendamment de ce qui se passe "dans la tête" de chaque rôle.
 
@@ -130,6 +131,8 @@ Partie de morpion
 L'humain et le MCTS occupent chacun un `ActorID`, mais ce sont deux agents agentiques très différents. L'un réfléchit, l'autre calcule. Le framework les traite de manière identique.
 
 ## L'Evaluator comme sous-agent
+
+Deux mots à connaître. La **policy** est un avis sur les coups : « 92 % pour le centre ». La **value** est un avis sur la situation, de -1 (perdu) à 1 (gagné). [Tous les mots](../reference/glossaire.md).
 
 L'agent MCTS est un **orchestrateur** : il ne "comprend" rien au problème. Il explore systématiquement un arbre de possibilités en répétant sélection, expansion, évaluation, rétropropagation. L'intelligence vient de l'`Evaluator`, qui est un sous-agent spécialisé.
 
@@ -164,11 +167,11 @@ Le framework n'est pas spécifique aux jeux. Si on pousse l'abstraction, il peut
 | `Evaluator.policy` | Priors sur les coups | "Quelles continuations ont le plus de chances de mener à une bonne réponse ?" |
 | `Evaluator.value` | Estimation de la position | "Ce raisonnement partiel est-il sur la bonne voie ?" |
 
-### Comment ca fonctionnerait
+### Comment cela fonctionne
 
-Au lieu de générer du texte token par token (de gauche à droite), on explore un **arbre de raisonnements** :
+Un modèle de langage écrit de gauche à droite, un morceau de mot (*token*) après l'autre, sans revenir en arrière. Ici, on explore un **arbre de raisonnements** :
 
-1. **Générer plusieurs continuations** — le LLM produit K complétions alternatives (via sampling avec température). C'est `PossibleMoves()`.
+1. **Générer plusieurs continuations** — le LLM produit K complétions alternatives (en laissant une part de hasard). C'est `PossibleMoves()`.
 2. **Évaluer chacune** — un second appel au LLM (ou un modèle critique) estime la qualité du raisonnement partiel. C'est `Evaluator.value`.
 3. **Choisir la plus prometteuse** — le MCTS utilise PUCT pour équilibrer exploration et exploitation.
 4. **Approfondir** — on continue la génération depuis la branche choisie.
@@ -202,7 +205,7 @@ Le MCTS n'apporte pas d'intelligence — il apporte de la **rigueur dans l'explo
 ActorID                Un rôle (identifiant int distinct)
 Undecided (0)            Jeu en cours / case vide
 Stalemate (-1)         Match nul (ne collisionne jamais avec un joueur)
-Actor1 (1), Actor2(2) Joueurs prédéfinis pour les jeux à 2 joueurs
+Nature (-2)            Personne ne décide : la suite est tirée au sort
 CurrentActor()         Quel rôle doit agir ?
 PreviousActor()        Quel rôle a agi pour arriver ici ?
 Evaluate() == ActorID  Ce rôle a gagné
