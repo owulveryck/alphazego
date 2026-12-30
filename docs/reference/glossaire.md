@@ -214,7 +214,11 @@ L'erreur de ne regarder que ceux qui ont réussi. **Par exemple**, si l'on ne no
 
 ### Corrélation et cause
 
-Deux choses peuvent aller ensemble sans que l'une provoque l'autre. **Par exemple**, les offres basses vont avec des vendeurs qui baissent leur prix, mais peut-être parce que ces objets étaient affichés trop cher.
+Deux choses peuvent aller ensemble sans que l'une provoque l'autre. **Par exemple**, les offres basses vont avec des vendeurs qui baissent leur prix, mais peut-être parce que ces objets étaient affichés trop cher. Pour connaître la cause, on compare [des exemplaires identiques](../explanation/vraies-negociations.md#quelle-première-offre-rapporte-vraiment-le-plus-), ou l'on tire au sort.
+
+### Banc d'essai
+
+Un monde inventé, dont on connaît la vérité, pour vérifier une méthode avant de lui faire confiance. **Par exemple**, on y oblige tous les acheteurs à offrir 50 %, et l'on regarde si la mesure retrouve ce résultat. [Dans le projet](../explanation/vraies-negociations.md#peut-on-croire-cette-mesure-).
 
 ### Surprise
 
@@ -226,4 +230,4 @@ L'écart entre deux pourcentages. **Par exemple**, passer de 40 % à 42 % fait 2
 
 ### Marge d'erreur
 
-L'écart que le hasard seul peut expliquer. **Par exemple**, 13,2 % et 13,6 %, avec une marge de 0,4 point : on ne peut pas dire que le second est meilleur. Dans le code : [`realseller.Measure.Margin`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller#Measure.Margin).
+L'écart que le hasard seul peut expliquer. On l'écrit après « ± », et la vérité s'éloigne rarement de plus de deux fois la marge. **Par exemple**, -1,0 ± 1,6 point : la vérité est sans doute entre -4,2 et +2,2, on ne sait donc pas si c'est un gain ou une perte. Dans le code : [`realseller.Measure.Margin`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller#Measure.Margin).

@@ -28,17 +28,17 @@ const threads = offersHeader +
 	"3,1,10,01jan2012 00:00:09,0,9,30\n"
 
 const (
-	listsHeader = "start_price_usd,anon_item_id,decline_price,meta_categ_id,anon_slr_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4\n"
+	listsHeader = "start_price_usd,anon_item_id,decline_price,meta_categ_id,anon_slr_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4,anon_title_code\n"
 	lists       = listsHeader +
-		"100,7,,1,5,-1,31dec2011,1000,,\n" +
-		"40,3,25.5,11450,6,320,02jan2012,3000,38,35\n"
+		"100,7,,1,5,-1,31dec2011,1000,,,9\n" +
+		"40,3,25.5,11450,6,320,02jan2012,3000,38,35,9\n"
 )
 
 // listed décrit des annonces à 100 $, dont seul le numéro compte.
 func listed(items ...string) string {
 	data := listsHeader
 	for _, item := range items {
-		data += "100," + item + ",,1,5,0,01jan2012,1000,,\n"
+		data += "100," + item + ",,1,5,0,01jan2012,1000,,,9\n"
 	}
 	return data
 }
@@ -89,16 +89,16 @@ func TestReadOffers(t *testing.T) {
 
 func TestReadListings(t *testing.T) {
 	l := listings(t, lists)
-	want := Listing{Price: 40, Floor: 25.5, Usual: 38, Seller: 6, Feedback: 320, Category: 11450, Start: 1, Used: true}
+	want := Listing{Price: 40, Floor: 25.5, Usual: 38, Seller: 6, Title: 9, Feedback: 320, Category: 11450, Start: 1, Used: true}
 	if got, ok := l.Of(3); !ok || got != want {
 		t.Errorf("objet 3 : %+v, %v", got, ok)
 	}
 	// Note négative, mise en vente avant 2012, neuf, prix habituel inconnu.
-	if got, ok := l.Of(7); !ok || got != (Listing{Price: 100, Seller: 5, Category: 1, Start: -1}) {
+	if got, ok := l.Of(7); !ok || got != (Listing{Price: 100, Seller: 5, Title: 9, Category: 1, Start: -1}) {
 		t.Errorf("objet 7 : %+v, %v", got, ok)
 	}
 	far := strconv.Itoa(3*pageSize + 2)
-	l = listings(t, listed("4", far)+"50,5,,1,5,0,01jan2012,2750,,12\n")
+	l = listings(t, listed("4", far)+"50,5,,1,5,0,01jan2012,2750,,12,9\n")
 	if got, _ := l.Of(5); got.Usual != 12 || !got.Used {
 		t.Errorf("à défaut du même titre, le même produit donne le prix habituel : %+v", got)
 	}
@@ -196,8 +196,8 @@ func TestRead_Errors(t *testing.T) {
 		}
 	}
 	for name, data := range map[string]string{
-		"vide": "", "catégorie vide": lists + "10,8,,,5,0,01jan2012,1000,,\n", "prix": lists + "x,8,,1,5,0,01jan2012,1000,,\n",
-		"jour": lists + "10,8,,1,5,0,32jan2012,1000,,\n", "note": lists + "10,8,,1,5,x,01jan2012,1000,,\n",
+		"vide": "", "catégorie vide": lists + "10,8,,,5,0,01jan2012,1000,,,9\n", "prix": lists + "x,8,,1,5,0,01jan2012,1000,,,9\n",
+		"jour": lists + "10,8,,1,5,0,32jan2012,1000,,,9\n", "note": lists + "10,8,,1,5,x,01jan2012,1000,,,9\n",
 	} {
 		if _, err := ReadListings(strings.NewReader(data)); err == nil {
 			t.Errorf("annonces, %s : erreur attendue", name)

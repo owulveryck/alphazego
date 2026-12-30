@@ -4,7 +4,7 @@ Peut-on apprendre à une machine à négocier ? Cette page résume la réponse d
 
 ## En bref
 
-**Une machine peut apprendre à négocier, et se débrouiller dans des négociations qu'elle n'a jamais vues.** On l'a montré dans un modèle simplifié. Face à de vrais vendeurs, elle prédit bien leurs réponses, mais ses conseils n'ont pas encore fait mieux qu'une règle simple.
+**Une machine peut apprendre à négocier, et se débrouiller dans des négociations qu'elle n'a jamais vues.** On l'a montré dans un modèle simplifié. Face à de vrais vendeurs, elle prédit bien leurs réponses, mais rien ne montre encore que ses conseils battent une règle simple.
 
 C'est donc une [preuve de concept](https://fr.wikipedia.org/wiki/Preuve_de_concept) : la méthode marche, l'outil reste à éprouver. Personne n'a encore acheté quoi que ce soit en suivant ses conseils.
 
@@ -57,13 +57,18 @@ On peut s'y tromper, car l'auto-jeu ressemble au supervisé : le réseau y corri
 | Le réseau [généralise](../reference/glossaire.md#généraliser)-t-il au morpion ? | Oui | [92 à 95 % de coups parfaits](imitation.md) dans des positions cachées, contre 40 à 42 % au hasard. Ici, le réseau imite une table qui a appris par auto-jeu |
 | Et en négociation ? | Oui, dans le modèle | [75 à 76 % de premières offres parfaites](negociation.md#un-réseau-qui-apprend-à-négocier) dans 300 négociations jamais vues, contre 46 % sans réseau |
 | Prédit-il les réponses de vrais vendeurs ? | Oui | Quand il annonce [25 % de chances](vendeur-appris.md#fait-il-mieux-que-la-formule-du-vendeur-), c'est 24 % en vrai, sur des vendeurs jamais vus |
+| Quelle première offre rapporte le plus sur eBay ? | De 60 à 80 %, presque pareil | À 80 %, l'économie est de [1,0 ± 0,3 point de plus](vraies-negociations.md#quelle-première-offre-rapporte-vraiment-le-plus-) qu'à 65 %, et l'offre est bien plus souvent acceptée |
 
 ## Ce qui ne l'est pas
 
-- **Négocier mieux qu'une règle simple, en vrai.** Sur eBay, son conseil de première offre a rapporté [13,2 à 13,9 %](vendeur-appris.md#et-dans-la-vraie-vie-), contre 13,4 % pour « toujours 65 % ». L'écart est trop petit pour conclure.
+- **Négocier mieux qu'une règle simple, en vrai.** Sur eBay, son conseil de première offre a rapporté [1,0 ± 1,6 point de moins](vendeur-appris.md#et-dans-la-vraie-vie-) que « toujours 65 % ». Une variante a rapporté 6,1 ± 4,1 points de plus. Avec 150 produits comparés environ, on ne peut pas conclure.
 - **Faire gagner de l'argent à quelqu'un.** Cela demande un essai réel, avec un [tirage au sort](../how-to/apprendre-de-votre-historique.md#9-vérifier-avant-de-sy-fier) entre le programme et une règle habituelle.
 - **Négocier autre chose qu'un prix.** Le délai, la garantie ou la confiance ne sont pas dans le modèle.
 - **Bluffer.** Dans la négociation à deux, chacun connaît la patience et la solution de repli de l'autre. Le secret et le bluff demandent [d'autres méthodes](negociation.md#limites).
+
+## Ce que l'on a corrigé
+
+Ce projet a d'abord écrit que 50 à 65 % était la meilleure première offre sur eBay. C'était une illusion : les offres basses visent plus souvent des objets affichés trop cher. Un [banc d'essai](vraies-negociations.md#peut-on-croire-cette-mesure-), où l'on connaît la vérité, a montré l'erreur.
 
 ## Une formulation juste
 

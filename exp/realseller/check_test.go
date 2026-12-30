@@ -180,11 +180,11 @@ func writeGzip(t *testing.T, path, content string) {
 func TestRead(t *testing.T) {
 	// Cent vendeurs, un objet chacun, et une offre de 60 $ sur 100 $ pour chaque objet.
 	offers := "anon_item_id,anon_byr_id,src_cre_date,offr_type_id,status_id,offr_price\n5000,1,03jul2012 18:00:00,0,1,60\n"
-	listings := "anon_item_id,start_price_usd,decline_price,meta_categ_id,anon_slr_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4\n"
+	listings := "anon_item_id,start_price_usd,decline_price,meta_categ_id,anon_slr_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4,anon_title_code\n"
 	unseen, half := 0, 0
 	for i := range uint32(100) {
 		offers += fmt.Sprintf("%d,1,03jul2012 18:00:00,0,1,60\n", i)
-		listings += fmt.Sprintf("%d,100,,281,%d,120,28jun2012,3000,,\n", i, i)
+		listings += fmt.Sprintf("%d,100,,281,%d,120,28jun2012,3000,,,9\n", i, i)
 		if Unseen(i) {
 			unseen++
 		}

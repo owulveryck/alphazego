@@ -19,8 +19,8 @@ func ExampleReactions() {
 		fmt.Println(err)
 		return
 	}
-	listings, err := ebay.ReadListings(strings.NewReader(`anon_item_id,start_price_usd,decline_price,meta_categ_id,anon_slr_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4
-1,200,,281,5,120,28jun2012,3000,180,
+	listings, err := ebay.ReadListings(strings.NewReader(`anon_item_id,start_price_usd,decline_price,meta_categ_id,anon_slr_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4,anon_title_code
+1,200,,281,5,120,28jun2012,3000,180,,9
 `))
 	if err != nil {
 		fmt.Println(err)

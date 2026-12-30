@@ -47,7 +47,8 @@ func Calibration(examples []Example, predict Predictor) [10]Bin {
 // Ces acheteurs n'achetaient pas les mêmes objets que les autres. Chacun compte donc
 // d'autant plus que son offre était rare pour un objet de ce prix et de cette cherté
 // (prix affiché comparé au prix habituel) : on retrouve ainsi le mélange de tous les
-// objets. Ce que ces deux informations ne disent pas n'est pas corrigé.
+// objets. Ce que ces deux informations ne disent pas n'est pas corrigé, et le résultat favorise les
+// offres basses. Pour comparer deux règles, préférer [ebay.Groups.Compare].
 func Followed(examples []Example, rule func(Item) float64) Measure {
 	type kind [2]int
 	kindOf := func(i Item) kind {
@@ -126,7 +127,9 @@ func sum(x []float64) float64 {
 //
 // Aucun modèle n'intervient, seulement les réponses observées. Mais les acheteurs qui
 // reviennent après un refus avaient peut-être une raison d'y croire : une moyenne à
-// plusieurs offres est sans doute trop optimiste.
+// plusieurs offres est sans doute trop optimiste. Une offre basse l'est aussi : elle vise
+// souvent un objet affiché trop cher. Dans le monde inventé du package traps, ces deux
+// effets font annoncer jusqu'à 10 points de trop.
 type Plans map[plan]*replied
 
 // plan contient les offres successives, en pas, complétées par des 0.
