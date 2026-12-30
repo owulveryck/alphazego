@@ -59,7 +59,8 @@ Ouvrir `exp/benchmark/problems/problems.go` et ajouter une entrée dans le slice
 | Les dépendances référencent des noms existants | Le test `TestAllProblems_DependenciesExist` échouera sinon |
 | Pas d'auto-dépendance | Le test `TestAllProblems_NoCyclicSelfDep` vérifie cela |
 | `Optimal > 0` | Le test `TestAllProblems_OptimalPositive` vérifie cela |
-| `Optimal >= durée max` d'une tâche | Le test `TestAllProblems_OptimalAtLeastSumCriticalPath` vérifie cela |
+| `Optimal` = durée du chemin critique | Le test `TestAllProblems_OptimalIsCriticalPath` recalcule le chemin critique et compare |
+| Une tâche est déclarée après ses dépendances | Le même test parcourt les tâches dans l'ordre de déclaration |
 | Maintenir l'ordre de difficulté croissante | Le nombre de tâches ne doit pas diminuer fortement par rapport au problème précédent |
 
 ### Conseils pour des noms de tâches efficaces
@@ -127,7 +128,7 @@ Tous les tests existants valident automatiquement la cohérence du nouveau probl
 - `TestAllProblems_HasTasks` — au moins une tâche
 - `TestAllProblems_DependenciesExist` — toutes les dépendances pointent vers des tâches existantes
 - `TestAllProblems_NoCyclicSelfDep` — aucune tâche ne dépend d'elle-même
-- `TestAllProblems_OptimalAtLeastSumCriticalPath` — optimal >= durée de la plus longue tâche
+- `TestAllProblems_OptimalIsCriticalPath` — optimal = durée du chemin critique, recalculée
 - `TestAllProblems_DifficultyIncreasing` — le nombre de tâches ne décroît pas fortement
 - `TestFormatPrompt_ContainsTaskNames` — tous les noms apparaissent dans le prompt généré
 

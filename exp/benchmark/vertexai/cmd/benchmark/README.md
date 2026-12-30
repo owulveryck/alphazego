@@ -46,7 +46,7 @@ Le benchmark comprend 10 problemes de difficulte croissante, avec des structures
 | 4 | Construction maison | 6 | Multi-dependances | 13 jours |
 | 5 | Deploiement logiciel | 7 | Merge de branches | 10 jours |
 | 6 | Organisation evenement | 7 | 2 racines paralleles | 6 jours |
-| 7 | Projet web fullstack | 8 | 3 branches paralleles | 12 jours |
+| 7 | Projet web fullstack | 8 | 3 branches paralleles | 14 jours |
 | 8 | Pipeline data ETL | 9 | 3 sources -> fusion | 12 jours |
 | 9 | Renovation appartement | 10 | Dependances croisees | 18 jours |
 | 10 | Lancement produit | 12 | Tech/marketing/legal | 25 jours |

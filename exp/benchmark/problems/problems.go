@@ -158,7 +158,7 @@ func All() []Problem {
 				{"Intégration", 3, []string{"Frontend", "Backend API", "Base de données"}},
 				{"Recette", 2, []string{"Intégration"}},
 			},
-			Optimal: 12, // 2+5+3+2 (via Backend API→Intégration→Recette)
+			Optimal: 14, // 2+3+4+3+2 (via Design UI→Frontend→Intégration→Recette)
 		},
 		// 8. Pipeline data (9 tâches) — Difficile
 		{
