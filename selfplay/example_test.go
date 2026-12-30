@@ -70,25 +70,25 @@ func ExampleNewMemory() {
 	// Output: exemples en mémoire : 100
 }
 
-// À nombre de parties égal, des ouvertures au hasard font découvrir plus d'états,
-// alors que les parties sont plus courtes.
+// Chaque partie part d'une position différente, au lieu du plateau vide.
 func ExampleRandomOpenings() {
-	start := tictactoe.NewTicTacToe()
-	learn := func(openings int) int {
-		table := selfplay.NewTable(selfplay.Uniform{})
-		trainer, err := selfplay.NewTrainer(table, selfplay.DefaultConfig(), rand.New(rand.NewSource(1)))
-		if err != nil {
-			fmt.Println(err)
-			return 0
-		}
-		if err := trainer.TrainFrom(selfplay.RandomOpenings(start, openings), 300); err != nil {
-			fmt.Println(err)
-		}
-		return table.Len()
+	next := selfplay.RandomOpenings(tictactoe.NewTicTacToe(), 7)
+
+	rng := rand.New(rand.NewSource(1))
+	starts := map[string]bool{}
+	for range 1000 {
+		starts[next(rng).ID()] = true
 	}
-	fmt.Println("toujours du plateau vide :", learn(0), "états")
-	fmt.Println("jusqu'à 7 coups au hasard :", learn(7), "états")
-	// Output:
-	// toujours du plateau vide : 608 états
-	// jusqu'à 7 coups au hasard : 849 états
+	fmt.Println("départs différents sur 1000 :", len(starts))
+
+	table := selfplay.NewTable(selfplay.Uniform{})
+	trainer, err := selfplay.NewTrainer(table, selfplay.DefaultConfig(), rng)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	if err := trainer.TrainFrom(next, 20); err != nil {
+		fmt.Println(err)
+	}
+	// Output: départs différents sur 1000 : 648
 }
