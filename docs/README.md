@@ -27,6 +27,7 @@ Cette documentation suit la [structure Divio](https://docs.divio.com/documentati
 - [Formules mathématiques](reference/formules.md) -- UCB1, PUCT, UCT : définitions et dérivations
 - [Architecture du réseau de neurones](reference/architecture-reseau.md) -- Tenseurs d'entrée, blocs résiduels, têtes policy/value
 - [Interfaces Go pour le réseau](reference/interfaces-evaluator.md) -- Spécification des interfaces `State`, `Evaluator` et `Tensorizable`
+- [Performances de MCTS](reference/benchmark-mcts-performances.md) -- Le temps et la mémoire de 10 000 itérations, avant et après optimisation
 
 ## Guides pratiques (How-to)
 

@@ -11,7 +11,7 @@ Un exemple de ce que fait le projet : quel prix proposer à un vendeur qui cache
 
 [![Animation : un réseau apprend à imiter les vendeurs d'eBay, puis un programme s'entraîne contre lui et conseille trois offres pour un vélo affiché 1 000 $](docs/animation/prix-cache.gif)](docs/animation/README.md)
 
-Il en existe une [version avec des boutons](docs/animation/README.md), pour avancer à son rythme.
+Il en existe une [version avec des boutons](https://owulveryck.github.io/alphazego/animation/prix-cache.html), pour avancer à son rythme.
 
 ## Principe
 
@@ -164,6 +164,8 @@ exp/                               Expériences
 ```
 
 ## Documentation
+
+**[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**. GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
 - [Framework générique](docs/explanation/framework-generique.md) -- pourquoi State est plus qu'un jeu
 - [L'auto-jeu](docs/explanation/auto-jeu.md) -- comment AlphaZero apprend de ses propres parties
