@@ -1,7 +1,7 @@
 ---
 layout: base
 ---
-{%- comment -%} Le menu vient des listes de README.md, la page d'accueil. {%- endcomment -%}
+{%- comment -%} Le menu vient des listes de README.md, la page d'accueil. Un titre ### y ouvre un thème. {%- endcomment -%}
 {%- assign index = site.pages | where: "url", "/" | first -%}
 {%- assign parts = index.content | markdownify | split: '<h2' -%}
 {%- assign here = page.url | relative_url -%}
@@ -12,8 +12,14 @@ layout: base
 {%- for part in parts offset: 1 -%}
   {%- assign title = part | split: '</h2>' | first | split: '>' | last %}
   <h2>{{ title | split: ' (' | first }}</h2>
+  {%- assign themes = part | split: '<h3' -%}
+  {%- for theme in themes -%}
+  {%- unless forloop.first %}
+  <h3>{{ theme | split: '</h3>' | first | split: '>' | last }}</h3>
+  {%- endunless -%}
+  {%- assign items = theme | split: '<li>' -%}
+  {%- if items.size > 1 %}
   <ul>
-  {%- assign items = part | split: '<li>' -%}
   {%- for item in items offset: 1 -%}
     {%- assign link = item | split: '</a>' | first -%}
     {%- assign href = link | split: 'href="' | last | split: '"' | first -%}
@@ -27,6 +33,8 @@ layout: base
     {%- endif -%}
   {%- endfor %}
   </ul>
+  {%- endif -%}
+  {%- endfor -%}
 {%- endfor %}
 </nav></details>
 <main id="contenu">

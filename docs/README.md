@@ -34,24 +34,43 @@ Des recettes pour un besoin précis.
 
 ## Comprendre (Explanation)
 
-Les idées, les mesures, et ce qui n'a pas marché.
+Les idées, les mesures, et ce qui n'a pas marché. Dans chaque thème, les numéros donnent l'ordre de lecture. La négociation s'appuie sur les deux premiers thèmes.
 
-- [Un framework générique de décision](explanation/framework-generique.md) -- Ce qu'un morpion, une négociation et un diagnostic ont en commun
-- [Qu'est-ce qu'un ActorID ?](explanation/agent.md) -- Celui qui décide : un joueur, un acheteur, un planificateur, ou le hasard
-- [L'algorithme MCTS](explanation/mcts.md) -- Explorer des suites de coups, et revenir vers celles qui réussissent
-- [AlphaGo et les réseaux de neurones](explanation/alphago-et-reseaux-de-neurones.md) -- Comment un réseau a donné de l'intuition à la recherche, d'AlphaGo à MuZero
-- [De MCTS à AlphaZero](explanation/de-mcts-a-alphazero.md) -- Ce qu'un réseau change dans la recherche, étape par étape
-- [L'auto-jeu](explanation/auto-jeu.md) -- Apprendre en jouant contre soi-même, avec un cahier ou un réseau
-- [Un réseau et ses gradients](explanation/reseau-et-gradients.md) -- Comment un réseau corrige ses erreurs, et comment vérifier qu'il le fait bien
-- [Du par cœur à la généralisation](explanation/imitation.md) -- Le réseau joue bien des positions qu'il n'a jamais vues
-- [Négocier avec MCTS](explanation/negociation.md) -- Se partager une somme en proposant chacun son tour : la solution exacte, et ce que trouve le programme
-- [Acheter à un vendeur dont on ignore le secret](explanation/vendeur-inconnu.md) -- Quelle offre faire, puis la suivante, quand le vendeur cache son prix minimum
-- [Deviner les habitudes d'un vendeur](explanation/habitudes-vendeur.md) -- Ce que ses négociations passées apprennent, combien il en faut, et pourquoi il faut aussi noter les échecs
-- [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre, l'ancrage, et ce que vaut le vendeur inventé
-- [Un réseau qui répond comme un vrai vendeur](explanation/vendeur-appris.md) -- 33 millions de réponses apprises, la comparaison avec le vendeur inventé, et le piège d'une recherche qui exploite les erreurs du réseau
-- [L'animation « Le prix caché »](animation/README.md) -- L'achat d'un vélo en trois minutes et demie : imiter un vendeur, s'entraîner contre lui, conseiller, vérifier
-- [MCTS + IA générative](explanation/mcts-genai.md) -- Coupler MCTS et LLM pour améliorer le raisonnement des petits modèles (expérimental)
-- [Les problèmes du benchmark](explanation/problemes-benchmark.md) -- Les 10 problèmes d'ordonnancement, leur structure, leur chemin critique et leur intérêt
+### MCTS
+
+Comment le programme cherche le bon coup, et pourquoi cela marche au-delà des jeux.
+
+1. [L'algorithme MCTS](explanation/mcts.md) -- Explorer des suites de coups, et revenir vers celles qui réussissent
+2. [Un framework générique de décision](explanation/framework-generique.md) -- Ce qu'un morpion, une négociation et un diagnostic ont en commun
+3. [Qu'est-ce qu'un ActorID ?](explanation/agent.md) -- Celui qui décide : un joueur, un acheteur, un planificateur, ou le hasard
+
+### AlphaZero
+
+Un réseau de neurones donne de l'intuition à la recherche, et apprend de ses propres parties.
+
+1. [AlphaGo et les réseaux de neurones](explanation/alphago-et-reseaux-de-neurones.md) -- Comment un réseau a donné de l'intuition à la recherche, d'AlphaGo à MuZero
+2. [De MCTS à AlphaZero](explanation/de-mcts-a-alphazero.md) -- Ce qu'un réseau change dans la recherche, étape par étape
+3. [L'auto-jeu](explanation/auto-jeu.md) -- Apprendre en jouant contre soi-même, avec un cahier ou un réseau
+4. [Un réseau et ses gradients](explanation/reseau-et-gradients.md) -- Comment un réseau corrige ses erreurs, et comment vérifier qu'il le fait bien
+5. [Du par cœur à la généralisation](explanation/imitation.md) -- Le réseau joue bien des positions qu'il n'a jamais vues
+
+### Négociation
+
+D'abord deux négociateurs parfaits, puis un vendeur qui cache son prix, puis les vrais vendeurs d'eBay.
+
+1. [Négocier avec MCTS](explanation/negociation.md) -- Se partager une somme en proposant chacun son tour : la solution exacte, et ce que trouve le programme
+2. [Acheter à un vendeur dont on ignore le secret](explanation/vendeur-inconnu.md) -- Quelle offre faire, puis la suivante, quand le vendeur cache son prix minimum
+3. [Deviner les habitudes d'un vendeur](explanation/habitudes-vendeur.md) -- Ce que ses négociations passées apprennent, combien il en faut, et pourquoi il faut aussi noter les échecs
+4. [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre, l'ancrage, et ce que vaut le vendeur inventé
+5. [Un réseau qui répond comme un vrai vendeur](explanation/vendeur-appris.md) -- 33 millions de réponses apprises, la comparaison avec le vendeur inventé, et le piège d'une recherche qui exploite les erreurs du réseau
+6. [L'animation « Le prix caché »](animation/README.md) -- L'achat d'un vélo en trois minutes et demie : imiter un vendeur, s'entraîner contre lui, conseiller, vérifier
+
+### Raisonnement
+
+À part, et expérimental : la même recherche aide un modèle de langage à raisonner.
+
+1. [MCTS + IA générative](explanation/mcts-genai.md) -- Coupler MCTS et LLM pour améliorer le raisonnement des petits modèles (expérimental)
+2. [Les problèmes du benchmark](explanation/problemes-benchmark.md) -- Les 10 problèmes d'ordonnancement, leur structure, leur chemin critique et leur intérêt
 
 ## Référence
 
