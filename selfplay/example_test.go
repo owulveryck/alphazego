@@ -69,3 +69,26 @@ func ExampleNewMemory() {
 	fmt.Println("exemples en mémoire :", memory.Len())
 	// Output: exemples en mémoire : 100
 }
+
+// À nombre de parties égal, des ouvertures au hasard font découvrir plus d'états,
+// alors que les parties sont plus courtes.
+func ExampleRandomOpenings() {
+	start := tictactoe.NewTicTacToe()
+	learn := func(openings int) int {
+		table := selfplay.NewTable(selfplay.Uniform{})
+		trainer, err := selfplay.NewTrainer(table, selfplay.DefaultConfig(), rand.New(rand.NewSource(1)))
+		if err != nil {
+			fmt.Println(err)
+			return 0
+		}
+		if err := trainer.TrainFrom(selfplay.RandomOpenings(start, openings), 300); err != nil {
+			fmt.Println(err)
+		}
+		return table.Len()
+	}
+	fmt.Println("toujours du plateau vide :", learn(0), "états")
+	fmt.Println("jusqu'à 7 coups au hasard :", learn(7), "états")
+	// Output:
+	// toujours du plateau vide : 608 états
+	// jusqu'à 7 coups au hasard : 849 états
+}

@@ -18,6 +18,7 @@ func main() {
 	games := flag.Int("games", 3000, "parties d'auto-jeu")
 	every := flag.Int("every", 500, "parties entre deux mesures")
 	neurons := flag.Int("neurons", 64, "neurones de la couche cachée")
+	openings := flag.Int("openings", 7, "coups joués au hasard avant chaque partie, au plus (0 = toujours partir du plateau vide)")
 	noMemory := flag.Bool("no-memory", false, "apprendre de la dernière partie seulement")
 	seed := flag.Int64("seed", 1, "graine aléatoire")
 	flag.Parse()
@@ -43,6 +44,7 @@ func main() {
 		log.Fatal(err)
 	}
 
+	next := selfplay.RandomOpenings(start, *openings)
 	positions := imitation.Positions()
 	fmt.Println("parties   coups parfaits   avec MCTS (30)   erreur de valeur")
 	for played := 0; ; {
@@ -54,7 +56,7 @@ func main() {
 			return
 		}
 		batch := min(*every, *games-played)
-		if err := trainer.Train(start, batch); err != nil {
+		if err := trainer.TrainFrom(next, batch); err != nil {
 			log.Fatal(err)
 		}
 		played += batch

@@ -34,7 +34,9 @@ Fourchettes obtenues avec trois graines (`-seed 1`, `2` et `3`) :
 
 L'erreur moyenne de valeur sur les positions cachées est de 0,42 à 0,50. Répondre toujours « match nul » donnerait 0,73 à 0,83. Le réseau a donc appris quelque chose, mais il prédit le résultat bien moins sûrement que le bon coup.
 
-C'est à surveiller dans l'auto-jeu, où MCTS s'appuie sur ces valeurs. Une fin de partie peut basculer pour une seule case, ce qu'une petite couche cachée représente mal.
+La cause est le professeur, pas la taille du réseau. Si le même réseau apprend la solution exacte (`imitation.Perfect`), son erreur sur les positions cachées tombe à 0,20 à 0,23. La table a vu trop peu de parties passer par les positions rares pour bien les évaluer.
+
+L'auto-jeu a le même défaut quand il part toujours du plateau vide : voir [Varier les départs](auto-jeu.md#varier-les-départs).
 
 ## Essayer
 

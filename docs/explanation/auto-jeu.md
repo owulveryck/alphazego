@@ -82,13 +82,39 @@ Mesures au morpion après 2 000 parties, sans recherche, sur toutes les position
 
 À titre de comparaison, MCTS sans réseau trouve 92 % des coups parfaits avec 30 itérations.
 
-Parti de rien, sans professeur, le réseau approche le niveau atteint [en imitant la table](imitation.md). La valeur progresse aussi, mais reste le point faible : répondre toujours « match nul » donnerait 0,77.
+Parti de rien, sans professeur, le réseau approche le niveau atteint [en imitant la table](imitation.md). La valeur progresse aussi, mais reste le point faible : répondre toujours « match nul » donnerait 0,77. La section suivante explique pourquoi, et corrige ce défaut.
+
+### Varier les départs
+
+Dans les mesures ci-dessus, toutes les parties partent du plateau vide. En progressant, le réseau rejoue presque toujours les mêmes : en 3 000 parties, il ne voit qu'un tiers des positions possibles. Son erreur de valeur est de 0,14 sur les positions qu'il rencontre, pondérées par leur fréquence, mais de 0,57 sur celles qu'il a vues moins de trois fois.
+
+`TrainFrom` demande un état de départ pour chaque partie. `RandomOpenings` en fournit en jouant d'abord quelques coups au hasard :
+
+```go
+openings := selfplay.RandomOpenings(tictactoe.NewTicTacToe(), 7) // de 0 à 7 coups
+err = trainer.TrainFrom(openings, 8000)
+```
+
+Mêmes réglages et mêmes graines que le tableau précédent :
+
+| Parties | Réseau seul | MCTS + réseau, 30 itérations | Erreur de valeur |
+|---|---|---|---|
+| 1 000 | 92 à 94 % | 98 à 99 % | 0,42 à 0,45 |
+| 3 000 | 96 à 97 % | plus de 99 % | 0,29 à 0,34 |
+| 8 000 | **98,5 à 98,6 %** | **plus de 99 %** | **0,22 à 0,25** |
+
+- **1 000 parties aux départs variés font au moins aussi bien que 8 000 parties depuis le plateau vide**, alors qu'elles sont plus courtes.
+- **Le réseau n'a pas grandi.** Ce qui lui manquait, c'étaient des positions, pas des neurones.
+- **Le nombre de coups dépend du problème.** Sept coups couvrent tout le morpion. Dans un grand jeu, des ouvertures aussi longues donneraient surtout des positions sans intérêt.
+
+`TrainFrom` accepte toute fonction qui fournit un état : on peut aussi tirer au sort les paramètres d'un problème.
 
 Pour suivre l'apprentissage :
 
 ```bash
-go run ./exp/imitation/cmd/autojeu               # 3 000 parties
-go run ./exp/imitation/cmd/autojeu -no-memory    # pour comparer
+go run ./exp/imitation/cmd/autojeu               # 3 000 parties, départs variés
+go run ./exp/imitation/cmd/autojeu -openings 0   # toujours du plateau vide
+go run ./exp/imitation/cmd/autojeu -openings 0 -no-memory
 ```
 
 ## Résultats sur la négociation

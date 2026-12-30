@@ -10,6 +10,10 @@
 //     des visites pour la policy, les gains obtenus pour les valeurs.
 //  4. Le [Learner] apprend de ces exemples, et la partie suivante en profite.
 //
+// Les parties peuvent toutes partir du même état ([Trainer.Train]), ou d'états
+// variés ([Trainer.TrainFrom]) pour que le [Learner] découvre aussi les situations
+// que de bonnes parties évitent.
+//
 // Le cercle est vertueux parce que la recherche joue mieux que la policy qui la
 // guide : l'imiter améliore donc la policy.
 //

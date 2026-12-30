@@ -64,9 +64,20 @@ func NewTrainer(learner Learner, cfg Config, rng *rand.Rand) (*Trainer, error) {
 }
 
 // Train joue games parties depuis start. Le [Learner] apprend après chacune.
+//
+// Les parties finissent par se ressembler, et le [Learner] ignore alors les états
+// qu'elles évitent. Avec un réseau, préférer [Trainer.TrainFrom].
 func (t *Trainer) Train(start decision.State, games int) error {
+	return t.TrainFrom(func(*rand.Rand) decision.State { return start }, games)
+}
+
+// TrainFrom est comme [Trainer.Train], mais demande à next l'état de départ de
+// chaque partie : une ouverture au hasard avec [RandomOpenings], ou un autre
+// problème de la même famille. next doit tirer au sort avec le générateur reçu,
+// pour que l'entraînement reste reproductible.
+func (t *Trainer) TrainFrom(next func(*rand.Rand) decision.State, games int) error {
 	for range games {
-		examples, err := t.play(start)
+		examples, err := t.play(next(t.rng))
 		if err != nil {
 			return err
 		}
@@ -94,6 +105,8 @@ func (t *Trainer) play(state decision.State) ([]Example, error) {
 		}
 		examples = append(examples, Example{State: state, Policy: policy})
 		actors[state.CurrentActor()] = true
+		// Près de la fin, l'autre acteur peut ne plus avoir de coup à jouer.
+		actors[state.PreviousActor()] = true
 		// Le coup est tiré au sort selon les visites, pour varier les parties.
 		state = result.Moves[t.sample(policy)]
 	}
