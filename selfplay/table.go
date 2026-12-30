@@ -1,6 +1,8 @@
 package selfplay
 
 import (
+	"fmt"
+
 	"github.com/owulveryck/alphazego/decision"
 	"github.com/owulveryck/alphazego/mcts"
 )
@@ -20,6 +22,12 @@ type entry struct {
 // Une Table n'est pas utilisable par plusieurs goroutines pendant un
 // entraînement.
 type Table struct {
+	// MinRate est le pas d'apprentissage minimal, dans [0, 1]. Le pas vaut 1/n
+	// au n-ième exemple d'un état, soit une moyenne, sans descendre sous
+	// MinRate : les premiers exemples, produits par une table ignorante,
+	// finissent ainsi par être oubliés. [NewTable] choisit 0.02.
+	MinRate float64
+
 	base    mcts.Evaluator
 	entries map[string]*entry
 }
@@ -29,7 +37,7 @@ var _ mcts.TerminalEvaluator = (*Table)(nil)
 // NewTable crée une table vide. base évalue les états inconnus et, s'il
 // implémente [mcts.TerminalEvaluator], les états terminaux.
 func NewTable(base mcts.Evaluator) *Table {
-	return &Table{base: base, entries: make(map[string]*entry)}
+	return &Table{MinRate: 0.02, base: base, entries: make(map[string]*entry)}
 }
 
 // Len retourne le nombre d'états appris.
@@ -54,30 +62,37 @@ func (t *Table) Evaluate(state decision.State) ([]float64, map[decision.ActorID]
 // EvaluateTerminal délègue à l'évaluateur de base. Retourne nil, donc la valeur
 // par défaut du moteur, s'il ne note pas les états terminaux.
 func (t *Table) EvaluateTerminal(state decision.State) map[decision.ActorID]float64 {
-	if te, ok := t.base.(mcts.TerminalEvaluator); ok {
-		return te.EvaluateTerminal(state)
+	return evaluateTerminal(t.base, state)
+}
+
+// Learn rapproche la table de chaque exemple (voir [Table.MinRate]).
+func (t *Table) Learn(game []Example) error {
+	if !(t.MinRate >= 0 && t.MinRate <= 1) {
+		return fmt.Errorf("selfplay: MinRate = %v hors de [0, 1]", t.MinRate)
+	}
+	for _, ex := range game {
+		t.learn(ex)
 	}
 	return nil
 }
 
-// learn rapproche l'entrée de l'exemple. Le pas vaut 1/n à la n-ième visite,
-// soit une moyenne, sans descendre sous minRate : les premiers exemples,
-// produits par une table ignorante, finissent ainsi par être oubliés.
-func (t *Table) learn(ex example, minRate float64) {
-	e, ok := t.entries[ex.id]
+// learn rapproche l'entrée de l'état de l'exemple.
+func (t *Table) learn(ex Example) {
+	id := ex.State.ID()
+	e, ok := t.entries[id]
 	if !ok {
 		e = &entry{
-			policy: make([]float64, len(ex.policy)),
-			values: make(map[decision.ActorID]float64, len(ex.values)),
+			policy: make([]float64, len(ex.Policy)),
+			values: make(map[decision.ActorID]float64, len(ex.Values)),
 		}
-		t.entries[ex.id] = e
+		t.entries[id] = e
 	}
 	e.count++
-	rate := max(1/float64(e.count), minRate)
-	for i, p := range ex.policy {
+	rate := max(1/float64(e.count), t.MinRate)
+	for i, p := range ex.Policy {
 		e.policy[i] += rate * (p - e.policy[i])
 	}
-	for actor, v := range ex.values {
+	for actor, v := range ex.Values {
 		e.values[actor] += rate * (v - e.values[actor])
 	}
 }

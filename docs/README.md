@@ -10,7 +10,7 @@ Cette documentation suit la [structure Divio](https://docs.divio.com/documentati
 - [AlphaGo et les réseaux de neurones](explanation/alphago-et-reseaux-de-neurones.md) -- Comment AlphaGo utilise la convolution pour guider la recherche
 - [De MCTS à AlphaZero](explanation/de-mcts-a-alphazero.md) -- PUCT, suppression des rollouts, et intégration du réseau dans l'arbre
 - [MCTS + IA générative](explanation/mcts-genai.md) -- Coupler MCTS et LLM pour améliorer le raisonnement des petits modèles (expérimental)
-- [L'auto-jeu](explanation/auto-jeu.md) -- Comment AlphaZero apprend de ses propres parties, avec une table au lieu d'un réseau
+- [L'auto-jeu](explanation/auto-jeu.md) -- Comment AlphaZero apprend de ses propres parties, avec une table ou un réseau
 - [Un réseau et ses gradients](explanation/reseau-et-gradients.md) -- La rétropropagation pas à pas, et sa vérification numérique
 - [Du par cœur à la généralisation](explanation/imitation.md) -- Le réseau imite la table, puis joue des positions jamais vues
 - [Négocier avec MCTS](explanation/negociation.md) -- Offres alternées, équilibre parfait en sous-jeux, et écart mesuré entre MCTS et la solution exacte

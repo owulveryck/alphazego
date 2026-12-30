@@ -118,8 +118,58 @@ func TestTable_Knows(t *testing.T) {
 	if table.Knows(game) {
 		t.Error("une table vide ne connaît rien")
 	}
-	table.learn(example{id: game.ID(), policy: make([]float64, 9)}, 0)
+	if err := table.Learn([]Example{{State: game, Policy: make([]float64, 9)}}); err != nil {
+		t.Fatal(err)
+	}
 	if !table.Knows(game) {
 		t.Error("état appris inconnu")
+	}
+}
+
+// TestNet_Learn vérifie que le réseau apprend d'une vraie partie d'auto-jeu.
+func TestNet_Learn(t *testing.T) {
+	net, network := newNet(t, 27, 9)
+	game, err := newTrainer(t, net, DefaultConfig(), 1).play(tictactoe.NewTicTacToe())
+	if err != nil {
+		t.Fatal(err)
+	}
+	loss := func() float64 {
+		var batch []neural.Sample
+		for _, ex := range game {
+			s, err := NewSample(ex.State, ex.Policy, ex.Values[ex.State.CurrentActor()])
+			if err != nil {
+				t.Fatal(err)
+			}
+			batch = append(batch, s)
+		}
+		l, err := network.Loss(batch, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return l
+	}
+	before := loss()
+	for range 200 {
+		if err := net.Learn(game); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if after := loss(); after >= before*0.8 {
+		t.Errorf("perte de %.3f à %.3f, une nette baisse est attendue", before, after)
+	}
+}
+
+func TestNet_LearnErrors(t *testing.T) {
+	net, _ := newNet(t, 27, 9)
+	game := tictactoe.NewTicTacToe()
+	uniform, _ := Uniform{}.Evaluate(game)
+	for name, ex := range map[string]Example{
+		"somme non nulle": {game, uniform, map[decision.ActorID]float64{1: 0.5, 2: 0.5}},
+		"sans tenseur":    {deadEnd{}, nil, nil},
+		"policy absente":  {game, nil, nil},
+	} {
+		if err := net.Learn([]Example{ex}); err == nil {
+			t.Errorf("%s : erreur attendue", name)
+		}
 	}
 }

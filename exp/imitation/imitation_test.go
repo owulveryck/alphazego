@@ -153,3 +153,28 @@ func TestErrors(t *testing.T) {
 		t.Error("Fit : erreur attendue sans neurone")
 	}
 }
+
+// TestSelfPlay_Memory : le réseau dépasse nettement le hasard après une courte
+// période d'auto-jeu, sans professeur.
+func TestSelfPlay_Memory(t *testing.T) {
+	rng := rand.New(rand.NewSource(1))
+	network, err := neural.New(27, 64, 9, rng)
+	if err != nil {
+		t.Fatal(err)
+	}
+	memory, err := selfplay.NewMemory(selfplay.NewNet(network), selfplay.DefaultMemoryConfig(), rng)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trainer, err := selfplay.NewTrainer(memory, selfplay.DefaultConfig(), rng)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := trainer.Train(tictactoe.NewTicTacToe(), 300); err != nil {
+		t.Fatal(err)
+	}
+	all := Positions()
+	if got, luck := Accuracy(memory, all), Accuracy(selfplay.Uniform{}, all); got < luck+0.1 {
+		t.Errorf("coups parfaits : %.3f, hasard %.3f", got, luck)
+	}
+}

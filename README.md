@@ -40,11 +40,11 @@ L'`Evaluator` est le point d'injection de la connaissance du domaine. Il peut ê
 
 ### Auto-jeu (`selfplay`)
 
-Le package `selfplay` implémente la boucle d'apprentissage d'AlphaZero : MCTS joue contre lui-même, et ses parties améliorent l'évaluateur qui le guide. Une table remplace pour l'instant le réseau de neurones. Il fonctionne avec tout `decision.State`.
+Le package `selfplay` implémente la boucle d'apprentissage d'AlphaZero : MCTS joue contre lui-même, et ses parties améliorent l'évaluateur qui le guide. Il entraîne tout `Learner` : une table, utilisable avec tout `decision.State`, ou un réseau de neurones pour les jeux à somme nulle.
 
 ### Réseau de neurones (`neural`)
 
-Un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. `selfplay.NewNet` le relie à MCTS. En imitant la table au morpion, il trouve plus de 9 coups parfaits sur 10 dans des positions jamais vues. Il n'apprend pas encore directement par auto-jeu.
+Un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. `selfplay.NewNet` le relie à MCTS. En imitant la table au morpion, il trouve plus de 9 coups parfaits sur 10 dans des positions jamais vues. Par auto-jeu, sans professeur, il atteint 90 % de coups parfaits en 8 000 parties, et 98 % avec 30 itérations de MCTS.
 
 ### Jeux de plateau (`decision/board`)
 
@@ -73,6 +73,7 @@ best := m.RunMCTS(state, 800)
 ```bash
 go run decision/board/samples/tictactoe/cmd/main.go  # jouer au morpion contre l'IA
 go run ./decision/samples/negotiation/cmd            # deux IA négocient un partage
+go run ./exp/imitation/cmd/autojeu                    # un réseau apprend le morpion seul
 ```
 
 ## Structure
@@ -83,7 +84,7 @@ decision/board/        Abstractions plateau (Boarder, ActionRecorder, Tensorizab
 decision/board/samples/tictactoe/  Morpion (implémentation de référence)
 decision/samples/negotiation/      Marchandage à offres alternées
 mcts/                  Moteur MCTS (UCB1, PUCT, Evaluator)
-selfplay/              Apprentissage par auto-jeu (Table, Trainer)
+selfplay/              Apprentissage par auto-jeu (Learner, Table, Net, Memory, Trainer)
 neural/                Réseau policy/value en Go pur
 exp/imitation/         Expérience : le réseau imite la table au morpion
 ```

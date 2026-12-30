@@ -22,13 +22,74 @@ Pour chaque état d'une partie, on retient :
 | AlphaZero | Package `selfplay` |
 |---|---|
 | Réseau de neurones | `Table`, indexée par `State.ID()` |
-| Descente de gradient | Moyenne glissante, avec un pas minimal `MinRate` |
+| Descente de gradient | Moyenne glissante, avec un pas minimal `Table.MinRate` |
 | Cible de policy (visites) | `mcts.Search(...).Policy()` |
+| Replay buffer | `Memory` |
 | Bruit de Dirichlet à la racine | `NoiseWeight`, `NoiseAlpha` |
 | Coup tiré selon les visites | Pendant toute la partie, sans baisse de température |
 | Valeur unique, somme nulle | Une valeur par acteur |
 
 La différence essentielle est la **généralisation**. Un réseau reconnaît une position voisine de celles qu'il a vues. La table, elle, ne sait rien d'un état jamais rencontré. Elle suffit quand les états sont peu nombreux.
+
+## Table ou réseau : l'interface `Learner`
+
+`Trainer` ne connaît que cette interface :
+
+```go
+type Learner interface {
+    mcts.Evaluator                // guider la recherche
+    Learn(game []Example) error   // apprendre d'une partie terminée
+}
+```
+
+`Table` et `Net` l'implémentent. On peut donc remplacer l'une par l'autre sans changer la boucle :
+
+```go
+network, err := neural.New(27, 64, 9, rng)
+// gérer err
+trainer, err := selfplay.NewTrainer(selfplay.NewNet(network), selfplay.DefaultConfig(), rng)
+```
+
+### Le réseau a besoin d'une mémoire
+
+Apprendre un état dans la table ne change pas les autres. Dans un réseau, tous les états partagent les mêmes poids : apprendre une partie peut en faire oublier d'autres. `selfplay.NewMemory` retient donc les 5 000 derniers exemples. Après chaque partie, le réseau apprend 8 lots de 32 exemples piochés au hasard.
+
+```go
+memory, err := selfplay.NewMemory(selfplay.NewNet(network), selfplay.DefaultMemoryConfig(), rng)
+// gérer err
+trainer, err := selfplay.NewTrainer(memory, selfplay.DefaultConfig(), rng)
+```
+
+Mesures au morpion après 2 000 parties, sans recherche, sur toutes les positions où l'on peut se tromper (trois graines, 64 neurones). La dernière colonne remplace le résultat de chaque partie par le résultat parfait, pour mesurer l'effet du bruit :
+
+| Apprentissage après chaque partie | Coups parfaits | Avec résultats exacts |
+|---|---|---|
+| 1 pas, sur cette partie | 64 à 65 % | 63 à 66 % |
+| 8 pas, sur cette partie | 71 à 78 % | non mesuré |
+| **8 pas, sur la mémoire** | **83 à 87 %** | 80 à 85 % |
+
+- **Répéter aide, varier aide encore plus.** À nombre de pas égal, la mémoire gagne de 8 à 14 points selon la graine.
+- **Le bruit des résultats compte peu pour le choix des coups.** Des résultats parfaits ne l'améliorent pas. Ils réduisent un peu l'erreur de valeur : 0,49 à 0,54, contre 0,55 à 0,57.
+
+### Jusqu'où va l'auto-jeu ?
+
+| Parties | Réseau seul | MCTS + réseau, 30 itérations | Erreur de valeur |
+|---|---|---|---|
+| 0 | 32 à 43 % | | 0,55 à 0,99 |
+| 1 000 | 75 à 80 % | | 0,57 à 0,65 |
+| 3 000 | 86 à 88 % | | 0,48 à 0,55 |
+| 8 000 | **90 à 91 %** | **98 à 99 %** | 0,45 à 0,48 |
+
+À titre de comparaison, MCTS sans réseau trouve 92 % des coups parfaits avec 30 itérations.
+
+Parti de rien, sans professeur, le réseau approche le niveau atteint [en imitant la table](imitation.md). La valeur progresse aussi, mais reste le point faible : répondre toujours « match nul » donnerait 0,77.
+
+Pour suivre l'apprentissage :
+
+```bash
+go run ./exp/imitation/cmd/autojeu               # 3 000 parties
+go run ./exp/imitation/cmd/autojeu -no-memory    # pour comparer
+```
 
 ## Résultats sur la négociation
 

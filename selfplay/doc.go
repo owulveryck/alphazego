@@ -3,22 +3,25 @@
 //
 // Chaque partie jouée par un [Trainer] suit les étapes de l'article :
 //
-//  1. À chaque état, une recherche MCTS guidée par la [Table] courante, avec du
+//  1. À chaque état, une recherche MCTS guidée par le [Learner] courant, avec du
 //     bruit sur les priors de la racine.
 //  2. Le coup joué est tiré au sort selon les visites.
 //  3. En fin de partie, chaque état rencontré donne un exemple : la répartition
 //     des visites pour la policy, les gains obtenus pour les valeurs.
-//  4. La table se rapproche de ces exemples, et la partie suivante en profite.
+//  4. Le [Learner] apprend de ces exemples, et la partie suivante en profite.
 //
 // Le cercle est vertueux parce que la recherche joue mieux que la policy qui la
 // guide : l'imiter améliore donc la policy.
 //
-// # Une table au lieu d'un réseau
+// # Table ou réseau
 //
-// La [Table] associe une policy et des valeurs à chaque état. Elle convient aux
+// Deux [Learner] sont fournis. La [Table] associe une policy et des valeurs à chaque état. Elle convient aux
 // petits problèmes et rend l'apprentissage facile à observer. Contrairement à
 // un réseau de neurones, elle ne généralise pas aux états jamais rencontrés.
+// [Net] entraîne un tel réseau, mais demande un jeu à somme nulle ou un seul
+// acteur, et des états convertibles en tenseur. Une [Memory] améliore nettement
+// son apprentissage.
 //
-// Le package fonctionne avec tout [decision.State], sans supposer un jeu à
-// somme nulle ni à deux acteurs.
+// Avec la [Table], le package fonctionne avec tout [decision.State], sans
+// supposer un jeu à somme nulle ni à deux acteurs.
 package selfplay

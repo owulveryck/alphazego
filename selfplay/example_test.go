@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"math/rand"
 
+	"github.com/owulveryck/alphazego/decision/board/samples/tictactoe"
 	"github.com/owulveryck/alphazego/decision/samples/negotiation"
 	"github.com/owulveryck/alphazego/mcts"
+	"github.com/owulveryck/alphazego/neural"
 	"github.com/owulveryck/alphazego/selfplay"
 )
 
@@ -39,4 +41,31 @@ func ExampleTrainer_Train() {
 	// avant : tour 1 : A propose A=7 B=3
 	// après : tour 1 : A propose A=8 B=2
 	// équilibre : tour 1 : B accepte A=8 B=2
+}
+
+// Un réseau apprend le morpion par auto-jeu, avec une mémoire de 100 exemples.
+func ExampleNewMemory() {
+	rng := rand.New(rand.NewSource(1))
+	network, err := neural.New(27, 16, 9, rng)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	cfg := selfplay.MemoryConfig{Capacity: 100, Batch: 16, Steps: 4}
+	memory, err := selfplay.NewMemory(selfplay.NewNet(network), cfg, rng)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	trainer, err := selfplay.NewTrainer(memory, selfplay.DefaultConfig(), rng)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	if err := trainer.Train(tictactoe.NewTicTacToe(), 30); err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println("exemples en mémoire :", memory.Len())
+	// Output: exemples en mémoire : 100
 }
