@@ -93,6 +93,18 @@ Un petit calcul répété partout sur une grille, pour repérer le même motif o
 
 ## L'apprentissage
 
+### Apprentissage supervisé
+
+Apprendre d'exemples dont on connaît la bonne réponse. **Par exemple**, 33 millions d'offres faites sur eBay, avec ce que chaque vendeur a répondu. [Dans le projet](../explanation/bilan.md#comment-il-apprend), [Wikipédia](https://fr.wikipedia.org/wiki/Apprentissage_supervis%C3%A9).
+
+### Apprentissage par renforcement
+
+Apprendre en essayant, et en regardant ce que cela rapporte. Personne ne donne la bonne réponse. **Par exemple**, l'auto-jeu : le programme joue contre lui-même et garde ce qui réussit. [Dans le projet](../explanation/bilan.md#comment-il-apprend), [Wikipédia](https://fr.wikipedia.org/wiki/Apprentissage_par_renforcement).
+
+### Apprentissage semi-supervisé
+
+Apprendre de quelques exemples dont on connaît la réponse, et de beaucoup d'autres dont on l'ignore. **Par exemple**, 100 courriels classés à la main et 10 000 non classés. Ce projet ne s'en sert pas. [Wikipédia](https://fr.wikipedia.org/wiki/Apprentissage_semi-supervis%C3%A9).
+
 ### Auto-jeu
 
 Le programme joue contre lui-même, et ses parties lui servent d'exemples. En anglais, *self-play*. **Par exemple**, 8 000 parties pour le morpion, sans jamais voir jouer un humain. [La page du projet](../explanation/auto-jeu.md). Dans le code : [`selfplay.Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer).

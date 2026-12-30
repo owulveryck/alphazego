@@ -53,6 +53,8 @@ Plus de données aident, mais de moins en moins :
 | 11 millions | 1,537 |
 | 33 millions, réseau deux fois plus gros | 1,526 |
 
+Il en faut peu pour dépasser un tableau. Avec les mêmes 1 000 réponses, un petit réseau obtient 1,75 et le tableau 1,89. Avec 100 000, 1,58 contre 1,65. Bien prédire ne suffit pourtant pas pour bien conseiller : voir [Apprendre de votre historique de négociations](../how-to/apprendre-de-votre-historique.md), qui applique cette méthode à d'autres données.
+
 ## Le piège : un acheteur qui exploite les erreurs du réseau
 
 Avec une seule offre, les premiers conseils étaient raisonnables. Avec deux, le programme conseillait d'ouvrir à **5 %**, puis de monter à 65 %.

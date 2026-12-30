@@ -30,6 +30,7 @@ Des recettes pour un besoin précis.
 - [Entraîner sur votre problème par auto-jeu](how-to/entrainer-un-reseau.md) -- Table ou réseau, réglages, et que faire si cela n'apprend pas
 - [Enregistrer un réseau et le relire](how-to/enregistrer-un-reseau.md) -- Garder un entraînement, et le reprendre plus tard
 - [Préparer un achat](how-to/preparer-un-achat.md) -- Demander conseil au programme pendant une négociation, et savoir jusqu'où le croire
+- [Apprendre de votre historique de négociations](how-to/apprendre-de-votre-historique.md) -- Vos devis et vos achats passés, échecs compris, pour prédire les réponses et choisir l'offre
 - [Ajouter un problème au benchmark](how-to/ajouter-probleme-benchmark.md) -- Créer un nouveau problème d'ordonnancement pour les LLM
 
 ## Comprendre (Explanation)
@@ -64,6 +65,7 @@ D'abord deux négociateurs parfaits, puis un vendeur qui cache son prix, puis le
 4. [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre, l'ancrage, et ce que vaut le vendeur inventé
 5. [Un réseau qui répond comme un vrai vendeur](explanation/vendeur-appris.md) -- 33 millions de réponses apprises, la comparaison avec le vendeur inventé, et le piège d'une recherche qui exploite les erreurs du réseau
 6. [L'animation « Le prix caché »](animation/README.md) -- L'achat d'un vélo en trois minutes et demie : imiter un vendeur, s'entraîner contre lui, conseiller, vérifier
+7. [Bilan : ce que l'on a montré](explanation/bilan.md) -- Ce qui est prouvé, ce qui ne l'est pas, et la façon dont le programme apprend : par renforcement ou supervisée
 
 ### Raisonnement
 
