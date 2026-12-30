@@ -32,9 +32,21 @@ L'acheteur est donc le seul à décider. Les réponses du vendeur sont tirées a
 | `Impatience` | Risque de rupture à chaque refus | 5 % |
 | `Offense` | Risque supplémentaire si l'offre est très en dessous de son minimum | 0,5 |
 
-L'acheteur a droit à quatre offres. À la dernière, le vendeur donne son meilleur prix.
+| `Noise` | Flou de ses réponses : son prix varie un peu autour de la règle | 0 |
 
-Avec un ancrage de 0,3, un vendeur dont le minimum est de 800 € et qui reçoit une première offre de 400 € parcourt 30 % du chemin : son minimum descend à 680 €. Mais il a aussi 30 % de risque de s'en aller, soit 5 % d'impatience et 25 % de vexation. Toute la difficulté est là.
+L'acheteur a droit à quatre offres.
+
+### La formule, pas à pas
+
+Une formule fixe donne la réponse du vendeur (`answer()` dans `habits.go`). Sa forme vient du bon sens, pas d'une étude. Exemple avec un prix affiché de 1 000 €, un minimum secret de 800 € et une première offre de 400 € :
+
+1. **Ancrage.** Le vendeur parcourt 30 % du chemin entre son minimum et cette offre : `800 - 0,3 × (800 - 400)`. Son minimum descend à **680 €**. Seule la première offre a cet effet, et seulement si elle est sous son minimum.
+2. **Concession.** Il baisse son prix de 40 % du chemin vers ce minimum : `1 000 - 0,4 × (1 000 - 680)`, soit 872 €, arrondi au pas supérieur : **900 €**. À la dernière offre, il va directement à son minimum.
+3. **Flou.** Avec `Noise` à 0,2, le prix qu'il a en tête peut s'écarter de 900 € : un pas à côté est 5 fois moins probable, deux pas 25 fois moins. À 0, il suit la règle exactement.
+4. **Accord ?** Il accepte si l'offre atteint le prix qu'il a en tête. Ici, 400 € est loin de 900 €.
+5. **Rupture ?** Sinon, il risque de s'en aller : 5 % d'impatience, plus la vexation, `0,5 × (800 - 400) / 800`, soit 25 %. Au total **30 %**. S'il reste, il demande 900 €.
+
+Une offre basse fait donc descendre le vendeur, mais augmente le risque de le perdre. Toute la difficulté est là.
 
 ## Déduire le secret
 
@@ -124,8 +136,8 @@ Se tromper sur l'ancrage coûte 3 à 10 %. Se tromper sur la **susceptibilité**
 
 ## Limites
 
-- **Le vendeur est inventé.** Aucun de ses paramètres ne vient d'une donnée réelle. La suite logique est de les estimer sur de vraies négociations, gagnées et perdues.
-- **Le hasard est connu.** Le programme sait à quel genre de vendeur il a affaire, seulement pas lequel. Un vrai acheteur ne connaît ni l'un ni l'autre.
+- **Le vendeur est inventé.** Aucun de ses paramètres ne vient d'une donnée réelle, et la formule elle-même est une hypothèse. Si elle décrit mal les vrais vendeurs, les conseils seront mauvais sans que le programme le sache.
+- **Les habitudes sont supposées connues.** Seul le prix minimum est secret ici. [Deviner les habitudes d'un vendeur](habitudes-vendeur.md) lève cette limite, à partir de ses négociations passées.
 - **Les pas ne peuvent pas être très fins.** À 1 %, il y a 70 premières offres possibles. Même avec un million d'essais, MCTS conseille de commencer à 69 %, bien au-dessus de ce qu'il trouve avec des pas plus larges. La commande refuse donc les pas de moins de 2,5 %. Un réseau qui propose les bonnes offres à essayer pourrait lever cette limite : c'est le rôle de la policy dans [AlphaZero](de-mcts-a-alphazero.md).
 - **Un seul enjeu**, le prix. Voss conseille aussi de négocier le reste : délai, garantie, paiement.
 

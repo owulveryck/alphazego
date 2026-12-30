@@ -32,6 +32,8 @@ func main() {
 	flag.Float64Var(&p.Concession, "concession", p.Concession, "part du chemin vers son minimum que le vendeur fait à chaque réponse")
 	flag.Float64Var(&p.Impatience, "impatience", p.Impatience, "risque de rupture à chaque offre refusée")
 	flag.Float64Var(&p.Offense, "offense", p.Offense, "risque de rupture dû à une offre vexante")
+	flag.Float64Var(&p.Noise, "noise", p.Noise, "flou des réponses du vendeur, de 0 (aucun) à 0.9")
+	past := flag.String("past", "", "fichier des négociations passées du vendeur, une par ligne, pour deviner ses habitudes (exemple : 1000 600 900 700 oui)")
 	iterations := flag.Int("iterations", 100000, "essais simulés avant chaque conseil")
 	demo := flag.Bool("demo", false, "un vendeur simulé répond, puis révèle son secret")
 	compare := flag.Bool("compare", false, "comparer plusieurs stratégies")
@@ -49,6 +51,9 @@ func main() {
 		p.Budget = *budget / *price
 	}
 	start, err := haggling.New(p)
+	if err == nil && *past != "" {
+		start, err = learn(p, *past)
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -59,7 +64,11 @@ func main() {
 		return
 	}
 	fmt.Printf("Prix affiché : %s. Pour vous, cet achat vaut au plus %s.\n", euros(1), euros(p.Budget))
-	fmt.Println("Attention : les habitudes du vendeur sont inventées, pas mesurées.")
+	if *past == "" {
+		fmt.Println("Attention : les habitudes du vendeur sont inventées, pas mesurées.")
+	} else {
+		fmt.Println("Attention : ces habitudes supposent que le vendeur suit la formule du modèle, qui est une hypothèse.")
+	}
 	answer := ask(os.Stdin, *price)
 	if *demo {
 		seller := haggling.NewSeller(start, rand.New(rand.NewSource(*seed)))
@@ -75,6 +84,43 @@ func main() {
 		}
 	}
 	advise(start, haggling.Search(*iterations), answer, euros)
+}
+
+// learn devine les habitudes d'un vendeur d'après ses négociations passées, les
+// affiche, et retourne un marchandage avec lui. Les lignes vides ou commençant par #
+// sont ignorées.
+func learn(p haggling.Params, file string) (*haggling.Haggling, error) {
+	content, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	var records []haggling.Record
+	for _, line := range strings.Split(string(content), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		r, err := haggling.ParseRecord(line)
+		if err != nil {
+			return nil, err
+		}
+		records = append(records, r)
+	}
+	rng := rand.New(rand.NewSource(1))
+	profile, err := haggling.NewProfile(p, haggling.Population(2000, rng), rng)
+	if err != nil {
+		return nil, err
+	}
+	if err := profile.Learn(records...); err != nil {
+		return nil, err
+	}
+	fmt.Printf("Habitudes devinées d'après %d négociations (entre parenthèses, l'intervalle probable à 80 %%) :\n", len(records))
+	for _, t := range haggling.Traits() {
+		mean, low, high := profile.Estimate(t.Of)
+		fmt.Printf("  %-46s %3.0f %%  (%.0f à %.0f %%)\n", t.Name, 100*mean, 100*low, 100*high)
+	}
+	fmt.Println()
+	return haggling.NewAgainst(p, profile.Candidates(24))
 }
 
 // advise conseille l'acheteur jusqu'à la fin du marchandage.
