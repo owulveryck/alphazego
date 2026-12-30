@@ -24,6 +24,7 @@ Pour chaque état d'une partie, on retient :
 | Réseau de neurones | `Table`, indexée par `State.ID()` |
 | Descente de gradient | Moyenne glissante, avec un pas minimal `Table.MinRate` |
 | Cible de policy (visites) | `mcts.Search(...).Policy()` |
+| Replay buffer | `Memory` |
 | Bruit de Dirichlet à la racine | `NoiseWeight`, `NoiseAlpha` |
 | Coup tiré selon les visites | Pendant toute la partie, sans baisse de température |
 | Valeur unique, somme nulle | Une valeur par acteur |
@@ -49,23 +50,46 @@ network, err := neural.New(27, 64, 9, rng)
 trainer, err := selfplay.NewTrainer(selfplay.NewNet(network), selfplay.DefaultConfig(), rng)
 ```
 
-### Première mesure du réseau
+### Le réseau a besoin d'une mémoire
 
-Au morpion, part de coups parfaits sans recherche, sur toutes les positions où l'on peut se tromper (trois graines, réseau de 64 neurones) :
+Apprendre un état dans la table ne change pas les autres. Dans un réseau, tous les états partagent les mêmes poids : apprendre une partie peut en faire oublier d'autres. `selfplay.NewMemory` retient donc les 5 000 derniers exemples. Après chaque partie, le réseau apprend 8 lots de 32 exemples piochés au hasard.
 
-| Parties | Table | Réseau |
+```go
+memory, err := selfplay.NewMemory(selfplay.NewNet(network), selfplay.DefaultMemoryConfig(), rng)
+// gérer err
+trainer, err := selfplay.NewTrainer(memory, selfplay.DefaultConfig(), rng)
+```
+
+Mesures au morpion après 2 000 parties, sans recherche, sur toutes les positions où l'on peut se tromper (trois graines, 64 neurones). La dernière colonne remplace le résultat de chaque partie par le résultat parfait, pour mesurer l'effet du bruit :
+
+| Apprentissage après chaque partie | Coups parfaits | Avec résultats exacts |
 |---|---|---|
-| 0 | 41 % (hasard) | 32 à 43 % |
-| 300 | 49 % | 49 à 52 % |
-| 1 000 | 55 à 56 % | 54 à 58 % |
-| 3 000 | 62 à 66 % | **68 à 72 %** |
+| 1 pas, sur cette partie | 64 à 65 % | 63 à 66 % |
+| 8 pas, sur cette partie | 71 à 78 % | non mesuré |
+| **8 pas, sur la mémoire** | **83 à 87 %** | 80 à 85 % |
 
-Le réseau apprend seul et finit devant la table, mais reste loin des 92 à 95 % obtenus [en imitant un professeur](imitation.md) sur des positions cachées. Le même réseau peut donc faire mieux : c'est la façon de l'entraîner qui limite.
+- **Répéter aide, varier aide encore plus.** À nombre de pas égal, la mémoire gagne de 8 à 14 points selon la graine.
+- **Le bruit des résultats compte peu pour le choix des coups.** Des résultats parfaits ne l'améliorent pas. Ils réduisent un peu l'erreur de valeur : 0,49 à 0,54, contre 0,55 à 0,57.
 
-Son erreur de valeur, surtout, reste entre 0,69 et 0,75, à peine mieux que répondre toujours « match nul » (0,77). Deux explications sont possibles, et restent à départager :
+### Jusqu'où va l'auto-jeu ?
 
-- **Des exemples trop liés.** `Net.Learn` fait un seul pas de gradient, sur une seule partie, dont tous les états partagent le même résultat. Une mémoire des parties récentes, où piocher des exemples variés, est la réponse d'AlphaZero.
-- **Des résultats bruités.** Les coups tirés au sort font parfois perdre une position gagnante.
+| Parties | Réseau seul | MCTS + réseau, 30 itérations | Erreur de valeur |
+|---|---|---|---|
+| 0 | 32 à 43 % | | 0,55 à 0,99 |
+| 1 000 | 75 à 80 % | | 0,57 à 0,65 |
+| 3 000 | 86 à 88 % | | 0,48 à 0,55 |
+| 8 000 | **90 à 91 %** | **98 à 99 %** | 0,45 à 0,48 |
+
+À titre de comparaison, MCTS sans réseau trouve 92 % des coups parfaits avec 30 itérations.
+
+Parti de rien, sans professeur, le réseau approche le niveau atteint [en imitant la table](imitation.md). La valeur progresse aussi, mais reste le point faible : répondre toujours « match nul » donnerait 0,77.
+
+Pour suivre l'apprentissage :
+
+```bash
+go run ./exp/imitation/cmd/autojeu               # 3 000 parties
+go run ./exp/imitation/cmd/autojeu -no-memory    # pour comparer
+```
 
 ## Résultats sur la négociation
 

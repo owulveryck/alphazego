@@ -53,7 +53,8 @@ func (n *Net) Evaluate(state decision.State) ([]float64, map[decision.ActorID]fl
 	return policy, values
 }
 
-// Learn fait un pas de gradient sur les exemples de la partie.
+// Learn fait un seul pas de gradient sur les exemples. Une [Memory] améliore
+// nettement l'apprentissage du réseau.
 //
 // Retourne une erreur si les gains ne sont pas à somme nulle : le réseau, qui ne
 // prédit qu'une valeur, apprendrait en silence des gains faux pour l'adversaire.

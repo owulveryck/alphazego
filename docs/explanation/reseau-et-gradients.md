@@ -53,4 +53,4 @@ Le contrôle a lui-même été contrôlé : huit erreurs classiques introduites 
 
 ## Ce qui reste à faire
 
-Le réseau sait imiter la table et généralise à des positions jamais vues : voir [Du par cœur à la généralisation](imitation.md). Il apprend aussi par [auto-jeu](auto-jeu.md), mais moins bien pour l'instant : il lui manque une mémoire des parties récentes.
+Le réseau sait imiter la table et généralise à des positions jamais vues : voir [Du par cœur à la généralisation](imitation.md). Il apprend aussi seul, par [auto-jeu](auto-jeu.md).

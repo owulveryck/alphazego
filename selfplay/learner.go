@@ -13,10 +13,11 @@ import (
 type Learner interface {
 	mcts.Evaluator
 
-	// Learn met l'évaluateur à jour avec les exemples d'une partie terminée,
-	// dans l'ordre où les états ont été joués. Il ne doit pas modifier les
-	// exemples.
-	Learn(game []Example) error
+	// Learn met l'évaluateur à jour. Le [Trainer] l'appelle après chaque
+	// partie, avec ses exemples dans l'ordre du jeu. Une [Memory] l'appelle
+	// avec des exemples de parties différentes, sans ordre. Learn ne doit pas
+	// modifier les exemples.
+	Learn(examples []Example) error
 }
 
 // Example est ce qu'une partie d'auto-jeu enseigne sur un état.
@@ -34,4 +35,5 @@ type Example struct {
 var (
 	_ Learner = (*Table)(nil)
 	_ Learner = (*Net)(nil)
+	_ Learner = (*Memory)(nil)
 )
