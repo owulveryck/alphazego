@@ -74,8 +74,9 @@ const price = 100
 // [ebay.ReadOffers] et [ebay.ReadListings].
 func (w World) Write(offers, listings io.Writer) error {
 	o, l := bufio.NewWriter(offers), bufio.NewWriter(listings)
-	fmt.Fprintln(o, "anon_item_id,anon_byr_id,src_cre_date,offr_type_id,status_id,offr_price")
-	fmt.Fprintln(l, "anon_item_id,anon_title_code,anon_slr_id,start_price_usd,decline_price,meta_categ_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4")
+	// Une erreur d'écriture est retenue par bufio, et rendue par Flush à la fin.
+	_, _ = fmt.Fprintln(o, "anon_item_id,anon_byr_id,src_cre_date,offr_type_id,status_id,offr_price")
+	_, _ = fmt.Fprintln(l, "anon_item_id,anon_title_code,anon_slr_id,start_price_usd,decline_price,meta_categ_id,fdbk_score_start,auct_start_dt,item_cndtn_id,ref_price3,ref_price4")
 	item, buyer := 0, 0
 	for seller := range w.Sellers {
 		// Chaque exemplaire a son propre hasard : le sort de l'un ne change pas les autres.
@@ -87,7 +88,7 @@ func (w World) Write(offers, listings io.Writer) error {
 			for month, sold := 0, false; month < w.Months && !sold; month++ {
 				item++
 				start := time.Date(2012, 6, 1+30*month+c, 0, 0, 0, 0, time.UTC)
-				fmt.Fprintf(l, "%d,%d,%d,%d,,1,100,%s,1000,,\n", item, seller+1, seller+1, price, start.Format("02Jan2006"))
+				_, _ = fmt.Fprintf(l, "%d,%d,%d,%d,,1,100,%s,1000,,\n", item, seller+1, seller+1, price, start.Format("02Jan2006"))
 				sale.item, sale.softer = item, w.Drift*float64(month)
 				sale.at = start.Add(time.Duration(w.Copies*24+rng.IntN(100)) * time.Hour)
 				for b := 0; b < w.Buyers && !sold; b++ { // une fois l'objet vendu, plus personne ne peut faire d'offre
@@ -115,7 +116,7 @@ type exemplar struct {
 // record écrit une offre et sa réponse, une heure après la précédente.
 func (e *exemplar) record(buyer int, kind ebay.Kind, answer ebay.Answer, share float64) {
 	e.at = e.at.Add(time.Hour)
-	fmt.Fprintf(e.out, "%d,%d,%s,%d,%d,%.2f\n", e.item, buyer, e.at.Format("02Jan2006 15:04:05"), kind, answer, share*price)
+	_, _ = fmt.Fprintf(e.out, "%d,%d,%s,%d,%d,%.2f\n", e.item, buyer, e.at.Format("02Jan2006 15:04:05"), kind, answer, share*price)
 }
 
 // chance retourne la probabilité que le vendeur accepte une offre. Elle ne dépend pas des

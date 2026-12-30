@@ -140,7 +140,9 @@ func TestWorld_Errors(t *testing.T) {
 		t.Error("fichier impossible à créer : erreur attendue")
 	}
 	r, closed := io.Pipe()
-	r.Close()
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if w.Write(closed, io.Discard) == nil {
 		t.Error("écriture impossible : erreur attendue")
 	}
