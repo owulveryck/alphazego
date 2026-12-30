@@ -634,7 +634,7 @@ Les fournisseurs viennent du [vendeur simulé](../explanation/vendeur-inconnu.md
 | **Le programme, face à eux** | **17,4 à 17,6** |
 | Le meilleur plan fixe, trouvé après coup | 17,7 |
 
-Il apprend donc bien, mais ne croyez pas le gain qu'il annonce. Et ce monde inventé lui est favorable. **Sur les vraies données d'eBay, son conseil de première offre n'a pas battu une règle simple.**
+Il apprend donc bien, mais ne croyez pas le gain qu'il annonce. Et ce monde inventé lui est favorable. **Sur les vraies données d'eBay, rien ne montre que son conseil de première offre batte une règle simple.**
 
 La seule preuve qui compte est un essai chez vous :
 

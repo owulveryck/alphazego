@@ -4,6 +4,10 @@ Un vendeur a déjà négocié plusieurs fois, et l'on sait comment cela s'est pa
 
 Cette page suit [Acheter à un vendeur dont on ignore le secret](vendeur-inconnu.md), qui décrit le vendeur simulé et la [formule qui le fait répondre](vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas). Là-bas, ses habitudes étaient connues. Ici, il faut les deviner.
 
+> **Ce que ce modèle optimise** : la connaissance des habitudes d'un vendeur, à partir de ses négociations passées.
+>
+> **Ce qu'il ne faut pas lui demander** : de deviner un vendeur qui ne suit pas la formule. Tous ceux de cette page sont inventés.
+
 ## Noter une négociation passée
 
 Une ligne suffit : le prix affiché, puis chaque offre suivie de la réponse.

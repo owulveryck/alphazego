@@ -75,6 +75,7 @@ type Listing struct {
 	Floor    float32 // seuil sous lequel eBay refuse à la place du vendeur, 0 s'il n'y en a pas
 	Usual    float32 // prix moyen du même produit vendu à prix fixe, sans négociation, 0 si inconnu
 	Seller   uint32
+	Title    uint32 // texte de l'annonce : deux annonces au même titre portent le même numéro
 	Feedback uint32 // note du vendeur à la mise en vente : ses évaluations positives moins les négatives, 0 au moins
 	Category int32  // grande catégorie (meta_categ_id)
 	Start    int32  // mise en vente, en jours depuis le 1er janvier 2012
@@ -167,7 +168,7 @@ func readFile[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 // ReadListings lit le fichier des annonces.
 func ReadListings(r io.Reader) (Listings, error) {
 	t, err := newTable(r, "anon_item_id", "start_price_usd", "decline_price", "meta_categ_id",
-		"anon_slr_id", "fdbk_score_start", "auct_start_dt", "item_cndtn_id", "ref_price3", "ref_price4")
+		"anon_slr_id", "fdbk_score_start", "auct_start_dt", "item_cndtn_id", "ref_price3", "ref_price4", "anon_title_code")
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +178,7 @@ func ReadListings(r io.Reader) (Listings, error) {
 		l := Listing{
 			Price: t.number(1), Floor: t.number(2), Category: int32(t.integer(3, 1<<31-1)),
 			Seller: uint32(t.integer(4, 1<<32-1)), Feedback: t.feedback(5), Start: t.day(6),
-			Used: t.number(7) >= firstUsed, Usual: t.number(8),
+			Used: t.number(7) >= firstUsed, Usual: t.number(8), Title: uint32(t.integer(10, 1<<32-1)),
 		}
 		if l.Usual == 0 { // pas de vente sous le même titre : le même produit suffit
 			l.Usual = t.number(9)

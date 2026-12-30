@@ -101,9 +101,9 @@ Un marchandage à offres alternées entre deux parties, avec coût du temps et s
 
 Avec l'option `-past`, le programme devine les habitudes d'un vendeur d'après ses négociations passées. Sur des vendeurs virtuels, une centaine suffit pour obtenir 97 % du gain possible, à condition de noter aussi les échecs.
 
-Ce vendeur est-il réaliste ? [`exp/ebay`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/ebay) le compare à 28 millions de vraies négociations eBay : il discute trop, et l'ancrage n'y apparaît pas à objet égal. Les premières offres de 50 à 65 % du prix affiché y ont le plus rapporté en moyenne.
+Ce vendeur est-il réaliste ? [`exp/ebay`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/ebay) le compare à 28 millions de vraies négociations eBay : il discute trop, et l'ancrage n'y apparaît pas à objet égal. Entre des exemplaires identiques, une première offre de 60 à 80 % du prix affiché rapporte presque autant, mais 80 % est bien plus souvent accepté.
 
-Un réseau peut-il le remplacer ? [`exp/realseller`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller) apprend à répondre comme les vrais vendeurs, puis cherche la meilleure offre face à lui. Sur des vendeurs jamais vus, il prédit mieux qu'un tableau de moyennes et que la [formule du vendeur simulé](docs/explanation/vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas), même réajustée. Ses conseils pour la première offre ne font pas mieux que « toujours 65 % ». Ce qui rapporte le plus, d'après les réponses observées, est de revenir après un refus : 40, puis 60, puis 80 % du prix affiché.
+Un réseau peut-il le remplacer ? [`exp/realseller`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller) apprend à répondre comme les vrais vendeurs, puis cherche la meilleure offre face à lui. Sur des vendeurs jamais vus, il prédit mieux qu'un tableau de moyennes et que la [formule du vendeur simulé](docs/explanation/vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas), même réajustée. Rien ne montre encore que ses conseils battent une règle simple comme « toujours 65 % ».
 
 Dans la [formule du vendeur simulé](docs/explanation/vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas), trois niveaux sont séparés : le **prix minimum** de l'objet, deviné pendant la discussion ; les **habitudes** du vendeur ([`Habits`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits)), devinées d'après son passé ([`Profile`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Profile)) ; et la **formule** qui en tire ses réponses, qui est une hypothèse.
 
@@ -134,6 +134,7 @@ go run ./exp/imitation/cmd/autojeu             # un réseau apprend le morpion s
 go run ./exp/bargaining/cmd                    # un réseau apprend à négocier seul
 go run ./exp/sellers/cmd                       # deviner les habitudes d'un vendeur
 go run ./exp/ebay/cmd -data ~/ebay             # réactions de vrais vendeurs (données à télécharger)
+go run ./exp/ebay/cmd -invented                # les mêmes mesures sur des négociations inventées
 go run ./exp/realseller/cmd/train -data ~/ebay # un réseau apprend à répondre comme eux
 go run ./exp/realseller/cmd/advise -price 100  # quelle offre faire face à ce vendeur appris ?
 ```
@@ -158,6 +159,7 @@ exp/                               Expériences
 ├── bargaining/                    Un réseau apprend à négocier par auto-jeu
 ├── sellers/                       Deviner les habitudes d'un vendeur d'après son passé
 ├── ebay/                          Mesurer les réactions de vrais vendeurs, sur 28 millions de négociations
+│   └── traps/                     Des négociations inventées, pour vérifier les mesures
 ├── realseller/                    Un réseau répond comme un vrai vendeur, et l'acheteur cherche sa meilleure offre
 ├── benchmark/                     Raisonnement par LLM : problèmes, Vertex AI et Ollama (modules séparés)
 └── wardley/                       Exploration de cartes Wardley avec un LLM (module séparé)

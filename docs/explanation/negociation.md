@@ -4,6 +4,10 @@ Deux personnes doivent se partager une somme. Chacune veut la plus grosse part, 
 
 Le package [`decision/samples/negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation) décrit ce problème. On en connaît la solution exacte : on peut donc mesurer si le programme négocie bien. Les mots techniques sont expliqués en chemin, et rassemblés dans [Les mots du projet](../reference/glossaire.md#la-négociation).
 
+> **Ce que ce modèle optimise** : la part que chacun obtient d'une somme connue, quand les deux jouent au mieux.
+>
+> **Ce qu'il ne faut pas lui demander** : comment parle un vrai vendeur, ni comment négocier un contrat à plusieurs clauses, par exemple un prix, un délai et une garantie. Les économistes appellent ce partage d'une somme le *bargaining*, ou marchandage.
+
 ## Le modèle
 
 Deux parties, A et B, ont quelque chose à se partager : par exemple 1 000 €, par tranches de 100 €. C'est le modèle des **offres alternées** : chacun propose à son tour.

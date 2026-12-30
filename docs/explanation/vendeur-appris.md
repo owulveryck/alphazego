@@ -7,8 +7,12 @@ Une [animation](../animation/README.md) raconte tout cela sur l'achat d'un vélo
 En résumé :
 
 - **Le réseau prédit mieux** que la [formule du vendeur inventé](vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas) et qu'un tableau de moyennes, sur des vendeurs jamais vus. Quand il annonce 25 % de chances d'accepter, c'est 24 % en vrai.
-- **Son conseil pour la première offre ne rapporte pas plus** que la règle « toujours 65 % ».
-- **Revenir après un refus rapporte le plus** : 40 %, puis 60 %, puis 80 % du prix affiché. Plus de la moitié des vrais acheteurs abandonnent au premier refus.
+- **On ne sait pas si son conseil pour la première offre bat une règle simple** comme « toujours 65 % » : trop peu de cas permettent de comparer.
+- **Revenir après un refus semble rapporter le plus.** Plus de la moitié des vrais acheteurs abandonnent au premier refus. Mais nos mesures à plusieurs offres sont trop optimistes.
+
+> **Ce que ce modèle optimise** : l'économie moyenne prévue sur le prix affiché, face à un vendeur imité.
+>
+> **Ce qu'il ne faut pas lui demander** : une promesse de gain. Il prédit bien les réponses, mais bien prédire ne prouve pas que ses conseils soient bons.
 
 ## Ce que le réseau voit, et ce qu'il prédit
 
@@ -85,25 +89,20 @@ Pour un objet électronique d'occasion. Son prix habituel est inconnu, sauf si l
 
 Un conseil peut être bon face au réseau et mauvais face aux gens. Deux vérifications s'en passent.
 
-**La première offre.** Parmi les vrais acheteurs des vendeurs jamais appris, certains ont fait par hasard l'offre que le réseau aurait conseillée. Ont-ils économisé plus que les autres ? On corrige le fait qu'ils n'achetaient pas les mêmes objets, d'après le prix affiché et le prix habituel.
+**La première offre.** Parmi les vrais acheteurs des vendeurs jamais appris, certains ont fait par hasard l'offre que le réseau aurait conseillée. Ont-ils économisé plus que ceux qui ont offert 65 % ? On compare des [exemplaires identiques](vraies-negociations.md#quelle-première-offre-rapporte-vraiment-le-plus-) d'un même produit, la seule méthode qui résiste à notre banc d'essai :
 
-| Première offre | Économie réelle |
-|---|---|
-| Toujours 40 % | 10,6 % |
-| Toujours 50 % | 12,8 % |
-| Toujours 60 % | 13,3 % |
-| Toujours 65 % | 13,4 % |
-| Toujours 80 % | 11,3 % |
-| Conseil du réseau, avec une seule offre | 13,2 % |
-| Conseil du réseau, d'après sa value | 13,9 % |
+| Conseil du réseau | Économie, par rapport à 65 % | Produits comparés |
+|---|---|---|
+| D'après les réponses qu'il prédit, avec une seule offre | -1,0 ± 1,6 point | 146 |
+| D'après sa value | +6,1 ± 4,1 points | 150 |
 
-La marge d'erreur des conseils du réseau est de 0,4 point : un écart de moins d'un point ne prouve rien.
+**On ne peut pas conclure.** Le vrai écart peut s'éloigner du nombre mesuré de deux fois la marge : ces deux résultats sont compatibles avec zéro.
 
-**On ne le voit pas.** Le réseau fait aussi bien que la meilleure règle simple, sans la dépasser clairement. Entre 50 et 70 %, toutes les premières offres se valent presque : il y a peu à gagner à choisir finement.
+Une première version de cette page comparait tous les acheteurs, en corrigeant seulement le prix affiché et le prix habituel. Elle donnait 13,4 % d'économie à « toujours 65 % », 11,3 % à « toujours 80 % », et de 13,2 à 13,9 % au réseau. Cette méthode se trompe sur le banc d'essai. À objet identique, 80 % fait au moins aussi bien que 65 %.
 
 **La suite.** On peut calculer ce que rapporte un plan fixé d'avance à partir des seules réponses observées, sans réseau. L'acheteur accepte la première contre-offre.
 
-| Plan | Économie moyenne | Cas observés |
+| Plan | Économie moyenne, trop optimiste | Cas observés |
 |---|---|---|
 | 50 % | 17,5 % | 2 601 539 |
 | 60 % | 16,4 % | 2 239 410 |
@@ -114,7 +113,9 @@ La marge d'erreur des conseils du réseau est de 0,4 point : un écart de moins 
 
 Ces nombres dépassent ceux du tableau précédent, car l'acheteur y accepte toujours la contre-offre. Les vrais acheteurs en refusent beaucoup, et repartent alors sans rien. Certains ont raison : l'objet ne vaut peut-être pas ce prix pour eux.
 
-**C'est là qu'est le gain.** Pourtant, seuls 43 % des vrais acheteurs refusés refont une offre. Parmi eux, un sur quatre finit par acheter moins cher.
+**Ces nombres sont trop hauts.** Dans le monde inventé, la même méthode annonce 38 % d'économie pour « 50, puis 65 % », alors que la vérité est 28 %. Les offres basses visent souvent des objets affichés trop cher, où elles réussissent mieux. L'ordre reste le même dans ce monde : revenir y rapporte plus que de s'arrêter. Mais sur eBay, on ne connaît pas la taille du gain.
+
+Pourtant, seuls 43 % des vrais acheteurs refusés refont une offre. Parmi eux, un sur quatre finit par acheter moins cher.
 
 ## Limites
 

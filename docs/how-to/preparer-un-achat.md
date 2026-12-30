@@ -66,14 +66,14 @@ Habitudes devinées d'après 5 négociations (entre parenthèses, l'intervalle p
 
 Ces règles viennent de 28 millions de négociations sur eBay :
 
-1. **Commencez entre 50 et 65 % du prix affiché.** C'est ce qui a le plus rapporté en moyenne, échecs compris.
-2. **Revenez après un refus.** C'est ce qui rapporte le plus : par exemple 40, puis 60, puis 80 %. Plus de la moitié des acheteurs refusés abandonnent.
+1. **Commencez vers 80 % du prix affiché**, ou vers 65 % sous 20 $. Entre 60 et 80 %, on économise presque autant, mais à 80 % l'offre est [bien plus souvent acceptée](../explanation/vraies-negociations.md#quelle-première-offre-rapporte-vraiment-le-plus-). À 40 %, on y perd.
+2. **Revenez après un refus**, avec une offre plus haute. Plus de la moitié des acheteurs refusés abandonnent. Revenir semble rapporter, mais on ne sait pas combien.
 3. **Ne comptez pas sur l'ancrage.** À objet égal, une première offre plus basse n'a pas fait baisser la demande du vendeur.
 
 ## Jusqu'où faire confiance au programme
 
 - **Son vendeur est inventé.** Il suit une [formule](../explanation/vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas), et discute plus que les vrais vendeurs d'eBay. Avec `-past`, on change ses réglages, par exemple sa patience, mais pas la formule elle-même.
-- **Une première offre à 45 % vient de cette formule**, qui suppose que l'ancrage existe. Sur eBay, 50 à 65 % ont mieux marché.
+- **Une première offre à 45 % vient de cette formule**, qui suppose que l'ancrage existe. Sur eBay, 60 à 80 % ont mieux marché.
 - **eBay n'est pas toute la vie.** Les offres y sont écrites, et limitées à trois. Une voiture ou un appartement se négocient autrement.
 
 Un réseau a aussi appris à répondre comme les vrais vendeurs. Pour l'utiliser, il faut télécharger les données et l'entraîner : voir [Refaire l'expérience](../explanation/vendeur-appris.md#refaire-lexpérience).

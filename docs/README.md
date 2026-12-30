@@ -62,7 +62,7 @@ D'abord deux négociateurs parfaits, puis un vendeur qui cache son prix, puis le
 1. [Négocier avec MCTS](explanation/negociation.md) -- Se partager une somme en proposant chacun son tour : la solution exacte, et ce que trouve le programme
 2. [Acheter à un vendeur dont on ignore le secret](explanation/vendeur-inconnu.md) -- Quelle offre faire, puis la suivante, quand le vendeur cache son prix minimum
 3. [Deviner les habitudes d'un vendeur](explanation/habitudes-vendeur.md) -- Ce que ses négociations passées apprennent, combien il en faut, et pourquoi il faut aussi noter les échecs
-4. [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre, l'ancrage, et ce que vaut le vendeur inventé
+4. [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre qui rapporte, l'ancrage, et comment on vérifie nos mesures
 5. [Un réseau qui répond comme un vrai vendeur](explanation/vendeur-appris.md) -- 33 millions de réponses apprises, la comparaison avec le vendeur inventé, et le piège d'une recherche qui exploite les erreurs du réseau
 6. [L'animation « Le prix caché »](animation/README.md) -- L'achat d'un vélo en trois minutes et demie : imiter un vendeur, s'entraîner contre lui, conseiller, vérifier
 7. [Bilan : ce que l'on a montré](explanation/bilan.md) -- Ce qui est prouvé, ce qui ne l'est pas, et la façon dont le programme apprend : par renforcement ou supervisée

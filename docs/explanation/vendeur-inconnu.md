@@ -14,6 +14,10 @@ Les mots techniques sont expliqués en chemin, et rassemblés dans [Les mots du 
 
 Le vendeur est **inventé**. Cette étape sert à vérifier la méthode, pas à donner de vrais conseils d'achat : voir [Limites](#limites).
 
+> **Ce que ce modèle optimise** : l'économie moyenne de l'acheteur, face à un vendeur inventé dont on connaît la formule.
+>
+> **Ce qu'il ne faut pas lui demander** : le bon prix pour un vrai achat. [Les vrais vendeurs](vraies-negociations.md) ne suivent pas cette formule.
+
 ## Ce qui change par rapport à la négociation
 
 Dans [Négocier avec MCTS](negociation.md), les deux parties savent tout et jouent parfaitement. Ici :
