@@ -13,7 +13,7 @@ import (
 
 func newNet(t *testing.T, inputs, actions int) (*Net, *neural.Network) {
 	t.Helper()
-	network, err := neural.New(inputs, 8, actions, rand.New(rand.NewSource(1)))
+	network, err := neural.New(inputs, 8, actions, 1, rand.New(rand.NewSource(1)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,14 +30,14 @@ func TestNet_Evaluate(t *testing.T) {
 	}
 	policy, values := net.Evaluate(game)
 	legal := []bool{false, true, true, true, false, true, true, true, true}
-	byAction, value := network.Predict(game.Features(), legal)
+	byAction, predicted := network.Predict(game.Features(), legal)
 	for i, action := range []int{1, 2, 3, 5, 6, 7, 8} {
 		if policy[i] != byAction[action] {
 			t.Errorf("coup %d : %v, attendu %v", action, policy[i], byAction[action])
 		}
 	}
-	if values[tictactoe.Cross] != value || values[tictactoe.Circle] != -value {
-		t.Errorf("valeurs %v, attendu ±%v", values, value)
+	if values[tictactoe.Cross] != predicted[0] || values[tictactoe.Circle] != -predicted[0] {
+		t.Errorf("valeurs %v, attendu ±%v", values, predicted[0])
 	}
 
 	m := mcts.NewAlphaMCTS(net, 1.5)
@@ -57,7 +57,7 @@ func TestNet_SingleActor(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, want := network.Predict(in.features, in.legal)
-	if _, values := net.Evaluate(puzzle); len(values) != 1 || values[taquin.Player] != want {
+	if _, values := net.Evaluate(puzzle); len(values) != 1 || values[taquin.Player] != want[0] {
 		t.Errorf("valeurs %v, attendu %v", values, want)
 	}
 }
@@ -72,7 +72,7 @@ func TestNewSample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Policy[4] != 1 || s.Legal[0] || !s.Legal[4] || s.Value != 0.5 || len(s.Features) != 27 {
+	if s.Policy[4] != 1 || s.Legal[0] || !s.Legal[4] || s.Values[0] != 0.5 || len(s.Features) != 27 {
 		t.Errorf("exemple inattendu : %+v", s)
 	}
 	if _, err := NewSample(game, policy[:3], 0); err == nil {

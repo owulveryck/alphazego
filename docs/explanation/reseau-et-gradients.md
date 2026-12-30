@@ -12,7 +12,7 @@ La [table de l'auto-jeu](auto-jeu.md) ne sait rien d'une position jamais rencont
 - **Entrées** : les 27 nombres de `TicTacToe.Features()`.
 - **Couche cachée** : chaque neurone fait une somme pondérée des entrées, puis `ReLU` remplace les résultats négatifs par 0.
 - **Policy** : `softmax` transforme les scores en probabilités. Les coups illégaux sont exclus avant ce calcul.
-- **Value** : `tanh` ramène le résultat entre -1 et 1, du point de vue de celui qui doit jouer.
+- **Value** : `tanh` ramène le résultat entre -1 et 1, du point de vue de celui qui doit jouer. Au morpion, un nombre suffit : ce que l'un gagne, l'autre le perd.
 
 Les deux têtes partagent la couche cachée. Repérer une menace sert à la fois à choisir un coup et à prédire le résultat.
 
@@ -36,6 +36,26 @@ Le gradient se calcule en remontant des sorties vers les entrées (`backward` da
 | Entrée de `tanh` | `2(v - z)(1 - v²)` | L'erreur, amortie quand `v` approche de ±1 |
 | Neurone caché | somme des erreurs des deux têtes, pondérées | Sa part de responsabilité |
 | Entrée de `ReLU` | la même si le neurone est actif, sinon 0 | Un neurone éteint n'apprend pas |
+
+## Une valeur par acteur
+
+Beaucoup de problèmes ne sont pas à somme nulle. Dans une négociation, un échec peut coûter aux deux parties, et un accord profiter aux deux. Une seule valeur ne peut pas le dire.
+
+Le réseau peut donc prédire plusieurs valeurs, et `selfplay.NewActorNet` les attribue aux acteurs :
+
+```go
+network, err := neural.New(inputs, 64, actions, 2, rng) // 2 valeurs
+// gérer err
+net, err := selfplay.NewActorNet(network, 1, 2)         // acteurs, dans l'ordre du jeu
+```
+
+- **L'acteur courant vient toujours en premier.** Le réseau voit chaque situation du point de vue de celui qui doit jouer, et n'a pas à l'apprendre deux fois.
+- **La liste des acteurs est explicite.** Après un refus, la même partie fait une contre-offre : elle joue deux fois de suite, et « l'acteur précédent » n'est pas l'adversaire.
+- **La perte fait la moyenne des erreurs de valeur.** La policy garde ainsi le même poids quel que soit le nombre d'acteurs.
+
+Un réseau à une valeur (`NewNet`) refuse d'apprendre si les gains ne sont pas opposés ou si un acteur joue deux fois de suite. Sans ce contrôle, il apprendrait des gains faux sans que rien ne le signale.
+
+Les tests vérifient l'apprentissage sur un petit jeu où une entreprise décide d'entrer ou non sur un marché. Par auto-jeu, le réseau trouve l'équilibre (entrer, puis partager le marché) et prédit un gain positif pour les deux acteurs.
 
 ## Vérifier les gradients
 

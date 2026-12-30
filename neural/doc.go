@@ -5,14 +5,16 @@
 // # Architecture
 //
 //	entrées ──> couche cachée (ReLU) ──┬──> policy : un logit par action, softmax
-//	                                   └──> value  : un nombre dans [-1, 1], tanh
+//	                                   └──> value  : des nombres dans [-1, 1], tanh
 //
 // Les deux têtes partagent la couche cachée : ce qui aide à prédire le résultat
 // aide aussi à choisir un coup.
 //
 // # Conventions
 //
-// La value est donnée du point de vue de l'acteur qui doit jouer. Les actions
+// Le réseau prédit une ou plusieurs valeurs : une seule suffit pour un jeu à
+// somme nulle, sinon il en faut une par acteur. C'est l'appelant qui leur donne un
+// sens ; selfplay.Net met toujours en premier l'acteur qui doit jouer. Les actions
 // illégales sont exclues du softmax : leur probabilité est exactement 0.
 //
 // # Apprentissage
