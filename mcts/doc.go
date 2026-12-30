@@ -44,6 +44,11 @@
 //  4. Backpropagation: propagates per-actor values (one value per
 //     [decision.ActorID]), without zero-sum assumption.
 //
+// By default a terminal state is worth 1 for the winner, -1 for the other
+// actors and 0 for a stalemate. An evaluator that also implements
+// [TerminalEvaluator] can grade terminal states instead, for problems where
+// being finished does not mean being right.
+//
 // After all iterations, the child of the root with the most visits is
 // selected as the best move.
 //

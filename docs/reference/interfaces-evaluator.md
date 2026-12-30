@@ -102,6 +102,32 @@ func (r *RandomEvaluator) Evaluate(state decision.State) ([]float64, map[decisio
 }
 ```
 
+## Interface TerminalEvaluator (optionnelle)
+
+Un `Evaluator` peut aussi implémenter `TerminalEvaluator`, défini dans `mcts/evaluator.go`, pour noter les états terminaux de façon graduée.
+
+```go
+type TerminalEvaluator interface {
+    Evaluator
+    // EvaluateTerminal retourne la valeur d'un état terminal pour chaque
+    // acteur, dans [-1, 1]. nil = valeur par défaut.
+    EvaluateTerminal(state decision.State) map[decision.ActorID]float64
+}
+```
+
+Sans cette interface, un état terminal vaut 1 pour l'acteur désigné par `State.Evaluate()`, -1 pour les autres et 0 en cas de `Stalemate`.
+
+### Contrat
+
+- Appelée uniquement en mode AlphaZero, sur un état dont `Evaluate() != Undecided`
+- Appelée une seule fois par nœud : le résultat (`nil` compris) est conservé pour les visites suivantes
+- `values[actorID] ∈ [-1, 1]`, même convention que `Evaluator.Evaluate`
+- `nil` : le moteur applique la valeur par défaut
+
+Un état `Undecided` sans coup possible (génération des coups en échec, par exemple) n'est pas terminal : le moteur ne le soumet pas à `EvaluateTerminal` et lui donne une valeur neutre.
+
+Implémentations : `reasoning.Evaluator` (conclusions notées par le Judge) et `wardley.Evaluator` (cartes finales).
+
 ## Interface Tensorizable
 
 `Tensorizable` est implémentée par les états de jeu qui savent se convertir en tenseur pour le réseau de neurones. Définie dans `decision/board/board.go`.

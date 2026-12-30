@@ -36,7 +36,7 @@ Le moteur [MCTS](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts) travai
 - **MCTS pur** (`NewMCTS`) : exploration par rollouts aléatoires + UCB1
 - **AlphaZero** (`NewAlphaMCTS`) : guidé par un [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) qui fournit policy et value
 
-L'`Evaluator` est le point d'injection de la connaissance du domaine. Il peut être un réseau de neurones (ONNX), un rollout, une heuristique, un modèle de langage, ou toute autre source d'évaluation.
+L'`Evaluator` est le point d'injection de la connaissance du domaine. Il peut être un réseau de neurones (ONNX), un rollout, une heuristique, un modèle de langage, ou toute autre source d'évaluation. S'il implémente aussi [`TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator), il note les états terminaux, pour les problèmes où « terminé » ne veut pas dire « réussi ».
 
 ### Jeux de plateau (`decision/board`)
 

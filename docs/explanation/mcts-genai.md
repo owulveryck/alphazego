@@ -53,7 +53,7 @@ Les rôles sont distribués ainsi :
 | **State**           | Contexte de raisonnement (question + étapes)     |
 | **PossibleMoves**   | Le Generator produit N étapes candidates          |
 | **Evaluator**       | Le Judge score la qualité de chaque chemin        |
-| **Terminal**         | Une étape commençant par `CONCLUSION:`           |
+| **Terminal**         | Une étape commençant par `CONCLUSION:`, notée par le Judge |
 
 À chaque niveau de l'arbre, le MCTS :
 
@@ -61,6 +61,14 @@ Les rôles sont distribués ainsi :
 2. Demande au Generator N nouvelles étapes de raisonnement
 3. Demande au Judge d'évaluer chaque candidat (policy) et l'état courant (value)
 4. Rétropropage les scores pour affiner la sélection future
+
+Une conclusion n'est pas une victoire : le Judge la note, comme les autres
+étapes. Sinon, une conclusion hâtive et fausse rapporterait le score maximal et
+l'emporterait sur un raisonnement plus long mais juste. Un raisonnement arrêté à
+la profondeur maximale sans conclure garde une valeur neutre. Une panne du Judge
+ou du Generator est neutre aussi : elle ne dit rien de la qualité de la branche.
+Dans les benchmarks, si le Generator ne propose plus aucune étape, l'exécution est
+marquée `ERR` et exclue de la moyenne, comme pour le one-shot.
 
 Le MCTS équilibre ainsi **exploration** (essayer des approches nouvelles)
 et **exploitation** (approfondir les pistes prometteuses), ce que le
@@ -104,6 +112,10 @@ et le makespan :
 - **0.0** : dépendances violées ou réponse incompréhensible
 
 ## Premiers résultats observés
+
+> Ces résultats ont été obtenus avant que les conclusions soient notées par le
+> Judge : le MCTS créditait alors toute conclusion d'une victoire. Ils sont à
+> mesurer de nouveau.
 
 Sur le problème « Rénovation appartement » (10 tâches, optimal 18 jours) :
 

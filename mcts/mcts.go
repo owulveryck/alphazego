@@ -82,6 +82,8 @@ func (m *MCTS) newNode(s decision.State, parent *mctsNode) *mctsNode {
 // It returns the state resulting from the best move found.
 func (m *MCTS) RunMCTS(s decision.State, iterations int) decision.State {
 	root := m.newNode(s, nil)
+	// nil si l'evaluator ne note pas lui-même les états terminaux.
+	terminalEval, _ := m.evaluator.(TerminalEvaluator)
 
 	for i := 0; i < iterations; i++ {
 		// Selection: descend the tree using UCB until a leaf node is found.
@@ -116,11 +118,21 @@ func (m *MCTS) RunMCTS(s decision.State, iterations int) decision.State {
 			}
 		} else {
 			if m.evaluator != nil {
-				node.backpropagateTerminal()
+				// Un nœud non terminal arrive ici s'il n'a aucun coup possible
+				// (voir outcome) : il ne relève pas de TerminalEvaluator.
+				var values map[decision.ActorID]float64
+				if terminalEval != nil && node.isTerminal() {
+					values = node.evaluateTerminal(terminalEval)
+				}
+				if values != nil {
+					node.backpropagateValue(values)
+				} else {
+					node.backpropagateTerminal()
+				}
 			} else {
-				// Le nœud est terminal : utiliser le résultat caché par isTerminal()
-				// au lieu de relancer simulate() qui rappellerait Evaluate().
-				node.backpropagate(node.cachedEval)
+				// Utiliser le résultat caché par isTerminal() au lieu de
+				// relancer simulate() qui rappellerait Evaluate().
+				node.backpropagate(node.outcome())
 			}
 		}
 	}

@@ -228,7 +228,26 @@ bestState := m.RunMCTS(currentState, 800)
 move := bestState.(board.ActionRecorder).LastAction()
 ```
 
+## Noter les états terminaux (optionnel)
+
+Par défaut, un état terminal vaut 1, 0 ou -1 selon `State.Evaluate()`. C'est ce qu'il faut pour un jeu. Si « terminé » ne veut pas dire « réussi » (une conclusion fausse, un plan médiocre), implémentez aussi `mcts.TerminalEvaluator` :
+
+```go
+func (e *MonEvaluator) EvaluateTerminal(state decision.State) map[decision.ActorID]float64 {
+    if state.Evaluate() == decision.Stalemate {
+        return nil // valeur par défaut : 0
+    }
+    return map[decision.ActorID]float64{Player: e.noter(state)} // dans [-1, 1]
+}
+```
+
+`NewAlphaMCTS` détecte la méthode automatiquement. Le résultat est conservé par nœud, un appel coûteux n'est donc pas répété à chaque visite. Voir `ExampleTerminalEvaluator` dans `mcts/example_test.go`.
+
 ## Points de vigilance
+
+### Erreurs de l'évaluateur
+
+`Evaluate` ne retourne pas d'erreur. Si l'appel sous-jacent échoue (réseau, LLM), retournez une value neutre (0). Une value de -1 signifierait « défaite certaine » et ferait abandonner une branche peut-être bonne.
 
 ### Ordre de la policy
 

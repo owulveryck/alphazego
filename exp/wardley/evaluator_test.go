@@ -2,10 +2,13 @@ package wardley_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/owulveryck/alphazego/exp/wardley"
+	"github.com/owulveryck/alphazego/mcts"
 )
 
 type mockJudge struct {
@@ -97,5 +100,78 @@ func TestEvaluatorNoMovesReturnsEmpty(t *testing.T) {
 	}
 	if len(values) != 0 {
 		t.Errorf("values should be empty for terminal state, got %v", values)
+	}
+}
+
+var _ mcts.TerminalEvaluator = (*wardley.Evaluator)(nil)
+
+type errorJudge struct{}
+
+func (errorJudge) Score(context.Context, string) (float64, error) {
+	return 0, errors.New("judge indisponible")
+}
+
+func TestEvaluatorJudgeErrorIsNeutral(t *testing.T) {
+	ctx := context.Background()
+	eval := wardley.NewEvaluator(ctx, errorJudge{})
+
+	_, values := eval.Evaluate(wardley.NewState(sampleWTG2Text, "Test", "q", 5, sampleProposer(), ctx))
+	if v, ok := values[wardley.Player]; !ok || v != 0 {
+		t.Errorf("Evaluate: value = %f (present=%v), want 0", v, ok)
+	}
+
+	values = eval.EvaluateTerminal(wardley.NewState(sampleWTG2Text, "Test", "q", 0, sampleProposer(), ctx))
+	if v, ok := values[wardley.Player]; !ok || v != 0 {
+		t.Errorf("EvaluateTerminal: value = %f (present=%v), want 0", v, ok)
+	}
+}
+
+func TestEvaluateTerminalReportsProgress(t *testing.T) {
+	ctx := context.Background()
+	eval := wardley.NewEvaluator(ctx, &mockJudge{score: 0.75})
+	var got wardley.ProgressInfo
+	eval.Progress = func(info wardley.ProgressInfo) { got = info }
+
+	values := eval.EvaluateTerminal(wardley.NewState(sampleWTG2Text, "Test", "q", 0, sampleProposer(), ctx))
+	if values[wardley.Player] != 0.5 {
+		t.Errorf("value = %f, want 0.5", values[wardley.Player])
+	}
+	want := wardley.ProgressInfo{EvalCount: 1, LLMCalls: 1, CandidateCount: 0, Value: 0.5}
+	if got != want {
+		t.Errorf("progress = %+v, want %+v", got, want)
+	}
+}
+
+func TestEvaluateTerminalOtherState(t *testing.T) {
+	eval := wardley.NewEvaluator(context.Background(), &mockJudge{score: 1})
+	if got := eval.EvaluateTerminal(nil); got != nil {
+		t.Errorf("EvaluateTerminal(nil) = %v, want nil", got)
+	}
+}
+
+// historyJudge note bien les séquences contenant good, mal les autres.
+type historyJudge struct{ good string }
+
+func (j historyJudge) Score(_ context.Context, prompt string) (float64, error) {
+	if strings.Contains(prompt, j.good) {
+		return 0.9, nil
+	}
+	return 0.1, nil
+}
+
+// TestLastMoveIsJudged vérifie que le dernier move est choisi selon le Judge et
+// non selon la seule confiance annoncée par le Proposer.
+func TestLastMoveIsJudged(t *testing.T) {
+	ctx := context.Background()
+	proposer := &mockProposer{candidates: []wardley.Candidate{
+		{Description: "move confiant", WTG2: childWTG2Text, Confidence: 0.6},
+		{Description: "move pertinent", WTG2: childWTG2Text, Confidence: 0.4},
+	}}
+	s := wardley.NewState(sampleWTG2Text, "Test", "q", 1, proposer, ctx)
+
+	eval := wardley.NewEvaluator(ctx, historyJudge{good: "move pertinent"})
+	best := mcts.NewAlphaMCTS(eval, 1.4).RunMCTS(s, 100).(*wardley.State)
+	if got := best.LastDescription(); got != "move pertinent" {
+		t.Errorf("dernier move = %q, want %q", got, "move pertinent")
 	}
 }

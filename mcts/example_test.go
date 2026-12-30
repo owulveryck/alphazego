@@ -173,6 +173,33 @@ func ExampleNewAlphaMCTS_singleActor() {
 	// AlphaMCTS solved taquin: true
 }
 
+// quickEvaluator préfère les taquins résolus en peu de coups : il note les
+// états terminaux au lieu de donner la même valeur à toutes les solutions.
+type quickEvaluator struct{ exampleEvaluator }
+
+func (e *quickEvaluator) EvaluateTerminal(state decision.State) map[decision.ActorID]float64 {
+	t := state.(*taquin.Taquin)
+	if t.Evaluate() != taquin.Player {
+		return nil // non résolu : valeur par défaut
+	}
+	return map[decision.ActorID]float64{
+		taquin.Player: 1 - float64(t.Steps())/float64(t.MaxSteps()),
+	}
+}
+
+// Cet exemple note les états terminaux : une solution courte vaut plus qu'une
+// solution longue, alors que Evaluate les déclare toutes deux gagnantes.
+func ExampleTerminalEvaluator() {
+	puzzle := taquin.NewTaquin(2, 3, 20)
+	puzzle.Shuffle(1, rand.New(rand.NewSource(1))) // à un coup de la solution
+
+	m := mcts.NewAlphaMCTS(&quickEvaluator{}, 1.5)
+	best := m.RunMCTS(puzzle, 500)
+	fmt.Println("Résolu en un coup:", best.Evaluate() == taquin.Player)
+	// Output:
+	// Résolu en un coup: true
+}
+
 // exampleEvaluator is a simple evaluator with uniform policy and neutral values.
 type exampleEvaluator struct{}
 

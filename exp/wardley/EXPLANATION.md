@@ -73,6 +73,8 @@ Chaque `Component` possède :
 
 L'état est terminal quand `len(history) >= maxDepth`. Le système retourne `Stalemate` (pas de gagnant/perdant dans un puzzle). L'exploration s'arrête et la séquence de moves accumulée constitue la stratégie proposée.
 
+La carte finale est notée par le Judge, comme les cartes intermédiaires (`Evaluator.EvaluateTerminal`). Sans cela, toutes les cartes finales vaudraient 0 et le dernier move dépendrait de la seule confiance annoncée par le Proposer.
+
 ### Identité des états
 
 `ID()` calcule un SHA-256 sur la question + les composants triés par nom (avec leurs phases et gameplays). Deux états avec les mêmes composants dans les mêmes phases et avec les mêmes gameplays ont le même ID, quel que soit l'ordre des moves qui y ont mené. Cela permet au MCTS de détecter les transpositions.
@@ -558,6 +560,8 @@ $$v_{\text{MCTS}} = 2 \cdot s_{\text{LLM}} - 1$$
 | $0.0$ | $-1.0$ | Stratégie très mauvaise |
 | $0.5$ | $\phantom{-}0.0$ | Neutre |
 | $1.0$ | $+1.0$ | Stratégie excellente |
+
+Si le Judge est en erreur, le score supposé est $0.5$, donc une value neutre.
 
 ### Identité d'état
 

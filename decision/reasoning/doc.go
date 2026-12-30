@@ -32,8 +32,11 @@
 //
 // Le package fournit un [Evaluator] qui implémente [mcts.Evaluator] en
 // wrappant un [Judge]. Il peut être utilisé avec [mcts.NewAlphaMCTS] pour
-// guider l'exploration de l'arbre de raisonnement.
+// guider l'exploration de l'arbre de raisonnement. Il implémente aussi
+// [mcts.TerminalEvaluator] : une conclusion est notée par le [Judge], elle n'est
+// pas considérée comme juste du seul fait qu'elle conclut.
 //
 // Le MCTS pur (sans évaluateur) fonctionne aussi : les rollouts aléatoires
-// choisissent des étapes au hasard parmi les candidats générés.
+// choisissent des étapes au hasard parmi les candidats générés. Dans ce mode,
+// sans [Judge], toute conclusion compte comme une réussite.
 package reasoning

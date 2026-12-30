@@ -61,7 +61,7 @@ En mode MCTS (configs B et D), le probleme est traite via le package `decision/r
 2. **PossibleMoves** = le LLM genere 3 etapes de raisonnement candidates (temperature=0.8 pour la diversite)
 3. **Evaluator** = le meme LLM (temperature=0.0) score la qualite de chaque chemin de raisonnement
 4. **MCTS** = explore l'arbre des raisonnements possibles avec PUCT (15 iterations par etape)
-5. **Terminal** = le LLM produit une etape commencant par `CONCLUSION:` avec l'ordonnancement final
+5. **Terminal** = le LLM produit une etape commencant par `CONCLUSION:` avec l'ordonnancement final ; le LLM la score aussi, une conclusion fausse n'est donc pas une victoire
 
 ```
                     [Probleme]
