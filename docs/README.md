@@ -16,6 +16,7 @@ Cette documentation suit la [structure Divio](https://docs.divio.com/documentati
 - [Négocier avec MCTS](explanation/negociation.md) -- Offres alternées, équilibre parfait en sous-jeux, et écart mesuré entre MCTS et la solution exacte
 - [Acheter à un vendeur dont on ignore le secret](explanation/vendeur-inconnu.md) -- Quelle offre faire, puis la suivante, face à un vendeur simulé : le hasard dans MCTS, l'ancrage, et le coût d'une erreur sur le vendeur
 - [Deviner les habitudes d'un vendeur](explanation/habitudes-vendeur.md) -- Ce que ses négociations passées apprennent, combien il en faut, et pourquoi il faut aussi noter les échecs
+- [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre, l'ancrage, et ce que vaut le vendeur inventé
 - [Les problèmes du benchmark](explanation/problemes-benchmark.md) -- Les 10 problèmes d'ordonnancement, leur structure, leur chemin critique et leur intérêt
 
 ## Référence
