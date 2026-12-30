@@ -15,9 +15,9 @@ type Sample struct {
 	// Policy est la distribution à imiter (π), nulle pour les actions
 	// illégales. Dans AlphaZero, c'est la répartition des visites du MCTS.
 	Policy []float64
-	// Value est le résultat à prédire (z), dans [-1, 1], du point de vue de
-	// l'acteur qui doit jouer.
-	Value float64
+	// Values contient les résultats à prédire (z), dans [-1, 1], un par valeur
+	// du réseau.
+	Values []float64
 }
 
 // checkBatch vérifie que le lot est utilisable par le réseau. Les conditions
@@ -43,8 +43,13 @@ func (n *Network) checkBatch(batch []Sample) error {
 		if !(math.Abs(sum-1) < 1e-6) {
 			return fmt.Errorf("neural: exemple %d : policy de somme %v", i, sum)
 		}
-		if !(s.Value >= -1 && s.Value <= 1) {
-			return fmt.Errorf("neural: exemple %d : valeur %v hors de [-1, 1]", i, s.Value)
+		if len(s.Values) != n.values {
+			return fmt.Errorf("neural: exemple %d : %d valeurs, %d attendues", i, len(s.Values), n.values)
+		}
+		for _, v := range s.Values {
+			if !(v >= -1 && v <= 1) {
+				return fmt.Errorf("neural: exemple %d : valeur %v hors de [-1, 1]", i, v)
+			}
 		}
 	}
 	return nil
@@ -53,6 +58,9 @@ func (n *Network) checkBatch(batch []Sample) error {
 // Loss retourne la perte moyenne du réseau sur le lot :
 //
 //	(z-v)² - Σ π·log(p) + l2·‖θ‖²
+//
+// Avec plusieurs valeurs, (z-v)² est leur moyenne : l'importance de la policy ne
+// dépend pas du nombre d'acteurs.
 //
 // Même un réseau parfait garde une perte non nulle si π hésite entre plusieurs
 // coups : le deuxième terme ne descend pas sous l'entropie de π.
@@ -69,7 +77,10 @@ func (n *Network) Loss(batch []Sample, l2 float64) (float64, error) {
 
 // sampleLoss retourne la perte d'une prédiction, sans régularisation.
 func sampleLoss(a activations, s Sample) float64 {
-	loss := (s.Value - a.value) * (s.Value - a.value)
+	var loss float64
+	for m, z := range s.Values {
+		loss += (z - a.values[m]) * (z - a.values[m]) / float64(len(s.Values))
+	}
 	for k, p := range s.Policy {
 		if p > 0 { // évite 0 × -Inf pour les actions illégales
 			loss -= p * a.logPolicy[k]
@@ -132,11 +143,13 @@ func (n *Network) backward(a activations, s Sample, scale float64, g weights) {
 	}
 
 	// Tête value : dérivée du carré, puis de tanh, qui vaut 1 - tanh².
-	delta := scale * 2 * (a.value - s.Value) * (1 - a.value*a.value)
-	g.valueB[0] += delta
-	for j, h := range a.hidden {
-		g.valueW[j] += delta * h
-		deltaHidden[j] += delta * n.valueW[j]
+	for m, v := range a.values {
+		delta := scale * 2 * (v - s.Values[m]) / float64(n.values) * (1 - v*v)
+		g.valueB[m] += delta
+		for j, h := range a.hidden {
+			g.valueW[m*n.hidden+j] += delta * h
+			deltaHidden[j] += delta * n.valueW[m*n.hidden+j]
+		}
 	}
 
 	// Couche cachée : un neurone éteint par ReLU ne transmet aucun gradient.
