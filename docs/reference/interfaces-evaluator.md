@@ -4,7 +4,7 @@ Spécification des interfaces dans `decision/state.go`, `decision/board/board.go
 
 ## Interface State
 
-`State` est l'interface centrale du framework. Elle représente un état dans un problème de décision séquentiel à un ou plusieurs acteurs. Définie dans `decision/state.go`.
+[`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) est l'interface centrale du framework. Elle représente un état dans un problème de décision séquentiel à un ou plusieurs acteurs. Définie dans `decision/state.go`.
 
 ```go
 type State interface {
@@ -21,11 +21,11 @@ type State interface {
 }
 ```
 
-`PreviousActor()` permet au moteur MCTS de savoir qui a effectué la dernière action sans connaître la logique de tour (2 acteurs en alternance, N acteurs en round-robin, etc.).
+[`PreviousActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor) permet au moteur MCTS de savoir qui a effectué la dernière action sans connaître la logique de tour (2 acteurs en alternance, N acteurs en round-robin, etc.).
 
 ## Interface ChanceState
 
-`ChanceState` est une interface complémentaire à `State`, définie dans `decision/state.go`, pour les problèmes où une partie de la suite est tirée au sort : un dé, ou la réponse d'une personne dont on ne connaît que les habitudes.
+[`ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState) est une interface complémentaire à [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State), définie dans `decision/state.go`, pour les problèmes où une partie de la suite est tirée au sort : un dé, ou la réponse d'une personne dont on ne connaît que les habitudes.
 
 ```go
 type ChanceState interface {
@@ -36,21 +36,21 @@ type ChanceState interface {
 }
 ```
 
-Dans un état tiré au sort, `CurrentActor()` retourne `Nature`, et `PreviousActor()` des états suivants aussi. Un même type peut représenter les deux sortes d'états.
+Dans un état tiré au sort, [`CurrentActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.CurrentActor) retourne [`Nature`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Nature), et [`PreviousActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor) des états suivants aussi. Un même type peut représenter les deux sortes d'états.
 
 | Où | Ce qui change dans un état tiré au sort |
 |---|---|
 | Sélection | L'enfant visité est le plus en retard sur sa probabilité : le plus grand `p × (N + 1) - n`, avec `N` les visites du nœud et `n` celles de l'enfant. Il n'y a pas de tirage, la recherche reste reproductible |
-| Évaluation | L'`Evaluator` n'est jamais appelé. La recherche continue jusqu'à un état où un acteur décide, ou une fin |
-| `WithBestMoveBackup` | La valeur est la moyenne des enfants visités, pesés par leur probabilité |
+| Évaluation | L'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) n'est jamais appelé. La recherche continue jusqu'à un état où un acteur décide, ou une fin |
+| [`WithBestMoveBackup`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#WithBestMoveBackup) | La valeur est la moyenne des enfants visités, pesés par leur probabilité |
 | MCTS pur | Les rollouts tirent la suite selon les probabilités |
-| `selfplay` | La suite est tirée au sort. Aucun exemple n'est retenu, et `Nature` n'a pas de gain |
+| [`selfplay`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay) | La suite est tirée au sort. Aucun exemple n'est retenu, et `Nature` n'a pas de gain |
 
-`decision.Chances(s)` retourne les probabilités de tout état, ou `nil` si un acteur décide. `decision.Draw` tire une suite.
+[`decision.Chances(s)`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Chances) retourne les probabilités de tout état, ou `nil` si un acteur décide. [`decision.Draw`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Draw) tire une suite.
 
 ## Interface Boarder
 
-`Boarder` combine `decision.State` et `ActionRecorder` pour représenter un état de jeu de plateau complet. Définie dans `decision/board/board.go`.
+[`Boarder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Boarder) combine [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) et [`ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder) pour représenter un état de jeu de plateau complet. Définie dans `decision/board/board.go`.
 
 ```go
 type Boarder interface {
@@ -61,7 +61,7 @@ type Boarder interface {
 
 ## Interface ActionRecorder
 
-`ActionRecorder` est une interface complémentaire à `State`, définie dans `decision/board/board.go`. Elle n'est pas utilisée par le moteur MCTS mais par l'appelant pour extraire l'action choisie.
+[`ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder) est une interface complémentaire à [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State), définie dans `decision/board/board.go`. Elle n'est pas utilisée par le moteur MCTS mais par l'appelant pour extraire l'action choisie.
 
 ```go
 type ActionRecorder interface {
@@ -81,7 +81,7 @@ move := bestState.(board.ActionRecorder).LastAction()
 
 ## Interface Evaluator
 
-L'`Evaluator` est le point d'entrée entre le MCTS et le réseau de neurones. Il est défini dans `mcts/evaluator.go` (package `mcts`).
+L'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) est le point d'entrée entre le MCTS et le réseau de neurones. Il est défini dans `mcts/evaluator.go` (package [`mcts`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts)).
 
 ```go
 // Evaluator fournit une évaluation d'une position.
@@ -101,10 +101,10 @@ type Evaluator interface {
 
 ### Contrat
 
-- `policy` a exactement `len(state.PossibleMoves())` éléments, dans le même ordre
+- `policy` a exactement [`len(state.PossibleMoves())`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves) éléments, dans le même ordre
 - `sum(policy) = 1.0` (distribution de probabilités normalisée)
 - `values[actorID] ∈ [-1, 1]` pour chaque acteur du problème
-- La map doit contenir au minimum `CurrentActor()` et `PreviousActor()`
+- La map doit contenir au minimum [`CurrentActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.CurrentActor) et [`PreviousActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor)
 - L'implémentation doit être **thread-safe** si le MCTS est parallélisé
 
 ### Exemple d'implémentation (évaluation uniforme, pour tests)
@@ -129,7 +129,7 @@ func (r *RandomEvaluator) Evaluate(state decision.State) ([]float64, map[decisio
 
 ## Interface TerminalEvaluator (optionnelle)
 
-Un `Evaluator` peut aussi implémenter `TerminalEvaluator`, défini dans `mcts/evaluator.go`, pour noter les états terminaux de façon graduée.
+Un [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) peut aussi implémenter [`TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator), défini dans `mcts/evaluator.go`, pour noter les états terminaux de façon graduée.
 
 ```go
 type TerminalEvaluator interface {
@@ -140,22 +140,22 @@ type TerminalEvaluator interface {
 }
 ```
 
-Sans cette interface, un état terminal vaut 1 pour l'acteur désigné par `State.Evaluate()`, -1 pour les autres et 0 en cas de `Stalemate`.
+Sans cette interface, un état terminal vaut 1 pour l'acteur désigné par [`State.Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate), -1 pour les autres et 0 en cas de [`Stalemate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Stalemate).
 
 ### Contrat
 
 - Appelée uniquement en mode AlphaZero, sur un état dont `Evaluate() != Undecided`
 - Appelée une seule fois par nœud : le résultat (`nil` compris) est conservé pour les visites suivantes
-- `values[actorID] ∈ [-1, 1]`, même convention que `Evaluator.Evaluate`
+- `values[actorID] ∈ [-1, 1]`, même convention que [`Evaluator.Evaluate`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator.Evaluate)
 - `nil` : le moteur applique la valeur par défaut
 
-Un état `Undecided` sans coup possible (génération des coups en échec, par exemple) n'est pas terminal : le moteur ne le soumet pas à `EvaluateTerminal` et lui donne une valeur neutre.
+Un état [`Undecided`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Undecided) sans coup possible (génération des coups en échec, par exemple) n'est pas terminal : le moteur ne le soumet pas à [`EvaluateTerminal`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator.EvaluateTerminal) et lui donne une valeur neutre.
 
-Implémentations : `negotiation.Evaluator` et `haggling.Evaluator` (ce que chacun gagne à la fin), `reasoning.Evaluator` (conclusions notées par le Judge) et `wardley.Evaluator` (cartes finales).
+Implémentations : [`negotiation.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Evaluator) et [`haggling.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Evaluator) (ce que chacun gagne à la fin), [`reasoning.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning#Evaluator) (conclusions notées par le Judge) et `wardley.Evaluator` (cartes finales).
 
 ## Interface Tensorizable
 
-`Tensorizable` est implémentée par les états qui savent se décrire avec des nombres, un [tenseur](glossaire.md#tenseur), pour un réseau de neurones. Définie dans `decision/board/board.go`.
+[`Tensorizable`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable) est implémentée par les états qui savent se décrire avec des nombres, un [tenseur](glossaire.md#tenseur), pour un réseau de neurones. Définie dans `decision/board/board.go`.
 
 ```go
 // Tensorizable est implémenté par les états de jeu qui peuvent être convertis
@@ -184,9 +184,9 @@ type Tensorizable interface {
 
 ### Contrat
 
-- `len(Features())` == `C * H * W` (cohérent avec `FeatureShape()`)
+- [`len(Features())`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable.Features) == `C * H * W` (cohérent avec [`FeatureShape()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable.FeatureShape))
 - `Features()` ne modifie pas l'état
-- `ActionSize()` est une constante du jeu, pas de l'état courant
+- [`ActionSize()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable.ActionSize) est une constante du jeu, pas de l'état courant
 
 ### Exemple pour le morpion
 
@@ -246,11 +246,11 @@ move := bestState.(board.ActionRecorder).LastAction()
 
 Le second argument, 1.5, est [`cpuct`](glossaire.md#cpuct), le réglage de la curiosité : plus il est grand, plus la recherche essaie des coups peu explorés.
 
-En mode AlphaZero, la sélection utilise PUCT (avec les priors du policy network) au lieu de UCB1, et les values par acteur du réseau remplacent les rollouts aléatoires. Les détails internes (nœuds, PUCT, backpropagation) sont encapsulés dans le package `mcts` et ne sont pas exposés.
+En mode AlphaZero, la sélection utilise PUCT (avec les priors du policy network) au lieu de UCB1, et les values par acteur du réseau remplacent les rollouts aléatoires. Les détails internes (nœuds, PUCT, backpropagation) sont encapsulés dans le package [`mcts`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts) et ne sont pas exposés.
 
 ## Choix d'implémentation du réseau en Go
 
-Le projet a son propre réseau, le package `neural`, écrit en Go pur. Il suffit pour tous les problèmes du dépôt : voir [Brancher un réseau de neurones](../how-to/integrer-reseau-neurones.md). Pour un réseau bien plus grand, entraîné avec un autre outil, voici les possibilités :
+Le projet a son propre réseau, le package [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural), écrit en Go pur. Il suffit pour tous les problèmes du dépôt : voir [Brancher un réseau de neurones](../how-to/integrer-reseau-neurones.md). Pour un réseau bien plus grand, entraîné avec un autre outil, voici les possibilités :
 
 | Option | Avantages | Inconvénients |
 |---|---|---|
@@ -266,7 +266,7 @@ Pour un grand réseau : **ONNX Runtime**.
 1. Entrainer le réseau en Python (PyTorch)
 2. Exporter en ONNX : `torch.onnx.export(model, ...)`
 3. Charger en Go avec `onnxruntime_go`
-4. Implémenter `Evaluator` autour du runtime ONNX
+4. Implémenter [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) autour du runtime ONNX
 
 L'`Evaluator` encapsule les détails du runtime. Le MCTS ne connaît que l'interface.
 

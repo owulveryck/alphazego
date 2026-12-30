@@ -1,12 +1,12 @@
 # Brancher un réseau de neurones
 
-Ce guide montre comment relier un réseau de neurones à votre problème, pour qu'il guide la recherche. Il suppose que votre problème implémente déjà `decision.State` ([comment faire](implementer-un-jeu.md)).
+Ce guide montre comment relier un réseau de neurones à votre problème, pour qu'il guide la recherche. Il suppose que votre problème implémente déjà [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) ([comment faire](implementer-un-jeu.md)).
 
 Le réseau reçoit des nombres et répond par des nombres. Il faut donc traduire dans les deux sens : la situation à l'entrée, les coups à la sortie.
 
 ## 1. Traduire la situation en nombres
 
-Implémentez `board.Tensorizable` :
+Implémentez [`board.Tensorizable`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable) :
 
 ```go
 // Features décrit la situation, du point de vue de celui qui doit jouer.
@@ -38,7 +38,7 @@ Trois règles :
 
 ## 2. Numéroter les coups
 
-Le réseau a une sortie par coup. `board.ActionRecorder` dit laquelle correspond à chaque suite :
+Le réseau a une sortie par coup. [`board.ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder) dit laquelle correspond à chaque suite :
 
 ```go
 // LastAction retourne le coup qui a mené ici, de 0 à ActionSize()-1.
@@ -64,9 +64,9 @@ La **valeur** est ce que le réseau pense de la situation, de -1 (perdu) à 1 (g
 
 | Votre problème | Valeurs | Fonction |
 |---|---|---|
-| Un seul acteur | 1 | `selfplay.NewNet` |
+| Un seul acteur | 1 | [`selfplay.NewNet`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewNet) |
 | Deux acteurs qui alternent, et le gain de l'un est la perte de l'autre | 1 | `selfplay.NewNet` |
-| Tout autre cas, comme une négociation | Une par acteur | `selfplay.NewActorNet(network, A, B)` |
+| Tout autre cas, comme une négociation | Une par acteur | [`selfplay.NewActorNet(network, A, B)`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewActorNet) |
 
 ## 4. L'utiliser dans la recherche
 
@@ -103,7 +103,7 @@ func TestNetwork(t *testing.T) {
 
 ## Utiliser un réseau fait ailleurs
 
-Le package `neural` est petit et sans convolution. Pour un réseau entraîné avec un autre outil, écrivez votre propre `mcts.Evaluator` : [Implémenter un Evaluator](implementer-evaluator.md#un-réseau-venu-dailleurs).
+Le package [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural) est petit et sans convolution. Pour un réseau entraîné avec un autre outil, écrivez votre propre [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) : [Implémenter un Evaluator](implementer-evaluator.md#un-réseau-venu-dailleurs).
 
 ## En savoir plus
 

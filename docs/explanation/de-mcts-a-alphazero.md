@@ -13,7 +13,7 @@ Quatre mots reviennent partout :
 
 ## Vue d'ensemble des changements
 
-| Phase | MCTS pur (`NewMCTS`) | AlphaZero (`NewAlphaMCTS`) |
+| Phase | MCTS pur ([`NewMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewMCTS)) | AlphaZero ([`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS)) |
 |---|---|---|
 | **Selection** | UCB1 | PUCT (avec prior du policy network) |
 | **Expansion** | Ajoute 1 enfant, pas de prior | Évalue le nœud avec le NN, stocke les priors |
@@ -155,7 +155,7 @@ avec `λ = 0.5`. AlphaGo Zero (2017) a montré que le rollout n'apporte rien qua
 
 ### Sans réseau
 
-MCTS pur propage un résultat simple (`decision.ActorID` : le gagnant, ou `Stalemate`) :
+MCTS pur propage un résultat simple ([`decision.ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) : le gagnant, ou [`Stalemate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Stalemate)) :
 
 ```go
 func (n *mctsNode) backpropagate(result decision.ActorID) {
@@ -173,7 +173,7 @@ func (n *mctsNode) backpropagate(result decision.ActorID) {
 
 ### Backpropagation AlphaZero
 
-L'`Evaluator` retourne une **map de valeurs par acteur** (`map[ActorID]float64`). Chaque nœud récupère directement la valeur de l'acteur qui a joué le coup menant à ce nœud :
+L'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) retourne une **map de valeurs par acteur** (`map[ActorID]float64`). Chaque nœud récupère directement la valeur de l'acteur qui a joué le coup menant à ce nœud :
 
 ```go
 func (node *mctsNode) backpropagateValue(values map[decision.ActorID]float64) {
@@ -203,7 +203,7 @@ func (node *mctsNode) backpropagateTerminal() {
 }
 ```
 
-Cette règle suppose que l'issue est binaire. Pour les problèmes où un état peut être terminé sans être réussi (raisonnement par LLM, stratégie), l'évaluateur peut implémenter `mcts.TerminalEvaluator` : sa note dans [-1, 1] remplace alors la valeur calculée ci-dessus.
+Cette règle suppose que l'issue est binaire. Pour les problèmes où un état peut être terminé sans être réussi (raisonnement par LLM, stratégie), l'évaluateur peut implémenter [`mcts.TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator) : sa note dans [-1, 1] remplace alors la valeur calculée ci-dessus.
 
 ## Récapitulatif : une itération AlphaZero
 

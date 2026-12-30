@@ -35,7 +35,7 @@ Concrètement :
 
 ## Le mécanisme
 
-Le couplage réutilise le framework `decision/reasoning` qui modélise le
+Le couplage réutilise le framework [`decision/reasoning`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning) qui modélise le
 raisonnement comme un problème de décision séquentielle compatible avec
 le moteur MCTS :
 
@@ -80,7 +80,7 @@ one-shot ne peut pas faire.
 ## Le benchmark
 
 Pour tester l'hypothèse, le benchmark utilise des problèmes
-d'**ordonnancement de tâches** (package `exp/benchmark/problems`). Ce domaine
+d'**ordonnancement de tâches** (package [`exp/benchmark/problems`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems)). Ce domaine
 est bien adapté car :
 
 - La solution optimale est calculable (chemin critique)
@@ -143,13 +143,13 @@ Le MCTS a permis au petit modèle de passer de 0% à 100% sur ce problème.
 ## Lien avec le framework
 
 Le couplage MCTS + LLM est une application directe du framework
-`decision` :
+[`decision`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision) :
 
-- `decision/reasoning` fournit le `State` et les interfaces `Generator`/`Judge`
-- `mcts` fournit le moteur AlphaMCTS avec PUCT
+- [`decision/reasoning`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning) fournit le [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) et les interfaces [`Generator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning#Generator)/[`Judge`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning#Judge)
+- [`mcts`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts) fournit le moteur AlphaMCTS avec PUCT
 - `exp/benchmark/vertexai` et `exp/benchmark/ollama` implémentent les interfaces
   pour des providers LLM concrets
-- `exp/benchmark/problems` définit les problèmes d'évaluation
+- [`exp/benchmark/problems`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems) définit les problèmes d'évaluation
 
 L'architecture est volontairement découplée : ajouter un nouveau provider
 (OpenAI, Anthropic, etc.) revient à implémenter `Generator` et `Judge`

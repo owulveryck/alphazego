@@ -1,6 +1,6 @@
 # Comment implémenter un nouveau jeu pour le MCTS
 
-Ce guide explique comment implémenter l'interface `decision.State` pour connecter un jeu (ou tout problème de décision séquentiel) au moteur MCTS d'AlphaZeGo.
+Ce guide explique comment implémenter l'interface [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) pour connecter un jeu (ou tout problème de décision séquentiel) au moteur MCTS d'AlphaZeGo.
 
 ## Prérequis
 
@@ -20,11 +20,11 @@ type MonJeu struct {
 }
 ```
 
-**Optionnel** : le champ `lastAction` est nécessaire si vous implémentez `board.ActionRecorder`.
+**Optionnel** : le champ `lastAction` est nécessaire si vous implémentez [`board.ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder).
 
 ## 2. Implémenter `decision.State`
 
-L'interface `State` comporte 5 méthodes :
+L'interface [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) comporte 5 méthodes :
 
 ```go
 type State interface {
@@ -54,7 +54,7 @@ Pour N acteurs en round-robin, adaptez la logique (modulo, etc.).
 
 ### `Evaluate()`
 
-Retourne l'`ActorID` du gagnant, `decision.Stalemate` pour un nul, ou `decision.Undecided` si la partie est en cours :
+Retourne l'[`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) du gagnant, [`decision.Stalemate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Stalemate) pour un nul, ou [`decision.Undecided`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Undecided) si la partie est en cours :
 
 ```go
 func (j *MonJeu) Evaluate() decision.ActorID {
@@ -116,7 +116,7 @@ func (j *MonJeu) ID() string {
 
 ## 3. Implémenter `ActionRecorder` (optionnel)
 
-Si vous voulez pouvoir extraire l'action choisie par le MCTS, implémentez `board.ActionRecorder` :
+Si vous voulez pouvoir extraire l'action choisie par le MCTS, implémentez [`board.ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder) :
 
 ```go
 func (j *MonJeu) LastAction() int {
@@ -133,7 +133,7 @@ move := bestState.(board.ActionRecorder).LastAction()
 
 ## 4. Ajouter `Play()` pour l'interaction humaine
 
-`Play()` n'est pas dans l'interface `State` mais est nécessaire pour permettre à un humain de jouer :
+`Play()` n'est pas dans l'interface [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) mais est nécessaire pour permettre à un humain de jouer :
 
 ```go
 func (j *MonJeu) Play(position uint8) error {
@@ -180,8 +180,8 @@ game.Play(uint8(move))
 
 | Erreur | Conséquence | Solution |
 |--------|------------|----------|
-| Muter le plateau dans `PossibleMoves()` | Tous les états partagent le même tableau | Toujours copier le plateau avant de modifier |
-| Oublier `lastAction` dans `PossibleMoves()` | `LastAction()` retourne 0 pour tous les coups | Affecter `lastAction: i` dans chaque état fils |
-| Deux situations avec le même `ID()` | Pendant l'apprentissage, la table les confond | Inclure l'acteur courant dans l'ID |
-| `Evaluate()` ne détecte pas le nul | La partie ne se termine jamais | Vérifier le plateau plein / absence de coups |
+| Muter le plateau dans [`PossibleMoves()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves) | Tous les états partagent le même tableau | Toujours copier le plateau avant de modifier |
+| Oublier `lastAction` dans `PossibleMoves()` | [`LastAction()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder.LastAction) retourne 0 pour tous les coups | Affecter `lastAction: i` dans chaque état fils |
+| Deux situations avec le même [`ID()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.ID) | Pendant l'apprentissage, la table les confond | Inclure l'acteur courant dans l'ID |
+| [`Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) ne détecte pas le nul | La partie ne se termine jamais | Vérifier le plateau plein / absence de coups |
 | `Play()` sans validation | État incohérent silencieux | Valider bornes, occupation, partie terminée |

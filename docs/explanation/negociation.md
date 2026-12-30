@@ -2,7 +2,7 @@
 
 Deux personnes doivent se partager une somme. Chacune veut la plus grosse part, mais si elles ne se mettent pas d'accord, elles perdent toutes les deux. C'est la différence avec le morpion, où l'un gagne ce que l'autre perd.
 
-Le package `decision/samples/negotiation` décrit ce problème. On en connaît la solution exacte : on peut donc mesurer si le programme négocie bien. Les mots techniques sont expliqués en chemin, et rassemblés dans [Les mots du projet](../reference/glossaire.md#la-négociation).
+Le package [`decision/samples/negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation) décrit ce problème. On en connaît la solution exacte : on peut donc mesurer si le programme négocie bien. Les mots techniques sont expliqués en chemin, et rassemblés dans [Les mots du projet](../reference/glossaire.md#la-négociation).
 
 ## Le modèle
 
@@ -16,28 +16,39 @@ Quatre réglages décrivent la situation :
 
 | Paramètre | Signification | Par exemple |
 |---|---|---|
-| `Units` | En combien de parts on divise la valeur | 10 : pour 1 000 €, on négocie de 100 € en 100 € |
-| `MaxRounds` | Nombre maximal d'offres | 3 : A propose, puis B, puis A une dernière fois |
-| `Discount` | La patience : ce que vaut encore un accord après chaque refus | 0,9 : 8 parts valent 8 tout de suite, 7,2 après un refus, 6,5 après deux |
-| `BATNA` | Le gain sans accord, qui ne diminue pas avec le temps | 0,15 : l'autre client rapporte 1,5 part. En accepter 1 seule serait une erreur |
+| [`Units`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.Units) | En combien de parts on divise la valeur | 10 : pour 1 000 €, on négocie de 100 € en 100 € |
+| [`MaxRounds`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.MaxRounds) | Nombre maximal d'offres | 3 : A propose, puis B, puis A une dernière fois |
+| [`Discount`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.Discount) | La patience : ce que vaut encore un accord après chaque refus | 0,9 : 8 parts valent 8 tout de suite, 7,2 après un refus, 6,5 après deux |
+| [`BATNA`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.BATNA) | Le gain sans accord, qui ne diminue pas avec le temps | 0,15 : l'autre client rapporte 1,5 part. En accepter 1 seule serait une erreur |
 
 Ce modèle vient de l'économie : [Ståhl en 1972, puis Rubinstein en 1982](#références).
 
 ## L'équilibre exact
 
-Que feraient deux négociateurs parfaits ? La réponse s'appelle un **équilibre** : une façon de jouer où personne n'a intérêt à changer seul.
+Que feraient deux négociateurs parfaits ? La réponse s'appelle un **équilibre** : une façon de jouer où personne n'a intérêt à changer seul.
 
-On demande ici un peu plus, un **équilibre parfait en sous-jeux** : cela doit rester vrai à chaque étape, même celles que l'on n'atteint jamais. Cela élimine les menaces en l'air. Par exemple, B annonce : « je refuse tout ce qui est sous 5 parts ». À la toute dernière offre, on lui en propose 2. Refuser lui laisserait 1,5, sa BATNA. Il accepterait donc : sa menace n'était pas crédible.
+Mais un équilibre peut reposer sur un bluff. Par exemple, B prévient : « à moins de 500 €, je refuse ». Si A le croit, il propose 500 € chacun, et l'affaire est conclue.
 
-Cet équilibre se calcule exactement, parce que chacun voit tout et que l'on joue chacun son tour. Il suffit de partir de la fin : c'est l'**induction à rebours**. Voici le calcul avec les réglages du tableau, 10 parts, trois offres, une patience de 0,9 et une BATNA de 0,15 pour chacun :
+A doit-il le croire ? Imaginons que l'on arrive à la toute dernière offre, et que A laisse 200 € à B. Après deux refus, ces 200 € n'en valent plus que 162. Que va faire B ?
 
-| Offre | Qui propose | Ce que l'autre peut espérer s'il refuse | Partage A/B |
+| Choix de B | Ce qu'il gagne |
+|---|---|
+| Accepter | 162 € |
+| Refuser, comme il l'avait annoncé | 150 €, avec son autre client |
+
+B acceptera : tenir parole lui coûterait 12 €. Son annonce était un bluff. A sait faire ce calcul, donc il n'y croit pas.
+
+Un équilibre **sans bluff** s'appelle un **équilibre parfait en sous-jeux**. Un sous-jeu, c'est ce qui reste de la négociation à partir d'une étape : par exemple, la dernière offre et sa réponse. « Parfait » veut dire qu'à chaque étape, chacun fait ce qui lui rapporte le plus à ce moment-là, quoi qu'il ait annoncé avant.
+
+Cet équilibre se calcule exactement, parce que chacun voit tout et que l'on joue chacun son tour. On part de la fin : que se passerait-il à la dernière offre ? Sachant cela, à l'avant-dernière ? Et ainsi de suite jusqu'à la première. C'est l'**induction à rebours**. Voici le calcul pour 1 000 € et trois offres. Chacun a une patience de 0,9 et un autre client à 150 € :
+
+| Offre | Qui propose | Que gagnerait l'autre à refuser ? | Partage A/B |
 |---|---|---|---|
-| 3, la dernière | A | B : sa BATNA, 1,5 part. Deux parts valent encore 1,6 après deux refus, donc il accepte | 8/2 |
-| 2 | B | A : ses 8 parts de l'offre 3, qui vaudront 6,5. Il faut lui en laisser 8, car 7 n'en valent que 6,3 | 8/2 |
-| 1 | A | B : ses 2 parts de l'offre 2, qui vaudront 1,8. Il préfère 2 parts tout de suite | **8/2** |
+| 3, la dernière | A | B aurait 150 €, avec son autre client. Il accepte donc 200 €, qui en valent encore 162. Mais pas 100 €, qui n'en valent plus que 81 | 800/200 |
+| 2 | B | A aurait 800 € à l'offre 3, qui n'en vaudraient plus que 648. Il accepte donc 800 € maintenant, qui en valent 720. Mais pas 700 €, qui n'en valent que 630 | 800/200 |
+| 1 | A | B aurait 200 € à l'offre 2, qui n'en vaudraient plus que 180. Il accepte donc 200 € tout de suite | **800/200** |
 
-L'accord est donc immédiat, à 8/2. La menace d'attendre suffit : elle n'est jamais mise à exécution. Celui qui fera la dernière offre est avantagé. C'est la fonction `Equilibrium()` qui fait ce calcul.
+L'accord est donc immédiat : 800 € pour A, 200 € pour B. A est avantagé parce que c'est lui qui ferait la dernière offre. C'est la fonction [`Equilibrium()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Negotiation.Equilibrium) qui fait ce calcul.
 
 ### Et si l'on pouvait négocier sans fin ?
 
@@ -57,9 +68,28 @@ part de A = (1 - δB) / (1 - δA × δB)
 
 ## Relier la négociation au moteur
 
-Au morpion, la fin désigne un gagnant. Ici, elle donne un gain à chacun : par exemple, 0,8 pour A et 0,2 pour B. `Evaluate()` répond donc `Stalemate`, « personne n'a gagné », et `negotiation.Evaluator` donne les vrais gains, avec l'interface `TerminalEvaluator`. Il faut utiliser `NewAlphaMCTS` : pour `NewMCTS`, toutes les fins se vaudraient.
+Au morpion, la fin désigne un gagnant. Ici, elle donne un gain à chacun : par exemple, 800 € pour A et 200 € pour B. Il n'y a donc pas de gagnant à nommer, et [`Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) répond [`Stalemate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Stalemate), « match nul ».
 
-Après un refus, la même partie agit deux fois de suite : elle refuse, puis propose. Le moteur l'accepte, car à chaque étape il demande qui vient d'agir, avec `PreviousActor()`.
+Cela suffit-il pour choisir une bonne offre ? Tout dépend de la façon dont le moteur note les fins :
+
+- **[`NewMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewMCTS)** ne connaît que la réponse d'`Evaluate()` : 1 pour une victoire, 0,5 pour un match nul, 0 pour une défaite.
+- **[`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS)** peut demander la note à un évaluateur. Ici, c'est [`negotiation.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Evaluator), qui donne les vrais gains grâce à l'interface [`TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator).
+
+Voici la note que reçoit A, sur les mêmes fins :
+
+| Fin de la négociation | Avec `NewMCTS` | Avec `NewAlphaMCTS` |
+|---|---|---|
+| A obtient 800 € | 0,5 | 0,8 |
+| A obtient 200 € | 0,5 | 0,2 |
+| Pas d'accord, A se rabat sur son autre client | 0,5 | 0,15 |
+
+À l'intérieur du moteur, les notes de `NewAlphaMCTS` vont de -1 à 1 : 0,8 y devient 0,6, et 0,2 devient -0,6. L'ordre reste le même.
+
+Pour `NewMCTS`, gagner 800 € ou 200 €, c'est la même chose : un match nul. Aucune offre ne lui paraît meilleure qu'une autre, et il ne peut rien apprendre de ses essais.
+
+On le voit en ne laissant qu'une seule offre à A, avec 10 000 essais pour choisir entre 11 partages, de 0/10 à 10/0. `NewMCTS` essaie chaque partage 909 ou 910 fois : il n'a aucune préférence. `NewAlphaMCTS` en consacre 9 759 au partage 7/3. **Pour négocier, il faut donc `NewAlphaMCTS`.**
+
+Après un refus, la même partie agit deux fois de suite : elle refuse, puis propose. Le moteur l'accepte, car à chaque étape il demande qui vient d'agir, avec [`PreviousActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor).
 
 ## Ce que trouve MCTS
 
@@ -100,9 +130,9 @@ Ces priors peuvent être appris sans connaître la solution, en jouant contre so
 
 ## Un réseau qui apprend à négocier
 
-Une table apprend une négociation précise. Si la patience de B change, elle ne sait plus rien. Le package `exp/bargaining` entraîne donc un réseau sur une **famille** de négociations : à chaque partie, le nombre d'offres (1 à 4), la patience (0,5 à 1) et la BATNA (0 à 0,4) de chacun sont tirés au hasard. Par exemple : deux offres, A pressé (0,6), B patient (0,95) avec une bonne solution de repli (0,3).
+Une table apprend une négociation précise. Si la patience de B change, elle ne sait plus rien. Le package [`exp/bargaining`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/bargaining) entraîne donc un réseau sur une **famille** de négociations : à chaque partie, le nombre d'offres (1 à 4), la patience (0,5 à 1) et la BATNA (0 à 0,4) de chacun sont tirés au hasard. Par exemple : deux offres, A pressé (0,6), B patient (0,95) avec une bonne solution de repli (0,3).
 
-`Features()` décrit la situation en 16 nombres, du point de vue de celui qui doit jouer : faut-il répondre ou proposer, combien d'offres restent, et pour chaque partie sa patience, ce que vaut un accord maintenant ou au tour suivant, sa BATNA, et ce que lui rapporte l'offre en attente. Le réseau a 13 sorties pour les coups (garder 0 à 10 unités, accepter, refuser) et deux valeurs, une par partie.
+[`Features()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Negotiation.Features) décrit la situation en 16 nombres, du point de vue de celui qui doit jouer : faut-il répondre ou proposer, combien d'offres restent, et pour chaque partie sa patience, ce que vaut un accord maintenant ou au tour suivant, sa BATNA, et ce que lui rapporte l'offre en attente. Le réseau a 13 sorties pour les coups (garder 0 à 10 unités, accepter, refuser) et deux valeurs, une par partie.
 
 L'équilibre exact ne sert qu'à noter le réseau, jamais à l'entraîner. Première offre dans 300 négociations **jamais vues**, avec 200 itérations de recherche et trois [graines](../reference/glossaire.md#graine), c'est-à-dire trois entraînements indépendants :
 
@@ -124,7 +154,7 @@ La perte est ce que A gagne en moins à cause d'une mauvaise offre. Un point est
 
 Essais avec deux couches et deux graines, sur 200 ou 300 négociations de test :
 
-- **Juger une situation sur son meilleur coup (`BestMoveBackup`)**, et non sur la moyenne des essais. Par exemple, si trois offres rapportent 0,2, 0,3 et 0,8, la situation vaut 0,8, puisque l'on choisira la troisième. C'est décisif : avec la moyenne, MCTS + réseau reste à 45 à 48 % après 3 000 parties, contre 68 à 70 %.
+- **Juger une situation sur son meilleur coup ([`BestMoveBackup`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Config.BestMoveBackup))**, et non sur la moyenne des essais. Par exemple, si trois offres rapportent 0,2, 0,3 et 0,8, la situation vaut 0,8, puisque l'on choisira la troisième. C'est décisif : avec la moyenne, MCTS + réseau reste à 45 à 48 % après 3 000 parties, contre 68 à 70 %.
 - **Des départs variés.** Avec jusqu'à 4 offres et réponses au hasard avant chaque partie, on passe de 72 % à 76 à 79 %. Sans elles, le réseau voit peu ce qui suit un refus, alors que c'est ce qui fixe la bonne offre.
 - **Sans gain clair** : une première couche de 128 neurones, ou un [pas de gradient](../reference/glossaire.md#gradient) qui diminue, c'est-à-dire des corrections de plus en plus petites.
 

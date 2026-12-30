@@ -2,7 +2,7 @@
 
 Personne ne montre de bonne partie à AlphaZero. Il connaît les règles, joue contre lui-même, et apprend de ses parties : c'est l'**auto-jeu**, *self-play* en anglais.
 
-[De MCTS à AlphaZero](de-mcts-a-alphazero.md) montre comment un évaluateur guide la recherche. Il donne deux avis : la **policy**, quels coups essayer d'abord (par exemple, 92 % pour le centre), et la **valeur**, qui va sans doute gagner (de -1 à 1). Il reste à savoir d'où viennent ces avis. Le package `selfplay` répond avec la boucle d'apprentissage d'AlphaZero, sous une forme assez petite pour être observée.
+[De MCTS à AlphaZero](de-mcts-a-alphazero.md) montre comment un évaluateur guide la recherche. Il donne deux avis : la **policy**, quels coups essayer d'abord (par exemple, 92 % pour le centre), et la **valeur**, qui va sans doute gagner (de -1 à 1). Il reste à savoir d'où viennent ces avis. Le package [`selfplay`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay) répond avec la boucle d'apprentissage d'AlphaZero, sous une forme assez petite pour être observée.
 
 Pour la pratique, voir [le tutoriel](../tutorials/apprendre-seul.md) et [le guide](../how-to/entrainer-un-reseau.md). Les mots techniques sont dans [Les mots du projet](../reference/glossaire.md).
 
@@ -27,13 +27,13 @@ Par exemple, sur 200 essais, le centre en a reçu 150, et O a fini par gagner. L
 
 Le projet propose deux façons de retenir ce qui est appris. Un **réseau** de neurones, comme AlphaZero. Et une **table**, un simple cahier avec une page par situation, plus facile à comprendre.
 
-| Dans AlphaZero | En quelques mots | Dans `selfplay` |
+| Dans AlphaZero | En quelques mots | Dans [`selfplay`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay) |
 |---|---|---|
-| Réseau de neurones | Donne son avis sur toute situation | `Net`, ou `Table` avec une page par situation |
-| [Descente de gradient](../reference/glossaire.md#gradient) | Corriger le réseau par petits pas | `Net.Learn`. Pour la table, une simple moyenne |
-| Cible de policy | Ce que la policy doit imiter : la part d'essais de chaque coup | `mcts.Search(...).Policy()` |
-| [Replay buffer](../reference/glossaire.md#mémoire) | La mémoire des parties récentes, pour réviser | `Memory` |
-| [Bruit de Dirichlet](../reference/glossaire.md#bruit-de-dirichlet) | Un peu de hasard, pour essayer aussi les coups que le réseau écarte | `NoiseWeight`, `NoiseAlpha` |
+| Réseau de neurones | Donne son avis sur toute situation | [`Net`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Net), ou [`Table`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table) avec une page par situation |
+| [Descente de gradient](../reference/glossaire.md#gradient) | Corriger le réseau par petits pas | [`Net.Learn`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Net.Learn). Pour la table, une simple moyenne |
+| Cible de policy | Ce que la policy doit imiter : la part d'essais de chaque coup | [`mcts.Search(...).Policy()`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#SearchResult.Policy) |
+| [Replay buffer](../reference/glossaire.md#mémoire) | La mémoire des parties récentes, pour réviser | [`Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory) |
+| [Bruit de Dirichlet](../reference/glossaire.md#bruit-de-dirichlet) | Un peu de hasard, pour essayer aussi les coups que le réseau écarte | [`NoiseWeight`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Config.NoiseWeight), [`NoiseAlpha`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Config.NoiseAlpha) |
 | [Température](../reference/glossaire.md#température) | La part de hasard au moment de jouer un coup | Fixe : un coup exploré 80 fois sur 100 est joué 8 fois sur 10 |
 | Une seule valeur, à [somme nulle](../reference/glossaire.md#somme-nulle) | Ce que l'un gagne, l'autre le perd | Une valeur par acteur, pour les négociations |
 
@@ -41,7 +41,7 @@ La différence essentielle est la **généralisation**. Un réseau reconnaît un
 
 ## Table ou réseau : l'interface `Learner`
 
-`Trainer` ne connaît que cette interface :
+[`Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer) ne connaît que cette interface :
 
 ```go
 type Learner interface {
@@ -50,7 +50,7 @@ type Learner interface {
 }
 ```
 
-`Table` et `Net` l'implémentent. On peut donc remplacer l'une par l'autre sans changer la boucle :
+[`Table`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table) et [`Net`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Net) l'implémentent. On peut donc remplacer l'une par l'autre sans changer la boucle :
 
 ```go
 network, err := neural.New(27, []int{64}, 9, 1, rng)
@@ -60,7 +60,7 @@ trainer, err := selfplay.NewTrainer(selfplay.NewNet(network), selfplay.DefaultCo
 
 ### Le réseau a besoin d'une mémoire
 
-Apprendre un état dans la table ne change pas les autres. Dans un réseau, tous les états partagent les mêmes poids : apprendre une partie peut en faire oublier d'autres. `selfplay.NewMemory` retient donc les 5 000 derniers exemples. Après chaque partie, le réseau apprend 8 lots de 32 exemples piochés au hasard.
+Apprendre un état dans la table ne change pas les autres. Dans un réseau, tous les états partagent les mêmes poids : apprendre une partie peut en faire oublier d'autres. [`selfplay.NewMemory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewMemory) retient donc les 5 000 derniers exemples. Après chaque partie, le réseau apprend 8 lots de 32 exemples piochés au hasard.
 
 ```go
 memory, err := selfplay.NewMemory(selfplay.NewNet(network), selfplay.DefaultMemoryConfig(), rng)
@@ -98,7 +98,7 @@ Parti de rien, sans professeur, le réseau approche le niveau atteint [en imitan
 
 Dans les mesures ci-dessus, toutes les parties partent du plateau vide. En progressant, le réseau rejoue presque toujours les mêmes : en 3 000 parties, il ne voit qu'un tiers des positions possibles. Son erreur de valeur est de 0,14 sur les positions qu'il rencontre, pondérées par leur fréquence, mais de 0,57 sur celles qu'il a vues moins de trois fois.
 
-`TrainFrom` demande un état de départ pour chaque partie. `RandomOpenings` en fournit en jouant d'abord quelques coups au hasard :
+[`TrainFrom`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer.TrainFrom) demande un état de départ pour chaque partie. [`RandomOpenings`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#RandomOpenings) en fournit en jouant d'abord quelques coups au hasard :
 
 ```go
 openings := selfplay.RandomOpenings(tictactoe.NewTicTacToe(), 7) // de 0 à 7 coups
@@ -203,4 +203,4 @@ err = trainer.Train(state, 1500)
 best := mcts.NewAlphaMCTS(table, 1.5).RunMCTS(state, 200)
 ```
 
-Si les gains ne se résument pas à un gagnant, il faut passer à `NewTable` un évaluateur qui implémente `TerminalEvaluator`, comme `negotiation.Evaluator`.
+Si les gains ne se résument pas à un gagnant, il faut passer à [`NewTable`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewTable) un évaluateur qui implémente [`TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator), comme [`negotiation.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Evaluator).

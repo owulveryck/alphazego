@@ -1,6 +1,6 @@
 # Ce que font les vrais vendeurs
 
-Jusqu'ici, le programme s'entraînait contre un vendeur inventé ([Acheter à un vendeur dont on ignore le secret](vendeur-inconnu.md)). Le package `exp/ebay` mesure comment de vrais vendeurs réagissent, dans 28 millions de négociations d'eBay, en 2012 et 2013. Il s'agit des annonces « Best Offer » : le prix est affiché, mais l'acheteur peut en proposer un autre, que le vendeur accepte, refuse, ou discute.
+Jusqu'ici, le programme s'entraînait contre un vendeur inventé ([Acheter à un vendeur dont on ignore le secret](vendeur-inconnu.md)). Le package [`exp/ebay`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/ebay) mesure comment de vrais vendeurs réagissent, dans 28 millions de négociations d'eBay, en 2012 et 2013. Il s'agit des annonces « Best Offer » : le prix est affiché, mais l'acheteur peut en proposer un autre, que le vendeur accepte, refuse, ou discute.
 
 ## Refaire les mesures
 

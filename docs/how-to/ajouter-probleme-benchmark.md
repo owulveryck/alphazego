@@ -1,6 +1,6 @@
 # Comment ajouter un nouveau problème au benchmark
 
-Ce guide explique comment ajouter un problème d'ordonnancement au package `exp/benchmark/problems` pour l'inclure dans les benchmarks MCTS + LLM.
+Ce guide explique comment ajouter un problème d'ordonnancement au package [`exp/benchmark/problems`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems) pour l'inclure dans les benchmarks MCTS + LLM.
 
 ## Prérequis
 
@@ -35,7 +35,7 @@ B(4) → C(3)      EF(B) = 4, EF(C) = max(2,4)+3 = 7   ← chemin critique
 
 ## 2. Ajouter le problème dans `All()`
 
-Ouvrir `exp/benchmark/problems/problems.go` et ajouter une entrée dans le slice retourné par `All()` :
+Ouvrir `exp/benchmark/problems/problems.go` et ajouter une entrée dans le slice retourné par [`All()`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems#All) :
 
 ```go
 // 11. Description courte (N tâches) — Niveau de difficulté
@@ -55,11 +55,11 @@ Ouvrir `exp/benchmark/problems/problems.go` et ajouter une entrée dans le slice
 
 | Règle | Pourquoi |
 |-------|----------|
-| Les noms de tâches sont des `string` uniques | `FormatPrompt()` les affiche tels quels, et les tests vérifient l'unicité |
+| Les noms de tâches sont des `string` uniques | [`FormatPrompt()`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems#Problem.FormatPrompt) les affiche tels quels, et les tests vérifient l'unicité |
 | Les dépendances référencent des noms existants | Le test `TestAllProblems_DependenciesExist` échouera sinon |
 | Pas d'auto-dépendance | Le test `TestAllProblems_NoCyclicSelfDep` vérifie cela |
 | `Optimal > 0` | Le test `TestAllProblems_OptimalPositive` vérifie cela |
-| `Optimal` = durée du chemin critique | Le test `TestAllProblems_OptimalIsCriticalPath` recalcule le chemin critique et compare |
+| [`Optimal`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems#Problem.Optimal) = durée du chemin critique | Le test `TestAllProblems_OptimalIsCriticalPath` recalcule le chemin critique et compare |
 | Une tâche est déclarée après ses dépendances | Le même test parcourt les tâches dans l'ordre de déclaration |
 | Maintenir l'ordre de difficulté croissante | Le nombre de tâches ne doit pas diminuer fortement par rapport au problème précédent |
 
@@ -71,7 +71,7 @@ Ouvrir `exp/benchmark/problems/problems.go` et ajouter une entrée dans le slice
 
 ## 3. Mettre à jour le commentaire de la fonction `All()`
 
-Le commentaire godoc de `All()` mentionne le nombre de problèmes :
+Le commentaire godoc de [`All()`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems#All) mentionne le nombre de problèmes :
 
 ```go
 // All retourne les 11 problèmes du benchmark, de difficulté croissante.

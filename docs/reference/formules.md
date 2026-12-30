@@ -137,7 +137,7 @@ avec `C_base = 19652` et `C_init = 1.25`. Par exemple, `C_puct` vaut 1,25 au dé
 
 ### Valeur Q : moyenne ou meilleur coup
 
-Par défaut, `Q(s, a)` est la moyenne des valeurs de tous les essais passés par `a`, comme dans AlphaZero. Avec l'option `mcts.WithBestMoveBackup()`, la valeur d'un état est celle de son meilleur enfant visité, pour l'acteur `i` qui y choisit :
+Par défaut, `Q(s, a)` est la moyenne des valeurs de tous les essais passés par `a`, comme dans AlphaZero. Avec l'option [`mcts.WithBestMoveBackup()`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#WithBestMoveBackup), la valeur d'un état est celle de son meilleur enfant visité, pour l'acteur `i` qui y choisit :
 
 ```
 V(s) = V(s·a*)   avec   a* = argmax_a V_i(s·a),  N(s, a) > 0

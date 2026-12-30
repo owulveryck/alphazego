@@ -1,6 +1,6 @@
 # Du par cœur à la généralisation
 
-La [table de l'auto-jeu](auto-jeu.md) retient ce qu'elle a vu, et rien d'autre. Un [réseau](reseau-et-gradients.md) devrait faire mieux : reconnaître dans une position nouvelle des motifs déjà rencontrés. L'expérience `exp/imitation` le vérifie, avant de confier l'auto-jeu au réseau.
+La [table de l'auto-jeu](auto-jeu.md) retient ce qu'elle a vu, et rien d'autre. Un [réseau](reseau-et-gradients.md) devrait faire mieux : reconnaître dans une position nouvelle des motifs déjà rencontrés. L'expérience [`exp/imitation`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation) le vérifie, avant de confier l'auto-jeu au réseau.
 
 C'est la différence entre apprendre par cœur et comprendre. Par exemple, un élève qui a retenu « 7 × 8 = 56 » ne sait pas répondre à 7 × 9. Celui qui a compris la multiplication, si. On dit qu'il **généralise**.
 
@@ -39,7 +39,7 @@ La valeur est le résultat que le réseau annonce, de -1 (perdu) à 1 (gagné). 
 
 L'erreur moyenne de valeur sur les positions cachées est de 0,42 à 0,50. Répondre toujours « match nul » donnerait 0,73 à 0,83. Le réseau a donc appris quelque chose, mais il prédit le résultat bien moins sûrement que le bon coup.
 
-La cause est le professeur, pas la taille du réseau. Si le même réseau apprend la solution exacte (`imitation.Perfect`), son erreur sur les positions cachées tombe à 0,20 à 0,23. La table a vu trop peu de parties passer par les positions rares pour bien les évaluer.
+La cause est le professeur, pas la taille du réseau. Si le même réseau apprend la solution exacte ([`imitation.Perfect`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation#Perfect)), son erreur sur les positions cachées tombe à 0,20 à 0,23. La table a vu trop peu de parties passer par les positions rares pour bien les évaluer.
 
 L'auto-jeu a le même défaut quand il part toujours du plateau vide : voir [Varier les départs](auto-jeu.md#varier-les-départs).
 
@@ -53,7 +53,7 @@ go run ./exp/imitation/cmd -iterations 100
 
 ## Utiliser un réseau dans MCTS
 
-`selfplay.NewNet` relie un réseau au moteur, pour tout état qui sait se décrire avec des nombres (`board.Tensorizable`) :
+[`selfplay.NewNet`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewNet) relie un réseau au moteur, pour tout état qui sait se décrire avec des nombres ([`board.Tensorizable`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable)) :
 
 ```go
 network, err := neural.New(27, []int{64}, 9, 1, rng) // 27 entrées, une couche de 64 neurones, 9 actions, 1 valeur

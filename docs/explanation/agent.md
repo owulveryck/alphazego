@@ -2,7 +2,7 @@
 
 ## L'intuition
 
-Un `ActorID` est le numéro d'un **décideur**. Par exemple, au morpion, 1 pour X et 2 pour O. Le mot "joueur" est utilisé par convention, mais l'idée est plus large. Selon le domaine, il désigne des choses très différentes :
+Un [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) est le numéro d'un **décideur**. Par exemple, au morpion, 1 pour X et 2 pour O. Le mot "joueur" est utilisé par convention, mais l'idée est plus large. Selon le domaine, il désigne des choses très différentes :
 
 | Domaine | ActorID désigne | Exemple concret |
 |---------|-----------------|-----------------|
@@ -16,7 +16,7 @@ Ce que tous ces cas ont en commun : à chaque étape, **un décideur agit**, pui
 
 ## ActorID dans le code
 
-Dans le framework, `ActorID` est un type distinct basé sur `int` :
+Dans le framework, [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) est un type distinct basé sur `int` :
 
 ```go
 type ActorID int
@@ -26,7 +26,7 @@ Ce choix est délibéré :
 
 - **Type distinct** : empêche les confusions avec d'autres `int` du code (le compilateur refuse les mélanges)
 - **Valeurs négatives possibles** : `Stalemate = -1` ne peut jamais entrer en collision avec un identifiant de joueur positif
-- **Pas de type Result séparé** : `Evaluate()` retourne un `ActorID` — le gagnant, ou `Undecided`/`Stalemate`
+- **Pas de type Result séparé** : [`Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) retourne un `ActorID` — le gagnant, ou [`Undecided`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Undecided)/[`Stalemate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Stalemate)
 
 Les constantes prédéfinies :
 
@@ -38,7 +38,7 @@ const (
 )
 ```
 
-Les numéros positifs sont libres : chaque problème nomme les siens, comme `tictactoe.Cross` (1) ou `haggling.Buyer` (1).
+Les numéros positifs sont libres : chaque problème nomme les siens, comme [`tictactoe.Cross`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe#Cross) (1) ou [`haggling.Buyer`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Buyer) (1).
 
 ## Comment le MCTS utilise les ActorID
 
@@ -60,7 +60,7 @@ Nœud : CurrentActor = 2, PreviousActor = 1
 
 Le framework utilise une convention simple pour relier joueurs et résultats :
 
-> **Quand un joueur gagne, `Evaluate()` retourne son `ActorID`.**
+> **Quand un joueur gagne, [`Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) retourne son [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID).**
 
 C'est ce que vérifie la rétropropagation :
 
@@ -82,11 +82,11 @@ Dans ce cas, le jeu est **à somme nulle** : ce que l'un gagne, l'autre le perd.
 
 ### 1 joueur
 
-Un problème à un seul joueur (planification, optimisation) est modélisable : l'unique joueur explore un arbre de décisions. `CurrentActor()` et `PreviousActor()` retournent toujours le même joueur. Le MCTS explore l'arbre normalement, et la rétropropagation crédite toujours le même joueur.
+Un problème à un seul joueur (planification, optimisation) est modélisable : l'unique joueur explore un arbre de décisions. [`CurrentActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.CurrentActor) et [`PreviousActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor) retournent toujours le même joueur. Le MCTS explore l'arbre normalement, et la rétropropagation crédite toujours le même joueur.
 
 ### N joueurs
 
-Pour N > 2, chaque implémentation de `State` définit sa propre logique de tour via `PreviousActor()`. Le chemin MCTS pur (rollouts + backpropagation discrète) fonctionne directement. Le chemin AlphaZero aussi : l'évaluateur donne une valeur à chaque joueur, par exemple `{A: 0.6, B: -0.3, C: -0.3}`.
+Pour N > 2, chaque implémentation de [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) définit sa propre logique de tour via `PreviousActor()`. Le chemin MCTS pur (rollouts + backpropagation discrète) fonctionne directement. Le chemin AlphaZero aussi : l'évaluateur donne une valeur à chaque joueur, par exemple `{A: 0.6, B: -0.3, C: -0.3}`.
 
 ## Pourquoi pas une interface Player plus riche ?
 
@@ -97,13 +97,13 @@ On pourrait imaginer un type `Player` avec des méthodes (nom, couleur, stratég
 - **Flexibilité** : n'importe quel problème peut attribuer des identifiants comme il veut
 - **Simplicité** : moins de code, moins de surface d'API, moins de bugs
 
-La richesse sémantique (nom du joueur, couleur, stratégie) est dans l'implémentation de `State`, pas dans le type `ActorID` lui-même.
+La richesse sémantique (nom du joueur, couleur, stratégie) est dans l'implémentation de [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State), pas dans le type [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) lui-même.
 
 ## `decision.ActorID` vs agent agentique
 
 Le mot "agent" a deux sens qui se superposent dans les projets de recherche en IA :
 
-| | `decision.ActorID` | Agent agentique |
+| | [`decision.ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) | Agent agentique |
 |---|---|---|
 | **Nature** | Un identifiant (`int`) | Un système autonome |
 | **Question** | "À qui le tour ?" | "Qui décide ?" |
@@ -134,7 +134,7 @@ L'humain et le MCTS occupent chacun un `ActorID`, mais ce sont deux agents agent
 
 Deux mots à connaître. La **policy** est un avis sur les coups : « 92 % pour le centre ». La **value** est un avis sur la situation, de -1 (perdu) à 1 (gagné). [Tous les mots](../reference/glossaire.md).
 
-L'agent MCTS est un **orchestrateur** : il ne "comprend" rien au problème. Il explore systématiquement un arbre de possibilités en répétant sélection, expansion, évaluation, rétropropagation. L'intelligence vient de l'`Evaluator`, qui est un sous-agent spécialisé.
+L'agent MCTS est un **orchestrateur** : il ne "comprend" rien au problème. Il explore systématiquement un arbre de possibilités en répétant sélection, expansion, évaluation, rétropropagation. L'intelligence vient de l'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator), qui est un sous-agent spécialisé.
 
 L'`Evaluator` d'AlphaZero est en réalité **deux sous-agents fusionnés** dans un seul réseau de neurones à double tête :
 
@@ -160,10 +160,10 @@ Le framework n'est pas spécifique aux jeux. Si on pousse l'abstraction, il peut
 
 | Framework | Jeu de plateau | Raisonnement par LLM |
 |-----------|---------------|---------------------|
-| `State` | Position du plateau | Contexte partiel (prompt + raisonnement en cours) |
-| `CurrentActor()` | Joueur actif | Le générateur (ou alternance générateur/critique) |
-| `PossibleMoves()` | Coups légaux | Continuations possibles (prochaines étapes de raisonnement, appels d'outil, blocs de texte) |
-| `Evaluate()` | Victoire/nul/en cours | La réponse est-elle complète et satisfaisante ? |
+| [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) | Position du plateau | Contexte partiel (prompt + raisonnement en cours) |
+| [`CurrentActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.CurrentActor) | Joueur actif | Le générateur (ou alternance générateur/critique) |
+| [`PossibleMoves()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves) | Coups légaux | Continuations possibles (prochaines étapes de raisonnement, appels d'outil, blocs de texte) |
+| [`Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) | Victoire/nul/en cours | La réponse est-elle complète et satisfaisante ? |
 | `Evaluator.policy` | Priors sur les coups | "Quelles continuations ont le plus de chances de mener à une bonne réponse ?" |
 | `Evaluator.value` | Estimation de la position | "Ce raisonnement partiel est-il sur la bonne voie ?" |
 
@@ -213,4 +213,4 @@ Evaluator               Sous-agent qui fournit policy + value
 MCTS                    Orchestrateur qui fournit le mécanisme de recherche
 ```
 
-`ActorID` est la brique la plus simple du framework : un identifiant que le MCTS manipule sans chercher à comprendre ce qu'il représente. L'intelligence est dans l'`Evaluator`. La recherche est dans le MCTS. Le domaine est dans l'implémentation de `State`. Que le problème soit un jeu de plateau, une négociation, ou un raisonnement par LLM, le mécanisme est le même.
+[`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) est la brique la plus simple du framework : un identifiant que le MCTS manipule sans chercher à comprendre ce qu'il représente. L'intelligence est dans l'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator). La recherche est dans le MCTS. Le domaine est dans l'implémentation de [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State). Que le problème soit un jeu de plateau, une négociation, ou un raisonnement par LLM, le mécanisme est le même.

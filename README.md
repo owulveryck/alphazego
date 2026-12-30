@@ -26,17 +26,17 @@ Le projet s'articule autour de quatre couches. Chacune ne connaît que celles du
 
 Changer de problème ne touche pas à la recherche, et changer d'évaluation (table, réseau de neurones, LLM) non plus. AlphaZero est la boucle entre les couches 2, 3 et 4 : l'évaluation guide la recherche, la recherche joue mieux que l'évaluation seule, et ses parties servent d'exemples pour améliorer l'évaluation.
 
-Chaque couche est définie par de petites interfaces. Seules `State` et, pour guider la recherche, `Evaluator` sont nécessaires ; les autres ajoutent une capacité :
+Chaque couche est définie par de petites interfaces. Seules [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) et, pour guider la recherche, [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) sont nécessaires ; les autres ajoutent une capacité :
 
 | Interface | Ce qu'elle apporte | Implémentée par |
 |---|---|---|
 | [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) | Le problème : qui décide, quels coups, est-ce fini | tous les problèmes |
-| [`decision.ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState) | Une suite tirée au sort, que personne ne choisit | `haggling` |
-| [`decision.RandomMover`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#RandomMover) | Des parties au hasard plus rapides | `tictactoe`, `taquin` |
-| [`board.ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder), [`board.Tensorizable`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable) | Des coups et des situations en nombres, pour un réseau | `tictactoe`, `taquin`, `negotiation` |
-| [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) | Quels coups essayer (policy), et ce que vaut une situation (value) | `selfplay.Table`, `selfplay.Net`, `reasoning.Evaluator` |
-| [`mcts.TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator) | Le gain de chacun à la fin, quand il n'y a pas un simple gagnant | `negotiation.Evaluator`, `haggling.Evaluator`, `reasoning.Evaluator` |
-| [`selfplay.Learner`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Learner) | Un `Evaluator` qui apprend de ses parties | `selfplay.Table`, `selfplay.Net`, `selfplay.Memory` |
+| [`decision.ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState) | Une suite tirée au sort, que personne ne choisit | [`haggling`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling) |
+| [`decision.RandomMover`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#RandomMover) | Des parties au hasard plus rapides | [`tictactoe`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe), [`taquin`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/taquin) |
+| [`board.ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder), [`board.Tensorizable`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable) | Des coups et des situations en nombres, pour un réseau | `tictactoe`, `taquin`, [`negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation) |
+| [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) | Quels coups essayer (policy), et ce que vaut une situation (value) | [`selfplay.Table`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table), [`selfplay.Net`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Net), [`reasoning.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning#Evaluator) |
+| [`mcts.TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator) | Le gain de chacun à la fin, quand il n'y a pas un simple gagnant | [`negotiation.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Evaluator), [`haggling.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Evaluator), `reasoning.Evaluator` |
+| [`selfplay.Learner`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Learner) | Un `Evaluator` qui apprend de ses parties | `selfplay.Table`, `selfplay.Net`, [`selfplay.Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory) |
 
 ## Les couches
 
@@ -56,28 +56,28 @@ type State interface {
 
 La façon de représenter **l'autre** est un choix de modélisation :
 
-- **Un adversaire qui réfléchit** est un acteur de plus. La recherche suppose qu'il choisit son meilleur coup : c'est le morpion, ou `negotiation`.
-- **Une personne qui a des habitudes** n'est pas un adversaire parfait. Ses réponses sont tirées au sort, avec des probabilités (`ChanceState`) : c'est le vendeur de `haggling`.
-- **Personne** : il n'y a qu'un seul acteur. C'est le `taquin`, ou `reasoning`.
+- **Un adversaire qui réfléchit** est un acteur de plus. La recherche suppose qu'il choisit son meilleur coup : c'est le morpion, ou [`negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation).
+- **Une personne qui a des habitudes** n'est pas un adversaire parfait. Ses réponses sont tirées au sort, avec des probabilités ([`ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState)) : c'est le vendeur de [`haggling`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling).
+- **Personne** : il n'y a qu'un seul acteur. C'est le [`taquin`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/taquin), ou [`reasoning`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning).
 
-Le package [`board`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board) ajoute ce qu'il faut pour les jeux de plateau : `Boarder` (= `State` + `ActionRecorder`), et `Tensorizable` pour la conversion en tenseur.
+Le package [`board`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board) ajoute ce qu'il faut pour les jeux de plateau : [`Boarder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Boarder) (= `State` + [`ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder)), et [`Tensorizable`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable) pour la conversion en tenseur.
 
 ### 2. L'évaluation (`mcts.Evaluator`)
 
-L'`Evaluator` est le point d'entrée de la connaissance du domaine. Ce peut être un réseau de neurones, une table, une heuristique, un modèle de langage, ou toute autre source.
+L'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) est le point d'entrée de la connaissance du domaine. Ce peut être un réseau de neurones, une table, une heuristique, un modèle de langage, ou toute autre source.
 
-Le package `neural` fournit un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. Il s'enregistre en JSON, pour être relu ou reprendre son apprentissage. Il ne connaît ni les jeux ni la recherche : `selfplay.NewNet` le relie à MCTS pour les jeux à somme nulle, et `selfplay.NewActorNet` pour les autres, avec une valeur par acteur.
+Le package [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural) fournit un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. Il s'enregistre en JSON, pour être relu ou reprendre son apprentissage. Il ne connaît ni les jeux ni la recherche : [`selfplay.NewNet`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewNet) le relie à MCTS pour les jeux à somme nulle, et [`selfplay.NewActorNet`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewActorNet) pour les autres, avec une valeur par acteur.
 
 ### 3. La recherche (`mcts`)
 
 Le moteur [MCTS](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts) travaille uniquement avec `decision.State`. Il ne connaît ni les règles du jeu, ni le domaine. Deux modes :
 
-- **MCTS pur** (`NewMCTS`) : sans évaluation, par parties au hasard et UCB1
-- **AlphaZero** (`NewAlphaMCTS`) : guidé par un `Evaluator`, avec PUCT
+- **MCTS pur** ([`NewMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewMCTS)) : sans évaluation, par parties au hasard et UCB1
+- **AlphaZero** ([`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS)) : guidé par un `Evaluator`, avec PUCT
 
 ### 4. L'apprentissage (`selfplay`)
 
-Le `Trainer` fait jouer MCTS contre lui-même, puis transmet ses parties à un `Learner` : une table, utilisable avec tout `decision.State`, ou un réseau, pour les états convertibles en tenseur. `Memory` mélange les parties récentes, et `RandomOpenings` varie les positions de départ.
+Le [`Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer) fait jouer MCTS contre lui-même, puis transmet ses parties à un [`Learner`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Learner) : une table, utilisable avec tout `decision.State`, ou un réseau, pour les états convertibles en tenseur. [`Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory) mélange les parties récentes, et [`RandomOpenings`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#RandomOpenings) varie les positions de départ.
 
 Au morpion, après 8 000 parties sans professeur, le réseau trouve seul plus de 98 % des coups parfaits, et plus de 99 % avec 30 itérations de MCTS.
 
@@ -97,19 +97,19 @@ Un marchandage à offres alternées entre deux parties, avec coût du temps et s
 
 ### Achat face à un vendeur inconnu (`decision/samples/haggling`)
 
-« Prix affiché : 1 000 €. Que dois-je proposer ? » Le programme conseille une offre, écoute la réponse du vendeur, puis recalcule la suivante. Le vendeur a un prix minimum secret, peut être influencé par une première offre basse (l'ancrage), et peut se vexer. Ses réponses sont tirées au sort (`decision.ChanceState`). Ce vendeur est simulé : la meilleure stratégie est donc calculable, et MCTS la retrouve.
+« Prix affiché : 1 000 €. Que dois-je proposer ? » Le programme conseille une offre, écoute la réponse du vendeur, puis recalcule la suivante. Le vendeur a un prix minimum secret, peut être influencé par une première offre basse (l'ancrage), et peut se vexer. Ses réponses sont tirées au sort ([`decision.ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState)). Ce vendeur est simulé : la meilleure stratégie est donc calculable, et MCTS la retrouve.
 
 Avec l'option `-past`, le programme devine les habitudes d'un vendeur d'après ses négociations passées. Sur des vendeurs virtuels, une centaine suffit pour obtenir 97 % du gain possible, à condition de noter aussi les échecs.
 
-Ce vendeur est-il réaliste ? `exp/ebay` le compare à 28 millions de vraies négociations eBay : il discute trop, et l'ancrage n'y apparaît pas à objet égal. Les premières offres de 50 à 65 % du prix affiché y ont le plus rapporté en moyenne.
+Ce vendeur est-il réaliste ? [`exp/ebay`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/ebay) le compare à 28 millions de vraies négociations eBay : il discute trop, et l'ancrage n'y apparaît pas à objet égal. Les premières offres de 50 à 65 % du prix affiché y ont le plus rapporté en moyenne.
 
-Un réseau peut-il le remplacer ? `exp/realseller` apprend à répondre comme les vrais vendeurs, puis cherche la meilleure offre face à lui. Sur des vendeurs jamais vus, il prédit mieux qu'un tableau de moyennes et que la formule réajustée. Ses conseils pour la première offre ne font pas mieux que « toujours 65 % ». Ce qui rapporte le plus, d'après les réponses observées, est de revenir après un refus : 40, puis 60, puis 80 % du prix affiché.
+Un réseau peut-il le remplacer ? [`exp/realseller`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller) apprend à répondre comme les vrais vendeurs, puis cherche la meilleure offre face à lui. Sur des vendeurs jamais vus, il prédit mieux qu'un tableau de moyennes et que la formule réajustée. Ses conseils pour la première offre ne font pas mieux que « toujours 65 % ». Ce qui rapporte le plus, d'après les réponses observées, est de revenir après un refus : 40, puis 60, puis 80 % du prix affiché.
 
-Dans la formule, trois niveaux sont séparés : le **prix minimum** de l'objet, deviné pendant la discussion ; les **habitudes** du vendeur (`Habits`), devinées d'après son passé (`Profile`) ; et la **formule** qui en tire ses réponses, qui est une hypothèse.
+Dans la formule, trois niveaux sont séparés : le **prix minimum** de l'objet, deviné pendant la discussion ; les **habitudes** du vendeur ([`Habits`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits)), devinées d'après son passé ([`Profile`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Profile)) ; et la **formule** qui en tire ses réponses, qui est une hypothèse.
 
 ### Raisonnement (`decision/reasoning`)
 
-Les coups sont des étapes de raisonnement proposées par un modèle de langage (`Generator`), et un autre les note (`Judge`). Expérimental. Les fournisseurs (Vertex AI, Ollama) sont dans des modules séparés, sous `exp/benchmark`.
+Les coups sont des étapes de raisonnement proposées par un modèle de langage ([`Generator`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning#Generator)), et un autre les note ([`Judge`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/reasoning#Judge)). Expérimental. Les fournisseurs (Vertex AI, Ollama) sont dans des modules séparés, sous `exp/benchmark`.
 
 ## Utilisation
 

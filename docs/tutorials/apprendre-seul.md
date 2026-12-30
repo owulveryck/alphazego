@@ -180,9 +180,9 @@ après 2000 parties, défaites : 0
 
 C'est l'**auto-jeu**. Trois objets font le travail :
 
-- **`Trainer`** joue les parties. Avant chaque coup, il explore 200 suites possibles, guidé par le réseau. La recherche joue mieux que le réseau seul : elle lui sert donc de professeur.
-- **`Memory`** garde les 5 000 dernières situations. Le réseau révise des parties variées, pas seulement la dernière.
-- **`RandomOpenings`** commence chaque partie par quelques coups au hasard, de 0 à 7. Le réseau découvre ainsi des situations que de bons joueurs évitent.
+- **[`Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer)** joue les parties. Avant chaque coup, il explore 200 suites possibles, guidé par le réseau. La recherche joue mieux que le réseau seul : elle lui sert donc de professeur.
+- **[`Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory)** garde les 5 000 dernières situations. Le réseau révise des parties variées, pas seulement la dernière.
+- **[`RandomOpenings`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#RandomOpenings)** commence chaque partie par quelques coups au hasard, de 0 à 7. Le réseau découvre ainsi des situations que de bons joueurs évitent.
 
 ## Étape 4 : regarder ce qu'il a compris
 
@@ -232,7 +232,7 @@ Sur 30 essais, 28 vont au centre, la case 4. La recherche ne perd presque pas de
 - Une recherche qui vérifie et corrige cette proposition
 - Une boucle où la recherche enseigne au réseau, partie après partie
 
-Ce programme ne contient aucune stratégie de morpion : seulement les règles, dans `tictactoe`.
+Ce programme ne contient aucune stratégie de morpion : seulement les règles, dans [`tictactoe`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe).
 
 ## Pour continuer
 

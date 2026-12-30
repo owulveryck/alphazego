@@ -1,6 +1,6 @@
 # Un réseau qui répond comme un vrai vendeur
 
-[La mesure sur eBay](vraies-negociations.md) a montré que le vendeur inventé n'est pas réaliste. Le package `exp/realseller` le remplace par un réseau de neurones, qui apprend à répondre comme les vrais. L'acheteur cherche ensuite sa meilleure stratégie face à lui.
+[La mesure sur eBay](vraies-negociations.md) a montré que le vendeur inventé n'est pas réaliste. Le package [`exp/realseller`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller) le remplace par un réseau de neurones, qui apprend à répondre comme les vrais. L'acheteur cherche ensuite sa meilleure stratégie face à lui.
 
 Une [animation](../animation/README.md) raconte tout cela sur l'achat d'un vélo.
 
@@ -61,7 +61,7 @@ Ce n'était pas une découverte. Après un refus à 5 %, le réseau croyait qu'u
 
 C'est un danger général : **chercher la meilleure stratégie dans un monde appris, c'est aussi chercher ses défauts.** Aux échecs ou au morpion, les règles sont exactes et le problème n'existe pas.
 
-La parade tient en une règle, `Model.Known` : l'acheteur ne peut faire que les offres dont au moins 1 000 exemples montrent la suite.
+La parade tient en une règle, [`Model.Known`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller#Model.Known) : l'acheteur ne peut faire que les offres dont au moins 1 000 exemples montrent la suite.
 
 ## Ce que le programme conseille
 

@@ -1,6 +1,6 @@
 # Tutoriel : Le morpion pas à pas
 
-Dans ce tutoriel, vous allez construire un morpion (tic-tac-toe) jouable contre une IA MCTS, en implémentant l'interface `decision.State` de zéro.
+Dans ce tutoriel, vous allez construire un morpion (tic-tac-toe) jouable contre une IA MCTS, en implémentant l'interface [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) de zéro.
 
 ## Ce que vous allez construire
 
@@ -69,7 +69,7 @@ func New() *Morpion {
 Trois champs :
 - `board` : les 9 cases du plateau
 - `actorTurn` : qui doit jouer (alternance Actor1/Actor2)
-- `lastAction` : l'action qui a mené à cet état (pour l'interface `ActionRecorder`)
+- `lastAction` : l'action qui a mené à cet état (pour l'interface [`ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder))
 
 ## Étape 2 : `Evaluate()` -- détecter la fin de partie
 
@@ -172,7 +172,7 @@ func (m *Morpion) PossibleMoves() []decision.State {
 Points importants :
 - On copie le slice avec `copy()` -- sans cela, tous les états partagent le même tableau
 - On alterne l'acteur avec `3 - m.actorTurn` (1↔2)
-- On enregistre `lastAction` pour que `LastAction()` fonctionne (interface `ActionRecorder`)
+- On enregistre `lastAction` pour que [`LastAction()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder.LastAction) fonctionne (interface [`ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder))
 
 ## Étape 4 : Les autres méthodes de State
 
@@ -197,7 +197,7 @@ func (m *Morpion) LastAction() int {
 }
 ```
 
-L'`ID()` encode le plateau + l'acteur courant en une chaîne de 10 octets. C'est suffisant pour identifier de manière unique chaque position.
+L'[`ID()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.ID) encode le plateau + l'acteur courant en une chaîne de 10 octets. C'est suffisant pour identifier de manière unique chaque position.
 
 ## Étape 5 : Premier test MCTS
 
@@ -232,7 +232,7 @@ go test -v -run TestMCTS ./...
 
 ## Étape 6 : `Play()` pour l'interaction humaine
 
-`Play()` n'est pas dans l'interface `State`, mais permet à un humain de jouer :
+`Play()` n'est pas dans l'interface [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State), mais permet à un humain de jouer :
 
 ```go
 func (m *Morpion) Play(p uint8) error {

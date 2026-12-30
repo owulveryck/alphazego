@@ -1,10 +1,10 @@
 # Implémenter un Evaluator
 
-Un **évaluateur** donne deux avis à la recherche : quels coups essayer d'abord (la *policy*), et ce que vaut la situation (la *value*). Par exemple, au morpion : « 92 % pour le centre, et la position est à égalité ». Ce guide montre comment écrire le vôtre, avec l'interface `mcts.Evaluator`.
+Un **évaluateur** donne deux avis à la recherche : quels coups essayer d'abord (la *policy*), et ce que vaut la situation (la *value*). Par exemple, au morpion : « 92 % pour le centre, et la position est à égalité ». Ce guide montre comment écrire le vôtre, avec l'interface [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
 
 ## Prérequis
 
-- Comprendre le rôle de l'`Evaluator` : [référence/interfaces-evaluator.md](../reference/interfaces-evaluator.md)
+- Comprendre le rôle de l'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) : [référence/interfaces-evaluator.md](../reference/interfaces-evaluator.md)
 - Comprendre les différences MCTS pur / AlphaZero : [explanation/de-mcts-a-alphazero.md](../explanation/de-mcts-a-alphazero.md)
 
 ## L'interface
@@ -16,12 +16,12 @@ type Evaluator interface {
 }
 ```
 
-L'`Evaluator` est appelé par `RunMCTS` à chaque expansion de nœud. Il reçoit un état et doit retourner :
+L'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) est appelé par [`RunMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#MCTS.RunMCTS) à chaque expansion de nœud. Il reçoit un état et doit retourner :
 
 | Retour | Description | Contraintes |
 |--------|-------------|-------------|
-| `policy` | Probabilité a priori de chaque action légale | Même ordre que `state.PossibleMoves()`, somme = 1.0 |
-| `values` | Estimation de victoire par acteur | Clé = `ActorID`, valeur ∈ [-1, 1]. +1 = victoire certaine, -1 = défaite |
+| `policy` | Probabilité a priori de chaque action légale | Même ordre que [`state.PossibleMoves()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves), somme = 1.0 |
+| `values` | Estimation de victoire par acteur | Clé = [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID), valeur ∈ [-1, 1]. +1 = victoire certaine, -1 = défaite |
 
 ## Étape 1 : Définir la structure
 
@@ -37,7 +37,7 @@ type MonEvaluator struct {
 
 ## Étape 2 : Implémenter Evaluate
 
-Le corps de `Evaluate` suit toujours le même schéma :
+Le corps de [`Evaluate`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator.Evaluate) suit toujours le même schéma :
 
 ```go
 func (e *MonEvaluator) Evaluate(state decision.State) ([]float64, map[decision.ActorID]float64) {
@@ -165,11 +165,11 @@ func (CenterFirst) Evaluate(state decision.State) ([]float64, map[decision.Actor
 
 ### Un réseau du projet
 
-Rien à écrire : `selfplay.NewNet` et `selfplay.NewActorNet` sont des `Evaluator`. Voir [Brancher un réseau de neurones](integrer-reseau-neurones.md).
+Rien à écrire : [`selfplay.NewNet`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewNet) et [`selfplay.NewActorNet`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewActorNet) sont des [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator). Voir [Brancher un réseau de neurones](integrer-reseau-neurones.md).
 
 ### Un réseau venu d'ailleurs
 
-Pour un réseau entraîné avec un autre outil, il faut faire la traduction : écarter les coups interdits, remettre les probabilités dans l'ordre de `PossibleMoves`, et donner une valeur à chaque acteur. Ici, `Predict` représente l'appel à cet outil.
+Pour un réseau entraîné avec un autre outil, il faut faire la traduction : écarter les coups interdits, remettre les probabilités dans l'ordre de [`PossibleMoves`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves), et donner une valeur à chaque acteur. Ici, `Predict` représente l'appel à cet outil.
 
 ```go
 type External struct {
@@ -223,7 +223,7 @@ move := bestState.(board.ActionRecorder).LastAction()
 
 ## Noter les états terminaux (optionnel)
 
-Par défaut, un état terminal vaut 1, 0 ou -1 selon `State.Evaluate()`. C'est ce qu'il faut pour un jeu. Si « terminé » ne veut pas dire « réussi » (une conclusion fausse, un plan médiocre), implémentez aussi `mcts.TerminalEvaluator` :
+Par défaut, un état terminal vaut 1, 0 ou -1 selon [`State.Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate). C'est ce qu'il faut pour un jeu. Si « terminé » ne veut pas dire « réussi » (une conclusion fausse, un plan médiocre), implémentez aussi [`mcts.TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator) :
 
 ```go
 func (e *MonEvaluator) EvaluateTerminal(state decision.State) map[decision.ActorID]float64 {
@@ -234,13 +234,13 @@ func (e *MonEvaluator) EvaluateTerminal(state decision.State) map[decision.Actor
 }
 ```
 
-`NewAlphaMCTS` détecte la méthode automatiquement. Le résultat est conservé par nœud, un appel coûteux n'est donc pas répété à chaque visite. Voir `ExampleTerminalEvaluator` dans `mcts/example_test.go`.
+[`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS) détecte la méthode automatiquement. Le résultat est conservé par nœud, un appel coûteux n'est donc pas répété à chaque visite. Voir `ExampleTerminalEvaluator` dans `mcts/example_test.go`.
 
 ## Points de vigilance
 
 ### Erreurs de l'évaluateur
 
-`Evaluate` ne retourne pas d'erreur. Si l'appel sous-jacent échoue (réseau, LLM), retournez une value neutre (0). Une value de -1 signifierait « défaite certaine » et ferait abandonner une branche peut-être bonne.
+[`Evaluate`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator.Evaluate) ne retourne pas d'erreur. Si l'appel sous-jacent échoue (réseau, LLM), retournez une value neutre (0). Une value de -1 signifierait « défaite certaine » et ferait abandonner une branche peut-être bonne.
 
 ### Ordre de la policy
 

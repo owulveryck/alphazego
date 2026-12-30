@@ -4,7 +4,7 @@ Un entraînement peut durer des heures. Ce guide montre comment garder le résul
 
 ## Enregistrer
 
-Un `neural.Network` s'enregistre en JSON :
+Un [`neural.Network`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network) s'enregistre en JSON :
 
 ```go
 data, err := json.Marshal(network)
@@ -31,11 +31,11 @@ net := selfplay.NewNet(network)
 best := mcts.NewAlphaMCTS(net, 1.5).RunMCTS(state, 100)
 ```
 
-Le réseau relu donne exactement les mêmes réponses. Il peut aussi **reprendre son apprentissage** : donnez-le à un `Memory` et à un `Trainer`, comme un réseau neuf. La mémoire des parties, elle, repart vide.
+Le réseau relu donne exactement les mêmes réponses. Il peut aussi **reprendre son apprentissage** : donnez-le à un [`Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory) et à un [`Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer), comme un réseau neuf. La mémoire des parties, elle, repart vide.
 
 ## Enregistrer aussi le sens des nombres
 
-Le fichier contient les poids, pas ce que signifient les entrées. Si vous changez l'ordre ou l'échelle de `Features` après l'entraînement, le réseau relu répondra n'importe quoi, **sans aucune erreur**.
+Le fichier contient les poids, pas ce que signifient les entrées. Si vous changez l'ordre ou l'échelle de [`Features`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable.Features) après l'entraînement, le réseau relu répondra n'importe quoi, **sans aucune erreur**.
 
 Dès que le réseau doit servir longtemps, enregistrez ce sens à côté des poids :
 
@@ -52,5 +52,5 @@ type savedModel struct {
 ## Bon à savoir
 
 - **Enregistrez pendant l'entraînement**, toutes les quelques centaines de parties. Une coupure ne fait alors pas tout perdre.
-- **Une `Table` ne s'enregistre pas.** Elle sert aux petits problèmes, qui se réapprennent vite.
+- **Une [`Table`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table) ne s'enregistre pas.** Elle sert aux petits problèmes, qui se réapprennent vite.
 - **Le fichier est petit** : environ 0,5 Mo pour le réseau vendeur, entraîné sur 33 millions de réponses.
