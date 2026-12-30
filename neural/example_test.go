@@ -1,6 +1,7 @@
 package neural_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"math/rand"
 
@@ -33,4 +34,34 @@ func ExampleNetwork_Train() {
 	// Output:
 	// policy [1.0 0.0 0.0], value +1.0
 	// policy [0.0 1.0 0.0], value -1.0
+}
+
+// Un réseau s'enregistre avec ce qui permet de s'en resservir : ici, le nom de ses
+// entrées.
+func ExampleNetwork_MarshalJSON() {
+	type model struct {
+		Inputs  []string
+		Network *neural.Network
+	}
+	network, err := neural.New(2, []int{8}, 3, 1, rand.New(rand.NewSource(1)))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	file, err := json.Marshal(model{Inputs: []string{"offre", "prix affiché"}, Network: network})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	var read model
+	if err := json.Unmarshal(file, &read); err != nil {
+		fmt.Println(err)
+		return
+	}
+	situation, legal := []float32{0.6, 1}, []bool{true, true, true}
+	_, before := network.Predict(situation, legal)
+	_, after := read.Network.Predict(situation, legal)
+	fmt.Println(read.Inputs, before[0] == after[0])
+	// Output: [offre prix affiché] true
 }

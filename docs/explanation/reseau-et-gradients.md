@@ -85,6 +85,19 @@ C'est trop lent pour apprendre, car il faut deux évaluations par paramètre. Ma
 
 Le contrôle a lui-même été contrôlé : huit erreurs classiques introduites volontairement (signe inversé, facteur 2 oublié, dérivée de `tanh` ou de `ReLU` absente, tête ignorée, etc.) ont toutes été détectées.
 
+## Enregistrer un réseau
+
+Un entraînement peut durer des heures. `Network` s'enregistre donc avec `encoding/json` :
+
+```go
+data, err := json.Marshal(network)      // enregistrer
+err = json.Unmarshal(data, &network)    // relire
+```
+
+- **Le réseau relu est identique**, au dernier chiffre près. Il peut servir tout de suite, ou continuer à apprendre : l'apprentissage n'a pas d'autre mémoire que les poids.
+- **Les poids ne suffisent pas.** Ils ne disent pas ce que signifie chaque entrée. On enregistre donc le réseau dans une structure plus grande, avec le nom des entrées, les réglages et la graine aléatoire.
+- **Un fichier abîmé est refusé** : poids manquants, dimensions incohérentes, ou version différente. De même, un réseau dont les poids ont divergé ne s'enregistre pas.
+
 ## Ce qui reste à faire
 
 Le réseau sait imiter la table et généralise à des positions jamais vues : voir [Du par cœur à la généralisation](imitation.md). Il apprend aussi seul, par [auto-jeu](auto-jeu.md).
