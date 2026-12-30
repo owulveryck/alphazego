@@ -1,6 +1,6 @@
 # Ce que font les vrais vendeurs
 
-Jusqu'ici, le programme s'entraînait contre un vendeur inventé ([Acheter à un vendeur dont on ignore le secret](vendeur-inconnu.md)). Le package `exp/ebay` mesure comment de vrais vendeurs réagissent, dans 28 millions de négociations « Best Offer » d'eBay, en 2012 et 2013.
+Jusqu'ici, le programme s'entraînait contre un vendeur inventé ([Acheter à un vendeur dont on ignore le secret](vendeur-inconnu.md)). Le package `exp/ebay` mesure comment de vrais vendeurs réagissent, dans 28 millions de négociations d'eBay, en 2012 et 2013. Il s'agit des annonces « Best Offer » : le prix est affiché, mais l'acheteur peut en proposer un autre, que le vendeur accepte, refuse, ou discute.
 
 ## Refaire les mesures
 
@@ -15,7 +15,7 @@ La lecture prend environ deux minutes et jusqu'à 6 Go de mémoire.
 
 ## La réaction à une première offre
 
-Prix et offres sont donnés en part du prix affiché. « Vente » compte aussi les accords trouvés après plusieurs offres. « Économie » est une moyenne où une négociation sans vente compte pour 0.
+Prix et offres sont donnés en part du prix affiché. « Vente » compte aussi les accords trouvés après plusieurs offres. « Économie » est une moyenne où une négociation sans vente compte pour 0. Par exemple, sur une ligne à 60 %, pour un objet affiché 100 $ : le vendeur accepte 60 $ dans 27 % des cas, et en moyenne, échecs compris, l'acheteur économise 14,40 $.
 
 | Première offre | Accepte | Discute | Refuse | Sans réponse | Vente | Économie |
 |---|---|---|---|---|---|---|
@@ -36,7 +36,7 @@ Ce tableau décrit ce qui s'est passé. Il ne prouve pas qu'offrir 60 % *cause* 
 
 ## L'ancrage existe-t-il ?
 
-L'ancrage dit qu'une première offre basse fait baisser le prix que le vendeur a en tête. On regarde donc sa première contre-offre, quand l'acheteur offre 10 points de moins :
+L'ancrage est l'effet du premier nombre prononcé. Il dit qu'une première offre basse fait baisser le prix que le vendeur a en tête. Par exemple, après une offre de 400 €, un vendeur qui pensait à 800 € se contenterait de 700. On regarde donc sa première contre-offre, quand l'acheteur offre 10 points de moins, par exemple 50 % du prix au lieu de 60 % :
 
 | Comparaison | Le vendeur demande |
 |---|---|

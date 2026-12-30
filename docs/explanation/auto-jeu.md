@@ -1,6 +1,10 @@
 # L'auto-jeu : comment AlphaZero apprend
 
-[De MCTS à AlphaZero](de-mcts-a-alphazero.md) montre comment un évaluateur guide la recherche. Il reste à savoir d'où vient cet évaluateur. Le package `selfplay` répond avec la boucle d'apprentissage d'AlphaZero, sous une forme assez petite pour être observée.
+Personne ne montre de bonne partie à AlphaZero. Il connaît les règles, joue contre lui-même, et apprend de ses parties : c'est l'**auto-jeu**, *self-play* en anglais.
+
+[De MCTS à AlphaZero](de-mcts-a-alphazero.md) montre comment un évaluateur guide la recherche. Il donne deux avis : la **policy**, quels coups essayer d'abord (par exemple, 92 % pour le centre), et la **valeur**, qui va sans doute gagner (de -1 à 1). Il reste à savoir d'où viennent ces avis. Le package `selfplay` répond avec la boucle d'apprentissage d'AlphaZero, sous une forme assez petite pour être observée.
+
+Pour la pratique, voir [le tutoriel](../tutorials/apprendre-seul.md) et [le guide](../how-to/entrainer-un-reseau.md). Les mots techniques sont dans [Les mots du projet](../reference/glossaire.md).
 
 ## Le cercle vertueux
 
@@ -17,17 +21,21 @@ Pour chaque état d'une partie, on retient :
 - **la répartition des visites**, cible de la policy : quels coups méritaient l'attention ;
 - **les gains en fin de partie**, cible des valeurs : ce que l'état a rapporté à chaque acteur.
 
+Par exemple, sur 200 essais, le centre en a reçu 150, et O a fini par gagner. L'exemple dit au réseau : « dans cette position, donne 75 % au centre, et annonce une victoire de O ».
+
 ## Correspondance avec AlphaZero
 
-| AlphaZero | Package `selfplay` |
-|---|---|
-| Réseau de neurones | `Table`, indexée par `State.ID()` |
-| Descente de gradient | Moyenne glissante, avec un pas minimal `Table.MinRate` |
-| Cible de policy (visites) | `mcts.Search(...).Policy()` |
-| Replay buffer | `Memory` |
-| Bruit de Dirichlet à la racine | `NoiseWeight`, `NoiseAlpha` |
-| Coup tiré selon les visites | Pendant toute la partie, sans baisse de température |
-| Valeur unique, somme nulle | Une valeur par acteur |
+Le projet propose deux façons de retenir ce qui est appris. Un **réseau** de neurones, comme AlphaZero. Et une **table**, un simple cahier avec une page par situation, plus facile à comprendre.
+
+| Dans AlphaZero | En quelques mots | Dans `selfplay` |
+|---|---|---|
+| Réseau de neurones | Donne son avis sur toute situation | `Net`, ou `Table` avec une page par situation |
+| [Descente de gradient](../reference/glossaire.md#gradient) | Corriger le réseau par petits pas | `Net.Learn`. Pour la table, une simple moyenne |
+| Cible de policy | Ce que la policy doit imiter : la part d'essais de chaque coup | `mcts.Search(...).Policy()` |
+| [Replay buffer](../reference/glossaire.md#mémoire) | La mémoire des parties récentes, pour réviser | `Memory` |
+| [Bruit de Dirichlet](../reference/glossaire.md#bruit-de-dirichlet) | Un peu de hasard, pour essayer aussi les coups que le réseau écarte | `NoiseWeight`, `NoiseAlpha` |
+| [Température](../reference/glossaire.md#température) | La part de hasard au moment de jouer un coup | Fixe : un coup exploré 80 fois sur 100 est joué 8 fois sur 10 |
+| Une seule valeur, à [somme nulle](../reference/glossaire.md#somme-nulle) | Ce que l'un gagne, l'autre le perd | Une valeur par acteur, pour les négociations |
 
 La différence essentielle est la **généralisation**. Un réseau reconnaît une position voisine de celles qu'il a vues. La table, elle, ne sait rien d'un état jamais rencontré. Elle suffit quand les états sont peu nombreux.
 
@@ -60,7 +68,7 @@ memory, err := selfplay.NewMemory(selfplay.NewNet(network), selfplay.DefaultMemo
 trainer, err := selfplay.NewTrainer(memory, selfplay.DefaultConfig(), rng)
 ```
 
-Mesures au morpion après 2 000 parties, sans recherche, sur toutes les positions où l'on peut se tromper (trois graines, 64 neurones). La dernière colonne remplace le résultat de chaque partie par le résultat parfait, pour mesurer l'effet du bruit :
+Mesures au morpion après 2 000 parties, sans recherche, sur toutes les positions où l'on peut se tromper, avec 64 neurones. Chaque mesure est refaite avec trois [graines](../reference/glossaire.md#graine), c'est-à-dire trois hasards différents : d'où les fourchettes. Un **pas** est une correction du réseau. La dernière colonne remplace le résultat de chaque partie par le résultat parfait, pour mesurer l'effet du bruit :
 
 | Apprentissage après chaque partie | Coups parfaits | Avec résultats exacts |
 |---|---|---|
@@ -72,6 +80,8 @@ Mesures au morpion après 2 000 parties, sans recherche, sur toutes les position
 - **Le bruit des résultats compte peu pour le choix des coups.** Des résultats parfaits ne l'améliorent pas. Ils réduisent un peu l'erreur de valeur : 0,49 à 0,54, contre 0,55 à 0,57.
 
 ### Jusqu'où va l'auto-jeu ?
+
+L'**erreur de valeur** est l'écart moyen entre le résultat annoncé et le résultat parfait. Par exemple, annoncer 0,6 pour une position gagnée (1) est une erreur de 0,4.
 
 | Parties | Réseau seul | MCTS + réseau, 30 itérations | Erreur de valeur |
 |---|---|---|---|
@@ -121,6 +131,8 @@ go run ./exp/imitation/cmd/autojeu -openings 0 -no-memory
 
 La [négociation](negociation.md) a une solution exacte, donc on peut mesurer ce qui est appris. Première offre de A, toujours avec 1 000 itérations de recherche :
 
+Les partages se lisent « part de A / part de B ». L'**équilibre** est la solution de deux négociateurs parfaits.
+
 | Offres possibles | Avant | Après 10 000 parties | Équilibre |
 |---|---|---|---|
 | 1 | 7/3 | 8/2 | 8/2 |
@@ -147,14 +159,14 @@ Ces variantes ont été mesurées sur 8 négociations et 3 graines, soit 24 entr
 | Variante | Offres justes |
 |---|---|
 | Boucle actuelle | 6/24 |
-| Température : meilleur coup après 2 ou 4 coups | 7/24 ou 6/24 |
-| Température : baisse au fil de l'entraînement | 6/24 |
+| Moins de hasard : toujours le meilleur coup, après 2 ou 4 coups | 7/24 ou 6/24 |
+| Moins de hasard au fil de l'entraînement | 6/24 |
 | Bascule vers le meilleur coup à un moment aléatoire | 8/24 |
 | Idem, en n'apprenant les valeurs qu'après la bascule | 9/24 |
-| `cpuct` réduit à 0,7 | 11/24 |
+| Une recherche moins curieuse : [`cpuct`](../reference/glossaire.md#cpuct) à 0,7 au lieu de 1,5 | 11/24 |
 | **Valeur d'un état = celle de son meilleur coup** | **18/24** |
 
-La température d'AlphaZero ne règle donc pas ce problème. Remplacer la moyenne par le meilleur coup est bien plus efficace.
+Réduire le hasard, comme le fait la température d'AlphaZero, ne règle donc pas ce problème. Remplacer la moyenne par le meilleur coup est bien plus efficace.
 
 ### L'option `WithBestMoveBackup`
 

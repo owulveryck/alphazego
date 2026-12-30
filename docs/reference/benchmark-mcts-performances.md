@@ -6,6 +6,13 @@ Historique complet des performances de `BenchmarkRunMCTS_10000` (TicTacToe, MCTS
 depuis son introduction en v1.3.3 jusqu'à HEAD. Toutes les mesures ont été prises
 sur la même machine (arm64, 8 cores), `go test -bench=BenchmarkRunMCTS_10000 -benchmem -count=3`.
 
+## Comment lire les tableaux
+
+- **ns/op** : le temps d'une recherche de 10 000 itérations, en milliardièmes de seconde. Par exemple, 20 179 333 ns font 20 millisecondes.
+- **B/op** : la mémoire demandée pendant cette recherche, en octets. 3 343 051 octets font 3,3 Mo.
+- **allocs/op** : le nombre de fois où le programme a demandé de la mémoire. Chaque demande coûte du temps.
+- **Rollout** : une partie finie au hasard ([définition](glossaire.md#rollout)).
+
 ## Tableau comparatif
 
 | Commit | Version | Description | ns/op | B/op | allocs/op |

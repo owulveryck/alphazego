@@ -6,7 +6,7 @@ layout: base
 {%- assign parts = index.content | markdownify | split: '<h2' -%}
 {%- assign here = page.url | relative_url -%}
 {%- assign found = false -%}
-<header class="top"><a href="{{ '/' | relative_url }}">AlphaZeGo</a><a href="https://github.com/{{ site.repository }}">Code</a></header>
+<header class="top"><a href="{{ '/' | relative_url }}">AlphaZeGo</a><nav><a href="{{ '/reference/glossaire.html' | relative_url }}">Les mots</a><a href="https://github.com/{{ site.repository }}">Code</a></nav></header>
 <div class="page">
 <details class="menu" open><summary>Sommaire</summary><nav aria-label="Documentation">
 {%- for part in parts offset: 1 -%}

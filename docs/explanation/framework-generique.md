@@ -2,7 +2,7 @@
 
 ## L'intuition
 
-Le MCTS est souvent présenté comme un algorithme pour les jeux de plateau. C'est historiquement vrai -- il a été inventé pour le Go. Mais le mécanisme sous-jacent est bien plus général.
+Le MCTS est souvent présenté comme un algorithme pour les jeux de plateau. C'est historiquement vrai -- il a été inventé pour le Go. Mais l'idée sert dans bien d'autres cas. (Les mots techniques sont dans [Les mots du projet](../reference/glossaire.md).)
 
 Ce que le MCTS fait réellement :
 
@@ -16,6 +16,8 @@ Ce mécanisme fonctionne pour **tout problème** où :
 - Chaque décision mène à un **état** identifiable
 - On peut **énumérer les choix** possibles à chaque étape
 - On peut **évaluer** (même approximativement) la qualité d'un état
+
+Par exemple, acheter un vélo : on propose un prix, le vendeur répond, on propose à nouveau (décisions l'une après l'autre). « J'ai offert 550 €, il demande 850 € » est un état. Les prochaines offres possibles se comptent. Et à la fin, on sait combien on a économisé.
 
 ## L'interface State : un contrat minimal
 
@@ -50,7 +52,7 @@ decision/
 ├── state.go              ← le contrat générique (State, ActorID)
 └── board/
     ├── board.go           ← les abstractions plateau (Boarder, ActionRecorder, Tensorizable)
-    └── tictactoe/
+    └── samples/tictactoe/
         └── ttt.go         ← une implémentation concrète pour le morpion
 ```
 
@@ -68,7 +70,7 @@ Evaluate() = guérison, aggravation, ou en cours
 ID() = hash du dossier médical courant
 ```
 
-L'adversaire ici est la maladie : on modélise l'incertitude comme un agent adverse qui "choisit" les réactions du patient. Le MCTS explore les arbres de traitements pour trouver la stratégie la plus robuste.
+L'adversaire ici est la maladie : on fait comme si elle "choisissait" les pires réactions du patient. Le MCTS cherche alors le traitement qui résiste le mieux. Si l'on connaît les chances de chaque réaction, mieux vaut les [tirer au sort](../how-to/modeliser-le-hasard.md).
 
 ### Négociation
 
@@ -80,7 +82,7 @@ Evaluate() = accord trouvé, rupture, ou en cours
 ID() = hash de l'historique des offres
 ```
 
-Le MCTS simule des scénarios de négociation pour trouver la stratégie qui maximise les chances d'obtenir un bon accord.
+Le projet le fait vraiment, entre [deux parties qui réfléchissent](negociation.md) et face à [un vendeur qui a des habitudes](vendeur-inconnu.md).
 
 ### Génération de texte/code
 
@@ -118,19 +120,19 @@ Chaque implémentation de `State` encapsule sa propre logique de tour :
 | 3 acteurs (round-robin) | `(CurrentActor() + 1) % 3 + 1` (le précédent) |
 | 1 acteur (planification) | Toujours le même agent |
 
-Le moteur MCTS utilise `PreviousActor()` dans la backpropagation pour créditer les victoires au bon agent, sans aucune arithmétique codée en dur.
+Quand la recherche connaît le résultat d'un essai, elle le note à chaque étape du chemin : c'est la **rétropropagation**. `PreviousActor()` lui dit à qui revient chaque victoire. (« Round-robin » veut dire à tour de rôle : A, B, C, puis A à nouveau.)
 
 ### Le chemin MCTS pur : N acteurs immédiatement
 
 La backpropagation fonctionne pour N acteurs : à chaque nœud, elle vérifie si le résultat terminal correspond à l'agent qui a effectué l'action (`result == PreviousActor()`). Si oui, elle crédite une victoire. Sinon, elle ne crédite rien (ou 0.5 pour un match nul).
 
-### Le chemin AlphaZero : deux acteurs pour l'instant
+### Le chemin AlphaZero : une valeur par acteur
 
-La backpropagation AlphaZero utilise l'alternance de signe (`value = -value`), qui suppose un jeu à **somme nulle à deux acteurs**. Pour généraliser à N acteurs, il faudrait que l'évaluateur retourne un vecteur de N valeurs (une par acteur) au lieu d'un scalaire. C'est une évolution future.
+L'évaluateur donne une valeur à chaque acteur, par exemple `{A: 0.8, B: 0.2}`. Rien n'oblige donc le gain de l'un à être la perte de l'autre, et le nombre d'acteurs est libre.
 
 ### La contrainte sur les constantes
 
-`Evaluate()` retourne directement un `ActorID` : le gagnant si le problème est résolu, `NoActor` (0) si il est en cours, ou `DrawResult` (-1) en cas de match nul. Il n'y a pas de type `Result` séparé. Pour un problème à 3+ acteurs, il suffit d'utiliser des `ActorID` distincts (3, 4, ...) ; `DrawResult` (-1) ne peut pas entrer en collision.
+`Evaluate()` retourne directement un `ActorID` : le gagnant si le problème est résolu, `Undecided` (0) s'il est en cours, ou `Stalemate` (-1) en cas de match nul. Il n'y a pas de type `Result` séparé. Pour un problème à 3+ acteurs, il suffit d'utiliser des `ActorID` distincts (3, 4, ...). Les valeurs négatives sont réservées, donc aucune confusion n'est possible.
 
 ### Cas d'usage selon le nombre d'agents
 
@@ -144,14 +146,16 @@ L'interface `Evaluator` abstrait la manière dont on estime la qualité d'un ét
 
 ```go
 type Evaluator interface {
-    Evaluate(state State) (policy []float64, value float64)
+    Evaluate(state decision.State) (policy []float64, values map[decision.ActorID]float64)
 }
 ```
 
-En MCTS pur, l'estimation se fait par simulation aléatoire (rollout). Avec AlphaZero, un réseau de neurones sert d'oracle. Mais l'évaluateur peut être **n'importe quoi** :
+La **policy** dit quels coups essayer d'abord, et les **values** ce que chacun peut espérer. Par exemple : « 92 % pour le centre, et la position est à égalité ».
+
+En MCTS pur, l'estimation se fait par simulation aléatoire : on finit la partie au hasard (*rollout*). Avec AlphaZero, un réseau de neurones sert d'oracle. Mais l'évaluateur peut être **n'importe quoi** :
 
 - Un modèle statistique
-- Une heuristique experte
+- Une règle simple d'expert, comme « le centre d'abord »
 - Un modèle de langage
 - Un ensemble de règles métier
 - Même un humain dans la boucle
@@ -164,7 +168,7 @@ L'Evaluator est le point d'injection de la **connaissance du domaine**. Le MCTS 
 Framework générique          Implémentation concrète
 ─────────────────            ─────────────────────
 decision.State               tictactoe.TicTacToe
-mcts.Evaluator               rolloutEvaluator, ONNXEvaluator, ...
+mcts.Evaluator               selfplay.Table, selfplay.Net, reasoning.Evaluator, ...
 board.Tensorizable           tictactoe.Features(), ...
 mcts.MCTS                    (moteur, agnostique au domaine)
 ```

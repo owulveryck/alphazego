@@ -1,268 +1,112 @@
-# Intégrer un réseau de neurones dans le MCTS
+# Brancher un réseau de neurones
 
-Guide pratique des modifications à apporter au code d'AlphaZeGo pour passer d'un MCTS pur à un MCTS guidé par réseau de neurones (style AlphaZero).
+Ce guide montre comment relier un réseau de neurones à votre problème, pour qu'il guide la recherche. Il suppose que votre problème implémente déjà `decision.State` ([comment faire](implementer-un-jeu.md)).
 
-## Prérequis
+Le réseau reçoit des nombres et répond par des nombres. Il faut donc traduire dans les deux sens : la situation à l'entrée, les coups à la sortie.
 
-Comprendre les concepts derrière ces modifications :
+## 1. Traduire la situation en nombres
 
-- [L'algorithme MCTS](../explanation/mcts.md)
-- [De MCTS à AlphaZero](../explanation/de-mcts-a-alphazero.md)
-- [Interfaces Evaluator et Tensorizable](../reference/interfaces-evaluator.md)
-
-## Étape 1 : Les interfaces
-
-Les deux interfaces clés sont déjà définies :
-
-- `Evaluator` dans `mcts/evaluator.go` — fournit policy et value
-- `Tensorizable` dans `board/interfaces.go` — convertit un état en tenseur
+Implémentez `board.Tensorizable` :
 
 ```go
-// mcts/evaluator.go
-type Evaluator interface {
-    Evaluate(state board.State) (policy []float64, value float64)
+// Features décrit la situation, du point de vue de celui qui doit jouer.
+func (j *MonJeu) Features() []float32 {
+	f := make([]float32, 2*N)
+	for i, c := range j.plateau {
+		switch decision.ActorID(c) {
+		case j.CurrentActor():
+			f[i] = 1 // mes pièces
+		case j.PreviousActor():
+			f[N+i] = 1 // celles de l'autre
+		}
+	}
+	return f
 }
 
-// board/interfaces.go
-type Tensorizable interface {
-    Features() []float32
-    FeatureShape() [3]int
-    ActionSize() int
-}
+// FeatureShape donne la forme de ces nombres : [plans, lignes, colonnes].
+func (j *MonJeu) FeatureShape() [3]int { return [3]int{2, 1, N} }
+
+// ActionSize est le nombre total de coups différents, permis ou non.
+func (j *MonJeu) ActionSize() int { return N }
 ```
 
-Voir [référence/interfaces-evaluator.md](../reference/interfaces-evaluator.md) pour les détails.
+Trois règles :
 
-## Étape 2 : Implémenter Tensorizable pour le morpion
+- **Du point de vue de celui qui joue.** « Mes pièces » et « ses pièces », plutôt que « X » et « O » : le réseau apprend une seule fois ce qui sert aux deux.
+- **Entre 0 et 1, ou entre -1 et 1.** Un prix de 1 000 à côté d'une case qui vaut 1 écraserait tout le reste. Divisez par le maximum.
+- **Toujours la même longueur**, quelle que soit la situation.
 
-Fichier : `board/tictactoe/ttt.go`
+## 2. Numéroter les coups
 
-Ajouter les méthodes `Features()`, `FeatureShape()`, et `ActionSize()` sur `*TicTacToe`. Voir l'exemple dans [référence/interfaces-evaluator.md](../reference/interfaces-evaluator.md).
-
-Vérification :
+Le réseau a une sortie par coup. `board.ActionRecorder` dit laquelle correspond à chaque suite :
 
 ```go
-// Dans un test :
-game := tictactoe.NewTicTacToe()
-features := game.Features()
-assert(len(features) == 27)  // 3 * 3 * 3
-assert(game.ActionSize() == 9)
+// LastAction retourne le coup qui a mené ici, de 0 à ActionSize()-1.
+func (j *MonJeu) LastAction() int { return j.lastAction }
 ```
 
-## Étape 3 : Ajouter le champ prior au nœud interne
+Un même coup doit garder le même numéro dans toutes les situations. Les coups interdits sont écartés automatiquement : leur probabilité est nulle.
 
-Fichier : `mcts/node.go`
+## 3. Créer le réseau
 
 ```go
-type mctsNode struct {
-    // ... champs existants ...
-    prior float64 // P(s,a) du policy network (0 si MCTS pur)
+rng := rand.New(rand.NewSource(1))
+network, err := neural.New(len(start.Features()), []int{64}, start.ActionSize(), 1, rng)
+if err != nil {
+	log.Fatal(err)
 }
+net := selfplay.NewNet(network)
 ```
 
-## Étape 4 : Modifier MCTS pour accepter un Evaluator
+Une couche de 64 neurones suffit pour le morpion. Pour un problème plus riche, essayez `[]int{64, 64}`.
 
-Fichier : `mcts/mcts.go`
+La **valeur** est ce que le réseau pense de la situation, de -1 (perdu) à 1 (gagné). Combien en faut-il, et avec quelle fonction ?
+
+| Votre problème | Valeurs | Fonction |
+|---|---|---|
+| Un seul acteur | 1 | `selfplay.NewNet` |
+| Deux acteurs qui alternent, et le gain de l'un est la perte de l'autre | 1 | `selfplay.NewNet` |
+| Tout autre cas, comme une négociation | Une par acteur | `selfplay.NewActorNet(network, A, B)` |
+
+## 4. L'utiliser dans la recherche
 
 ```go
-type MCTS struct {
-    inventory map[string]*mctsNode
-    evaluator Evaluator
-    cpuct     float64
-}
-
-func NewMCTS() *MCTS {
-    return &MCTS{inventory: make(map[string]*mctsNode)}
-}
-
-func NewAlphaMCTS(eval Evaluator, cpuct float64) *MCTS {
-    return &MCTS{
-        inventory: make(map[string]*mctsNode),
-        evaluator: eval,
-        cpuct:     cpuct,
-    }
-}
+m := mcts.NewAlphaMCTS(net, 1.5)
+best := m.RunMCTS(start, 200)
 ```
 
-## Étape 5 : Implémenter PUCT
+Le nombre 1.5 est [`cpuct`](../reference/glossaire.md#cpuct), la curiosité de la recherche. C'est la valeur habituelle.
 
-Fichier : `mcts/puct.go`
+Le programme marche dès maintenant, mais il joue mal : les poids sont tirés au hasard. Il reste à [l'entraîner](entrainer-un-reseau.md).
+
+## 5. Vérifier
 
 ```go
-func (n *mctsNode) puct() float64 {
-    if n.visits == 0 {
-        if n.parent == nil {
-            return n.prior
-        }
-        return n.mcts.cpuct * n.prior * math.Sqrt(n.parent.visits)
-    }
-    q := n.wins / n.visits
-    if n.parent == nil {
-        return q
-    }
-    return q + n.mcts.cpuct*n.prior*math.Sqrt(n.parent.visits)/(1+n.visits)
+func TestNetwork(t *testing.T) {
+	policy, values := net.Evaluate(start)
+	if len(policy) != len(start.PossibleMoves()) {
+		t.Errorf("%d probabilités pour %d coups", len(policy), len(start.PossibleMoves()))
+	}
+	if _, ok := values[start.CurrentActor()]; !ok {
+		t.Error("il manque la valeur de celui qui joue")
+	}
+	seen := map[int]bool{}
+	for _, next := range start.PossibleMoves() {
+		action := next.(board.ActionRecorder).LastAction()
+		if action < 0 || action >= start.ActionSize() || seen[action] {
+			t.Errorf("numéro de coup %d impossible, ou en double", action)
+		}
+		seen[action] = true
+	}
 }
 ```
 
-## Étape 6 : Modifier selectChildUCB pour utiliser PUCT si disponible
+## Utiliser un réseau fait ailleurs
 
-Fichier : `mcts/node.go`
+Le package `neural` est petit et sans convolution. Pour un réseau entraîné avec un autre outil, écrivez votre propre `mcts.Evaluator` : [Implémenter un Evaluator](implementer-evaluator.md#un-réseau-venu-dailleurs).
 
-```go
-func (n *mctsNode) selectChildUCB() *mctsNode {
-    bestScore := math.Inf(-1)
-    var bestChild *mctsNode
-    for _, child := range n.children {
-        var score float64
-        if n.mcts != nil && n.mcts.evaluator != nil {
-            score = child.puct()
-        } else {
-            score = child.ucb1()
-        }
-        if score > bestScore {
-            bestScore = score
-            bestChild = child
-        }
-    }
-    return bestChild
-}
-```
+## En savoir plus
 
-## Étape 7 : Ajouter expandAll pour l'expansion guidée
-
-Fichier : `mcts/expand.go`
-
-Ajouter une nouvelle méthode `expandAll` qui crée **tous** les enfants et leur attribue leur prior. La méthode `expand()` existante reste inchangée pour le chemin MCTS pur.
-
-```go
-// expandAll crée des nœuds enfants pour tous les coups possibles,
-// en leur attribuant les priors fournis par le policy network.
-func (node *mctsNode) expandAll(policy []float64) {
-    possibleMoves := node.state.PossibleMoves()
-    for i, move := range possibleMoves {
-        child := &mctsNode{
-            state:    move,
-            parent:   node,
-            children: []*mctsNode{},
-            prior:    policy[i],
-            mcts:     node.mcts,
-        }
-        node.children = append(node.children, child)
-    }
-}
-```
-
-**Point important** : `expandAll` ne retourne rien et ne fait pas d'appel à l'évaluateur. C'est `RunMCTS` qui appelle l'évaluateur une seule fois et passe la policy à `expandAll` (voir étape 8).
-
-## Étape 8 : Modifier RunMCTS pour utiliser la value au lieu du rollout
-
-Fichier : `mcts/mcts.go`, dans la boucle d'itération.
-
-Le point clé est d'appeler l'évaluateur **une seule fois** par expansion. L'appel retourne à la fois la policy (pour `expandAll`) et la value (pour `backpropagateValue`) :
-
-```go
-if !node.isTerminal() && !node.isFullyExpanded() {
-    if m.evaluator != nil {
-        // AlphaZero : évaluation unique -> expansion + backpropagation
-        policy, value := m.evaluator.Evaluate(node.state)
-        node.expandAll(policy)
-        node.backpropagateValue(value)
-    } else {
-        // MCTS pur : expansion incrémentale + rollout
-        expandedNode := node.expand()
-        if expandedNode == nil {
-            expandedNode = node
-        }
-        result := expandedNode.simulate()
-        expandedNode.backpropagate(result)
-    }
-} else if node.isTerminal() {
-    // Nœud terminal : résultat connu, pas besoin du réseau
-    if m.evaluator != nil {
-        value := terminalValue(node.state)
-        node.backpropagateValue(value)
-    } else {
-        result := node.simulate()
-        node.backpropagate(result)
-    }
-}
-```
-
-La fonction `terminalValue` convertit un `board.PlayerID` discret en valeur continue du point de vue du joueur courant.
-
-## Étape 9 : Adapter la backpropagation
-
-Fichier : `mcts/backpropagate.go`
-
-Ajouter une variante qui propage une valeur continue. La valeur initiale (du point de vue du joueur courant) est d'abord inversée pour respecter la convention du MCTS pur : `wins` stocke la valeur du point de vue du joueur qui a effectué le coup menant à ce nœud (`PreviousPlayer()`). Ensuite le signe alterne à chaque niveau :
-
-```go
-func (node *mctsNode) backpropagateValue(value float64) {
-    // Inverser pour passer de la perspective du joueur courant
-    // à celle du joueur qui a effectué le coup (convention MCTS)
-    value = -value
-    for n := node; n != nil; n = n.parent {
-        n.visits++
-        n.wins += value
-        value = -value
-    }
-}
-```
-
-La méthode `backpropagate(result board.PlayerID)` existante reste inchangée pour le chemin MCTS pur.
-
-## Étape 10 : Implémenter l'Evaluator avec ONNX Runtime
-
-Fichier : `evaluator/onnx.go` (nouveau package)
-
-```go
-package evaluator
-
-import (
-    ort "github.com/yalue/onnxruntime_go"
-    "github.com/owulveryck/alphazego/board"
-)
-
-type ONNXEvaluator struct {
-    session *ort.Session
-}
-
-func NewONNXEvaluator(modelPath string) (*ONNXEvaluator, error) {
-    // Charger le modèle ONNX
-    // Initialiser la session
-}
-
-func (e *ONNXEvaluator) Evaluate(state board.State) ([]float64, float64) {
-    // 1. Convertir l'état en tenseur via Tensorizable
-    t := state.(board.Tensorizable)
-    features := t.Features()
-
-    // 2. Appeler le réseau
-    // input := ort.NewTensor(features, t.FeatureShape())
-    // outputs := e.session.Run(input)
-
-    // 3. Décoder policy (softmax + masquage des coups illégaux)
-    // 4. Décoder value (tanh)
-
-    // 5. Retourner policy filtrée sur les coups légaux + value
-}
-```
-
-## Vérification
-
-1. **Tests de régression** : les tests existants (`TestRunMCTS_TakesWin`, `TestRunMCTS_BlocksWin`) passent avec `NewMCTS()` -- le chemin MCTS pur n'est pas affecté
-2. **Tests unitaires** : vérifier PUCT, `expandAll`, `backpropagateValue` avec des valeurs connues
-3. **Test d'intégration** : vérifier que `NewAlphaMCTS` avec un évaluateur à rollout (`rolloutEvaluator` dans `puct_test.go`) bloque et prend les victoires
-4. **Benchmark** : comparer le temps par itération avec et sans réseau
-
-**État actuel** : les étapes 1-9 sont implémentées et testées. Coverage > 95%.
-Pour implémenter un Evaluator, voir [how-to/implementer-evaluator.md](implementer-evaluator.md).
-
-## Prochaines étapes
-
-```
-Fait : 1-9 (interfaces, Tensorizable, prior, PUCT, expandAll, backpropagateValue, RunMCTS)
-A faire :
-  10. Evaluator ONNX (evaluator/onnx.go)     ← nécessite un modèle entraîné
-  11. Boucle d'entraînement (Python)          ← hors du scope Go
-```
+- [De MCTS à AlphaZero](../explanation/de-mcts-a-alphazero.md) : ce que le réseau change dans la recherche
+- [Un réseau et ses gradients](../explanation/reseau-et-gradients.md) : ce qui se passe à l'intérieur
+- [Référence des interfaces](../reference/interfaces-evaluator.md)

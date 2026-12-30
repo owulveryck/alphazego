@@ -6,14 +6,17 @@
 
 ## Le constat
 
-Un LLM appelé en une seule fois (*one-shot*) peut produire des réponses
+Un LLM est un modèle de langage, comme ceux qui font marcher les assistants à qui l'on parle. Appelé en une seule fois (*one-shot*), il peut produire des réponses
 impressionnantes, mais il commet régulièrement des erreurs de raisonnement
-sur des problèmes combinatoires. Il oublie une contrainte, calcule mal un
+sur des problèmes combinatoires, où il faut comparer beaucoup de
+possibilités. Par exemple, organiser un déménagement de dix tâches dont
+certaines doivent en attendre d'autres. Il oublie une contrainte, calcule mal un
 chemin critique, ou s'engage dans un raisonnement sous-optimal sans
 possibilité de retour en arrière.
 
-Plus le modèle est petit (7B, flash-lite), plus ces erreurs sont
-fréquentes. Les gros modèles (pro, 70B+) s'en sortent mieux, mais
+Plus le modèle est petit (7B, soit 7 milliards de paramètres, ou
+flash-lite), plus ces erreurs sont fréquentes. Les gros modèles (pro,
+plus de 70 milliards) s'en sortent mieux, mais
 coûtent plus cher et sont plus lents.
 
 ## L'hypothèse

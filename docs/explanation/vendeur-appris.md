@@ -18,13 +18,15 @@ Chaque offre des données donne un exemple : la situation, et la réponse du ven
 - **Il prédit** la probabilité de chaque réponse : accepter, refuser, ne pas répondre, vendre à quelqu'un d'autre, ou demander un autre prix, de 5 % en 5 %.
 - **Il prédit aussi** ce que les vrais acheteurs ont économisé en moyenne à la fin.
 
-C'est le même réseau à deux têtes que pour le morpion. La policy, qui disait quel coup jouer, dit ici comment le vendeur va répondre. La value dit ce que vaut la situation.
+C'est le même réseau à deux sorties que pour le morpion. La policy, qui disait quel coup jouer, dit ici comment le vendeur va répondre. La value dit ce que vaut la situation. Par exemple, pour une offre de 60 $ sur un objet affiché 100 $, les vrais vendeurs acceptent dans 27 % des cas, demandent un autre prix dans 34 %, refusent dans 32 % et ne répondent pas dans 7 %. Le réseau donne ce genre de réponse, mais adaptée à chaque situation.
 
 La catégorie, le niveau de l'offre et le prix demandé sont donnés avec une entrée par valeur possible. Sans cela, le réseau faisait moins bien qu'un simple tableau après une contre-offre : il ne voyait pas qu'un vendeur qui demandait 85 % redemande souvent 85 %.
 
 ## Fait-il mieux que la formule ?
 
-Un vendeur sur dix est mis de côté et n'est jamais appris. Le test porte sur leurs 3,6 millions de réponses. La **surprise** mesure l'erreur : elle vaut 0 pour un devin, et baisse quand la vraie réponse était jugée probable.
+Un vendeur sur dix est mis de côté et n'est jamais appris. Le test porte sur leurs 3,6 millions de réponses. La **surprise** mesure l'erreur : elle vaut 0 pour un devin, et baisse quand la vraie réponse était jugée probable. Par exemple, elle vaut 0,69 si la vraie réponse était jugée probable à 50 %, et 2,3 à 10 % ([définition](../reference/glossaire.md#surprise)).
+
+Le « tableau de moyennes » est la méthode la plus simple : on range les cas par niveau d'offre, et on compte. La « formule ajustée » est celle du vendeur inventé, avec les sept réglages qui collent le mieux aux données.
 
 | Qui prédit | Toutes les réponses | Réponses simplifiées à la première offre |
 |---|---|---|
@@ -37,7 +39,7 @@ La formule ne connaît qu'une seule façon de ne pas vendre, et rien de ce qui s
 
 En moyenne, la vraie réponse est jugée 11 % plus probable par le réseau que par le tableau, et 20 % plus probable que par la formule ajustée. Les sept réglages de la formule, eux, ne veulent plus rien dire une fois ajustés : le prix minimum devient le prix affiché, et presque tout passe dans le flou. **C'est sa forme qui est fausse, pas ses réglages.**
 
-Le réseau est aussi honnête. Sur les vendeurs jamais vus :
+Le réseau est aussi honnête : quand il annonce 25 % de chances, cela arrive environ une fois sur quatre. On dit qu'il est *calibré*. Sur les vendeurs jamais vus :
 
 | Chances d'accepter annoncées | 4 % | 15 % | 25 % | 35 % | 45 % | 55 % | 65 % | 75 % |
 |---|---|---|---|---|---|---|---|---|
@@ -114,7 +116,7 @@ Ces nombres dépassent ceux du tableau précédent, car l'acheteur y accepte tou
 
 ## Limites
 
-- **Une corrélation n'est pas une cause.** Les acheteurs qui reviennent après un refus avaient peut-être reçu un message du vendeur, que les données ne contiennent pas. Sur un même objet, et pour un même prix, une deuxième offre est acceptée 2 à 3 fois plus souvent qu'une première. Les gains prévus avec plusieurs offres sont donc sans doute trop optimistes.
+- **Une corrélation n'est pas une cause** : deux choses peuvent aller ensemble sans que l'une provoque l'autre. Les acheteurs qui reviennent après un refus avaient peut-être reçu un message du vendeur, que les données ne contiennent pas. Sur un même objet, et pour un même prix, une deuxième offre est acceptée 2 à 3 fois plus souvent qu'une première. Les gains prévus avec plusieurs offres sont donc sans doute trop optimistes.
 - **Le réseau ne connaît pas l'objet.** Ni photo, ni description, ni défauts : un acheteur en sait plus que lui.
 - **Ce sont des offres écrites sur eBay, en 2012 et 2013**, sans discussion. Rien ne dit que cela vaut pour une maison ou un salaire.
 

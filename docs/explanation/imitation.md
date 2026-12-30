@@ -2,6 +2,8 @@
 
 La [table de l'auto-jeu](auto-jeu.md) retient ce qu'elle a vu, et rien d'autre. Un [réseau](reseau-et-gradients.md) devrait faire mieux : reconnaître dans une position nouvelle des motifs déjà rencontrés. L'expérience `exp/imitation` le vérifie, avant de confier l'auto-jeu au réseau.
 
+C'est la différence entre apprendre par cœur et comprendre. Par exemple, un élève qui a retenu « 7 × 8 = 56 » ne sait pas répondre à 7 × 9. Celui qui a compris la multiplication, si. On dit qu'il **généralise**.
+
 ## L'expérience
 
 1. Une table apprend le morpion en 5 000 parties d'auto-jeu.
@@ -16,7 +18,8 @@ Deux précautions rendent la mesure honnête :
 
 ## Résultats
 
-Fourchettes obtenues avec trois graines (`-seed 1`, `2` et `3`) :
+L'expérience est refaite avec trois [graines](../reference/glossaire.md#graine) (`-seed 1`, `2` et `3`), c'est-à-dire trois hasards différents, d'où les fourchettes. Trente itérations sont trente suites de coups essayées par la recherche.
+
 
 | Joueur | Coups parfaits, positions montrées | Coups parfaits, positions cachées |
 |---|---|---|
@@ -27,10 +30,12 @@ Fourchettes obtenues avec trois graines (`-seed 1`, `2` et `3`) :
 | MCTS + réseau, 30 itérations | 99 à 100 % | **plus de 99 %** |
 
 - **Le réseau généralise.** Il est presque aussi bon sur les positions cachées que sur les autres. La table, elle, dépasse le hasard seulement parce que l'auto-jeu lui avait montré une partie de ces positions.
-- **Il a moins bonne mémoire.** Sur les positions montrées, il fait un peu moins bien que son professeur. C'est le prix de la compression.
+- **Il a moins bonne mémoire.** Sur les positions montrées, il fait un peu moins bien que son professeur. C'est normal : la table a une page par position, le réseau doit tout faire tenir dans 2 442 nombres.
 - **Réseau et recherche se complètent.** Le réseau propose, MCTS vérifie. C'est l'idée centrale d'AlphaZero.
 
 ## Le point faible : la valeur
+
+La valeur est le résultat que le réseau annonce, de -1 (perdu) à 1 (gagné). Par exemple, annoncer 0,6 pour une position gagnée est une erreur de 0,4.
 
 L'erreur moyenne de valeur sur les positions cachées est de 0,42 à 0,50. Répondre toujours « match nul » donnerait 0,73 à 0,83. Le réseau a donc appris quelque chose, mais il prédit le résultat bien moins sûrement que le bon coup.
 
@@ -48,7 +53,7 @@ go run ./exp/imitation/cmd -iterations 100
 
 ## Utiliser un réseau dans MCTS
 
-`selfplay.NewNet` relie un réseau au moteur, pour tout état qui implémente `board.Tensorizable` :
+`selfplay.NewNet` relie un réseau au moteur, pour tout état qui sait se décrire avec des nombres (`board.Tensorizable`) :
 
 ```go
 network, err := neural.New(27, []int{64}, 9, 1, rng) // 27 entrées, une couche de 64 neurones, 9 actions, 1 valeur

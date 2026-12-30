@@ -1,10 +1,19 @@
 # De MCTS pur à AlphaZero
 
-Ce document explique les **modifications concrètes** que l'approche AlphaZero apporte au MCTS, en les mettant en regard du code actuel d'AlphaZeGo.
+[MCTS](mcts.md) explore des suites de coups au hasard. AlphaZero lui ajoute un **instinct** : un réseau de neurones qui, d'un coup d'œil, dit quels coups semblent bons et qui va sans doute gagner. Cette page montre ce qui change dans le code.
+
+Quatre mots reviennent partout :
+
+| Mot | Ce que c'est | Par exemple |
+|---|---|---|
+| [**Policy**](../reference/glossaire.md#policy) | L'avis du réseau sur les coups : une chance pour chacun | 92 % pour le centre, 2 % pour un coin |
+| [**Prior**](../reference/glossaire.md#prior) | La chance qu'un coup reçoit ainsi, avant toute recherche | Le centre commence avec 0,92 |
+| [**Value**](../reference/glossaire.md#value) | L'avis du réseau sur la position, de -1 (perdu) à 1 (gagné) | 0 au début d'un morpion |
+| [**Rollout**](../reference/glossaire.md#rollout) | Une partie finie au hasard, dont AlphaZero se passe | |
 
 ## Vue d'ensemble des changements
 
-| Phase | MCTS pur (code actuel) | AlphaZero |
+| Phase | MCTS pur (`NewMCTS`) | AlphaZero (`NewAlphaMCTS`) |
 |---|---|---|
 | **Selection** | UCB1 | PUCT (avec prior du policy network) |
 | **Expansion** | Ajoute 1 enfant, pas de prior | Évalue le nœud avec le NN, stocke les priors |
@@ -32,6 +41,8 @@ ucbValue := avgReward + C*math.Sqrt(math.Log(float64(n.parent.visits))/float64(n
 
 ### PUCT dans AlphaZero
 
+En mots : la moyenne obtenue, plus un bonus. Le bonus est grand pour un coup que le réseau conseille, et diminue à chaque essai. Un [exemple chiffré](../reference/formules.md#puct-polynomial-upper-confidence-trees) le montre.
+
 PUCT (Polynomial Upper Confidence Trees, variante de Rosin 2011, adaptée par Silver et al. 2017) remplace le terme d'exploration par un terme **biaisé par le policy network** :
 
 ```
@@ -44,21 +55,22 @@ Différences clés :
 
 1. **`P(s, a)`** : la probabilité a priori du coup `a` selon le policy network. Un coup jugé prometteur par le réseau est exploré en priorité.
 2. **`√N(parent)` au lieu de `√(ln N(parent))`** : croissance plus rapide, exploration plus agressive.
-3. **`1 + N(s, a)` au dénominateur** : le `+1` assure un score fini même pour les nœuds non visités (au lieu de +inf dans UCB1). Le score initial d'un nœud non visité est `C_puct × P(s, a) × √N(parent)`, proportionnel à son prior.
+3. **`C_puct`** : le réglage de la curiosité, `cpuct` dans le code. Petit, la recherche insiste sur ce qui marche. Grand, elle suit davantage les conseils du réseau, même pour des coups peu essayés. La valeur habituelle est 1,5.
+4. **`1 + N(s, a)` au dénominateur** : le `+1` assure un score fini même pour les nœuds non visités (au lieu de +inf dans UCB1). Le score initial d'un nœud non visité est `C_puct × P(s, a) × √N(parent)`, proportionnel à son prior.
 
-**Conséquence** : les nœuds ne sont plus explorés dans un ordre arbitraire. Le réseau donne une "intuition" qui concentre la recherche sur les coups pertinents. Pour le Go, cela réduit le facteur de branchement effectif de 250 à quelques dizaines.
+**Conséquence** : les nœuds ne sont plus explorés dans un ordre arbitraire. Le réseau donne une "intuition" qui concentre la recherche sur les coups pertinents. Au go, il y a environ 250 coups possibles à chaque tour : la recherche n'en regarde sérieusement que quelques dizaines.
 
 ### Nœuds non visités
 
 Avec UCB1, un nœud non visité a un score **infini**, forçant l'algorithme à essayer chaque coup au moins une fois. 
 
-Avec PUCT, un nœud non visité a un score **proportionnel à son prior**. Un coup avec un prior de 0.01 peut ne jamais être exploré si d'autres coups avec des priors de 0.3 continuent à être prometteurs. C'est l'élagage implicite du réseau.
+Avec PUCT, un nœud non visité a un score **proportionnel à son prior**. Un coup avec un prior de 0.01 peut ne jamais être exploré si d'autres coups avec des priors de 0.3 continuent à être prometteurs. Le réseau écarte ainsi des branches entières, sans que personne ne l'ait décidé.
 
 ## Changement 2 : Expansion guidée par le réseau
 
 ### Expansion actuelle
 
-Le code actuel (`mcts/expand.go`) ajoute un enfant sans aucune information à priori :
+Sans évaluateur, `mcts/expand.go` ajoute un enfant dont on ne sait rien :
 
 ```go
 child := &mctsNode{
@@ -72,7 +84,7 @@ Le nœud commence avec `wins = 0`, `visits = 0`, et sera sélectionné uniquemen
 
 ### Expansion AlphaZero
 
-Quand un nœud feuille est atteint, on appelle le réseau de neurones **une seule fois** pour obtenir les priors et les valeurs par acteur :
+Quand la recherche arrive à une situation nouvelle, au bout d'une branche, on appelle le réseau de neurones **une seule fois** pour obtenir les priors et les valeurs par acteur :
 
 ```
 (policy, values) = NeuralNetwork(state)
@@ -100,9 +112,9 @@ On backpropage ensuite `values` directement (pas de rollout).
 
 ## Changement 3 : Plus de rollout
 
-### Rollout actuel
+### Sans réseau
 
-Le code actuel (`mcts/simulate.go`) joue des coups aléatoires jusqu'à la fin :
+`mcts/simulate.go` joue des coups aléatoires jusqu'à la fin :
 
 ```go
 func (node *mctsNode) simulate() decision.ActorID {
@@ -141,9 +153,9 @@ avec `λ = 0.5`. AlphaGo Zero (2017) a montré que le rollout n'apporte rien qua
 
 ## Changement 4 : Backpropagation de valeurs continues
 
-### Backpropagation actuelle (MCTS pur)
+### Sans réseau
 
-Le code actuel propage un résultat discret (`decision.ActorID` : le gagnant, ou `Stalemate`) :
+MCTS pur propage un résultat simple (`decision.ActorID` : le gagnant, ou `Stalemate`) :
 
 ```go
 func (n *mctsNode) backpropagate(result decision.ActorID) {
@@ -172,7 +184,7 @@ func (node *mctsNode) backpropagateValue(values map[decision.ActorID]float64) {
 }
 ```
 
-Cette approche fonctionne pour tout nombre d'acteurs (1, 2, N) sans hypothèse de somme nulle. `Q(child) = wins/visits` représente la valeur du point de vue de l'acteur qui a joué le coup menant à ce nœud, ce qui est nécessaire pour que PUCT sélectionne les coups favorables à l'acteur qui choisit.
+Cette approche fonctionne pour tout nombre d'acteurs (1, 2, N), même si le gain de l'un n'est pas la perte de l'autre, comme en [négociation](negociation.md). `Q(child) = wins/visits` représente la valeur du point de vue de l'acteur qui a joué le coup menant à ce nœud, ce qui est nécessaire pour que PUCT sélectionne les coups favorables à l'acteur qui choisit.
 
 Pour les nœuds terminaux (quand le réseau n'est pas appelé), `backpropagateTerminal()` calcule la valeur à la volée pour chaque acteur :
 
@@ -225,9 +237,9 @@ Un appel au réseau de neurones est **beaucoup plus cher** qu'un rollout aléato
 
 1. Le réseau est appelé **une fois par expansion**, pas une fois par itération
 2. Sa prédiction est **bien plus informative** qu'un rollout aléatoire
-3. Sur GPU, on peut **batcher** les évaluations (évaluer plusieurs positions en parallèle)
+3. Sur une carte graphique (GPU), on peut évaluer beaucoup de positions en même temps, par lots
 
-AlphaGo Zero utilisait ~1600 itérations MCTS par coup, avec un réseau évalué sur 4 TPU. Le ratio information/calcul est largement favorable au réseau.
+AlphaGo Zero utilisait ~1600 itérations MCTS par coup, avec un réseau évalué sur 4 TPU, des processeurs de Google faits pour ce calcul. Le ratio information/calcul est largement favorable au réseau.
 
 ## Références
 

@@ -1,41 +1,65 @@
 # Documentation AlphaZeGo
 
-Cette documentation suit la [structure Divio](https://docs.divio.com/documentation-system/) :
+AlphaZero est le programme qui a appris seul les échecs et le jeu de go. Ce projet le reconstruit pas à pas, en langage Go, pour comprendre comment il marche, puis pour lui faire négocier un prix.
+
+Il est fait de quatre couches :
+
+1. **Le problème** (`decision`) dit qui doit jouer, quels coups sont possibles, et quand c'est fini.
+2. **L'évaluation** (`neural`, ou tout `mcts.Evaluator`) donne un avis immédiat sur chaque coup.
+3. **La recherche** (`mcts`) explore des suites de coups, en commençant par les plus prometteuses.
+4. **L'apprentissage** (`selfplay`) fait jouer le programme contre lui-même, pour améliorer l'évaluation.
+
+La [page d'accueil du site](https://owulveryck.github.io/alphazego/) les montre à l'œuvre sur un exemple. Cette documentation suit la [structure Divio](https://docs.divio.com/documentation-system/).
+
+## Tutoriels
+
+Apprendre en construisant, étape par étape.
+
+- [Le morpion pas à pas](tutorials/morpion-pas-a-pas.md) -- Écrire les règles du jeu, puis jouer contre une IA qui les explore
+- [Un réseau apprend le morpion seul](tutorials/apprendre-seul.md) -- Il perd 740 parties sur 1 000 au départ, et plus aucune après une dizaine de secondes d'entraînement
+- [Quel prix proposer ?](tutorials/quel-prix-proposer.md) -- Un programme qui conseille trois offres, face à un vendeur dont on connaît les habitudes
+
+## Guides pratiques (How-to)
+
+Des recettes pour un besoin précis.
+
+- [Implémenter un nouveau jeu](how-to/implementer-un-jeu.md) -- Décrire son propre problème avec `decision.State`
+- [Modéliser le hasard](how-to/modeliser-le-hasard.md) -- Un dé, une panne, ou une personne aux réponses incertaines
+- [Implémenter un Evaluator](how-to/implementer-evaluator.md) -- Guider la recherche avec une règle, des essais au hasard, ou un réseau venu d'ailleurs
+- [Brancher un réseau de neurones](how-to/integrer-reseau-neurones.md) -- Traduire une situation en nombres, et les réponses du réseau en coups
+- [Entraîner sur votre problème par auto-jeu](how-to/entrainer-un-reseau.md) -- Table ou réseau, réglages, et que faire si cela n'apprend pas
+- [Enregistrer un réseau et le relire](how-to/enregistrer-un-reseau.md) -- Garder un entraînement, et le reprendre plus tard
+- [Préparer un achat](how-to/preparer-un-achat.md) -- Demander conseil au programme pendant une négociation, et savoir jusqu'où le croire
+- [Ajouter un problème au benchmark](how-to/ajouter-probleme-benchmark.md) -- Créer un nouveau problème d'ordonnancement pour les LLM
 
 ## Comprendre (Explanation)
 
-- [Un framework générique de décision](explanation/framework-generique.md) -- Pourquoi State/PossibleMoves/Evaluate ne sont pas spécifiques aux jeux
-- [Qu'est-ce qu'un ActorID ?](explanation/agent.md) -- Le décideur générique : identifiant, convention Evaluate=ActorID, et support 1/2/N acteurs
-- [L'algorithme MCTS](explanation/mcts.md) -- Monte Carlo Tree Search : intuition, phases, et pourquoi il fonctionne
-- [AlphaGo et les réseaux de neurones](explanation/alphago-et-reseaux-de-neurones.md) -- Comment AlphaGo utilise la convolution pour guider la recherche
-- [De MCTS à AlphaZero](explanation/de-mcts-a-alphazero.md) -- PUCT, suppression des rollouts, et intégration du réseau dans l'arbre
-- [MCTS + IA générative](explanation/mcts-genai.md) -- Coupler MCTS et LLM pour améliorer le raisonnement des petits modèles (expérimental)
-- [L'auto-jeu](explanation/auto-jeu.md) -- Comment AlphaZero apprend de ses propres parties, avec une table ou un réseau
-- [Un réseau et ses gradients](explanation/reseau-et-gradients.md) -- La rétropropagation pas à pas, et sa vérification numérique
-- [Du par cœur à la généralisation](explanation/imitation.md) -- Le réseau imite la table, puis joue des positions jamais vues
-- [Négocier avec MCTS](explanation/negociation.md) -- Offres alternées, équilibre parfait en sous-jeux, et écart mesuré entre MCTS et la solution exacte
-- [Acheter à un vendeur dont on ignore le secret](explanation/vendeur-inconnu.md) -- Quelle offre faire, puis la suivante, face à un vendeur simulé : le hasard dans MCTS, l'ancrage, et le coût d'une erreur sur le vendeur
+Les idées, les mesures, et ce qui n'a pas marché.
+
+- [Un framework générique de décision](explanation/framework-generique.md) -- Ce qu'un morpion, une négociation et un diagnostic ont en commun
+- [Qu'est-ce qu'un ActorID ?](explanation/agent.md) -- Celui qui décide : un joueur, un acheteur, un planificateur, ou le hasard
+- [L'algorithme MCTS](explanation/mcts.md) -- Explorer des suites de coups, et revenir vers celles qui réussissent
+- [AlphaGo et les réseaux de neurones](explanation/alphago-et-reseaux-de-neurones.md) -- Comment un réseau a donné de l'intuition à la recherche, d'AlphaGo à MuZero
+- [De MCTS à AlphaZero](explanation/de-mcts-a-alphazero.md) -- Ce qu'un réseau change dans la recherche, étape par étape
+- [L'auto-jeu](explanation/auto-jeu.md) -- Apprendre en jouant contre soi-même, avec un cahier ou un réseau
+- [Un réseau et ses gradients](explanation/reseau-et-gradients.md) -- Comment un réseau corrige ses erreurs, et comment vérifier qu'il le fait bien
+- [Du par cœur à la généralisation](explanation/imitation.md) -- Le réseau joue bien des positions qu'il n'a jamais vues
+- [Négocier avec MCTS](explanation/negociation.md) -- Se partager une somme en proposant chacun son tour : la solution exacte, et ce que trouve le programme
+- [Acheter à un vendeur dont on ignore le secret](explanation/vendeur-inconnu.md) -- Quelle offre faire, puis la suivante, quand le vendeur cache son prix minimum
 - [Deviner les habitudes d'un vendeur](explanation/habitudes-vendeur.md) -- Ce que ses négociations passées apprennent, combien il en faut, et pourquoi il faut aussi noter les échecs
 - [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre, l'ancrage, et ce que vaut le vendeur inventé
 - [Un réseau qui répond comme un vrai vendeur](explanation/vendeur-appris.md) -- 33 millions de réponses apprises, la comparaison avec la formule, et le piège d'une recherche qui exploite les erreurs du réseau
 - [L'animation « Le prix caché »](animation/README.md) -- L'achat d'un vélo en trois minutes et demie : imiter un vendeur, s'entraîner contre lui, conseiller, vérifier
+- [MCTS + IA générative](explanation/mcts-genai.md) -- Coupler MCTS et LLM pour améliorer le raisonnement des petits modèles (expérimental)
 - [Les problèmes du benchmark](explanation/problemes-benchmark.md) -- Les 10 problèmes d'ordonnancement, leur structure, leur chemin critique et leur intérêt
 
 ## Référence
 
+Les définitions exactes, à consulter au besoin.
+
+- [Les mots du projet](reference/glossaire.md) -- MCTS, cpuct, BATNA, gradient : chaque mot technique en quelques lignes, avec un exemple
 - [ActorID](reference/agent-et-result.md) -- Type, constantes, conventions et exemples d'implémentation
-- [Formules mathématiques](reference/formules.md) -- UCB1, PUCT, UCT : définitions et dérivations
-- [Architecture du réseau de neurones](reference/architecture-reseau.md) -- Tenseurs d'entrée, blocs résiduels, têtes policy/value
+- [Formules mathématiques](reference/formules.md) -- UCB1, PUCT, la perte, le partage de Rubinstein : chacune avec un exemple chiffré
+- [Architecture du réseau de neurones](reference/architecture-reseau.md) -- Le grand réseau d'AlphaGo Zero, étage par étage
 - [Interfaces Go pour le réseau](reference/interfaces-evaluator.md) -- Spécification des interfaces `State`, `Evaluator` et `Tensorizable`
 - [Performances de MCTS](reference/benchmark-mcts-performances.md) -- Le temps et la mémoire de 10 000 itérations, avant et après optimisation
-
-## Guides pratiques (How-to)
-
-- [Intégrer un réseau de neurones dans le MCTS](how-to/integrer-reseau-neurones.md) -- Les modifications concrètes à apporter au code
-- [Implémenter un Evaluator](how-to/implementer-evaluator.md) -- Comment créer un évaluateur (uniforme, rollout, ONNX)
-- [Implémenter un nouveau jeu](how-to/implementer-un-jeu.md) -- Comment implémenter `board.State` pour connecter un jeu au MCTS
-- [Ajouter un problème au benchmark](how-to/ajouter-probleme-benchmark.md) -- Comment créer et intégrer un nouveau problème d'ordonnancement
-
-## Tutoriels
-
-- [Le morpion pas à pas](tutorials/morpion-pas-a-pas.md) -- Construire un morpion jouable contre une IA MCTS, de zéro

@@ -4,6 +4,16 @@
 
 Référence technique de l'architecture utilisée dans AlphaGo Zero / AlphaZero.
 
+| Mot | En quelques mots |
+|---|---|
+| `C x H x W` | La forme de l'entrée : C grilles empilées, de H lignes et W colonnes. Par exemple, 3 x 3 x 3 pour le morpion |
+| Conv 3x3, 256 filtres | 256 [convolutions](glossaire.md#convolution), chacune à la recherche d'un motif différent dans des carrés de 3 cases de côté |
+| BatchNorm | Remet les nombres à une échelle commune entre deux étages, pour un apprentissage plus stable |
+| ReLU, tanh, Softmax | De petits calculs appliqués aux résultats : voir [ReLU et tanh](glossaire.md#relu-et-tanh), [Softmax](glossaire.md#softmax) |
+| Bloc résiduel, *skip connection* | Un étage qui ajoute une correction à ce qu'il a reçu, au lieu de tout recalculer |
+| Linear | Un étage où chaque sortie dépend de toutes les entrées |
+| Policy, Value | Quel coup jouer, et qui va gagner : voir [Policy](glossaire.md#policy), [Value](glossaire.md#value) |
+
 ## Vue d'ensemble
 
 ```
@@ -104,7 +114,7 @@ Nombre de blocs :
 - AlphaGo Zero (version large) : **39 blocs**, 256 filtres
 - AlphaZero : **20 blocs**, 256 filtres
 
-Le skip connection résout le problème du **gradient qui s'évanouit** (vanishing gradient) et permet d'entraîner des réseaux très profonds (40+ couches).
+Pour apprendre, l'erreur doit remonter tous les étages, et elle s'affaiblit à chacun : après 40, il n'en reste presque rien. C'est le **gradient qui s'évanouit**. Le raccourci (*skip connection*) la laisse passer directement.
 
 ## Tete Policy
 
@@ -170,16 +180,16 @@ Le `tanh` borne la sortie entre -1 et +1 :
 
 | Paramètre | Valeur |
 |---|---|
-| Optimiseur | SGD avec momentum 0.9 |
-| Learning rate | 0.01 (divisé par 10 à 400k et 600k steps) |
-| Batch size | 2048 |
-| L2 régularisation | c = 10⁻⁴ |
+| Optimiseur : la façon de corriger les poids | SGD avec momentum 0.9 : de petits pas, avec un peu d'élan |
+| Learning rate : la longueur des pas | 0.01 (divisé par 10 à 400k et 600k steps) |
+| Batch size : les exemples appris ensemble | 2048 |
+| L2 régularisation : la pénalité sur les grands poids | c = 10⁻⁴ |
 | Iterations MCTS par coup | 1600 |
-| Bruit Dirichlet (α) | 0.03 |
+| [Bruit de Dirichlet](glossaire.md#bruit-de-dirichlet) (α) | 0.03 |
 | Poids du bruit (ε) | 0.25 |
-| Température (τ) | 1.0 pour les 30 premiers coups, puis → 0 |
+| [Température](glossaire.md#température) (τ) | 1.0 pour les 30 premiers coups, puis → 0 |
 | Parties de self-play | 4.9 millions |
-| Durée d'entraînement | 3 jours sur 4 TPU |
+| Durée d'entraînement | 3 jours |
 
 ## Dimensionnement pour le morpion
 

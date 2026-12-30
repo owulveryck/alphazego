@@ -151,11 +151,11 @@ Sans cette interface, un état terminal vaut 1 pour l'acteur désigné par `Stat
 
 Un état `Undecided` sans coup possible (génération des coups en échec, par exemple) n'est pas terminal : le moteur ne le soumet pas à `EvaluateTerminal` et lui donne une valeur neutre.
 
-Implémentations : `reasoning.Evaluator` (conclusions notées par le Judge) et `wardley.Evaluator` (cartes finales).
+Implémentations : `negotiation.Evaluator` et `haggling.Evaluator` (ce que chacun gagne à la fin), `reasoning.Evaluator` (conclusions notées par le Judge) et `wardley.Evaluator` (cartes finales).
 
 ## Interface Tensorizable
 
-`Tensorizable` est implémentée par les états de jeu qui savent se convertir en tenseur pour le réseau de neurones. Définie dans `decision/board/board.go`.
+`Tensorizable` est implémentée par les états qui savent se décrire avec des nombres, un [tenseur](glossaire.md#tenseur), pour un réseau de neurones. Définie dans `decision/board/board.go`.
 
 ```go
 // Tensorizable est implémenté par les états de jeu qui peuvent être convertis
@@ -244,9 +244,13 @@ bestState := m.RunMCTS(currentState, 800)
 move := bestState.(board.ActionRecorder).LastAction()
 ```
 
+Le second argument, 1.5, est [`cpuct`](glossaire.md#cpuct), le réglage de la curiosité : plus il est grand, plus la recherche essaie des coups peu explorés.
+
 En mode AlphaZero, la sélection utilise PUCT (avec les priors du policy network) au lieu de UCB1, et les values par acteur du réseau remplacent les rollouts aléatoires. Les détails internes (nœuds, PUCT, backpropagation) sont encapsulés dans le package `mcts` et ne sont pas exposés.
 
 ## Choix d'implémentation du réseau en Go
+
+Le projet a son propre réseau, le package `neural`, écrit en Go pur. Il suffit pour tous les problèmes du dépôt : voir [Brancher un réseau de neurones](../how-to/integrer-reseau-neurones.md). Pour un réseau bien plus grand, entraîné avec un autre outil, voici les possibilités :
 
 | Option | Avantages | Inconvénients |
 |---|---|---|
@@ -257,7 +261,7 @@ En mode AlphaZero, la sélection utilise PUCT (avec les priors du policy network
 
 ### Recommandation
 
-Pour ce projet : **ONNX Runtime**.
+Pour un grand réseau : **ONNX Runtime**.
 
 1. Entrainer le réseau en Python (PyTorch)
 2. Exporter en ONNX : `torch.onnx.export(model, ...)`
