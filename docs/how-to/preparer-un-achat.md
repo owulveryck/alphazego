@@ -72,7 +72,7 @@ Ces règles viennent de 28 millions de négociations sur eBay :
 
 ## Jusqu'où faire confiance au programme
 
-- **Son vendeur est inventé.** Il suit une formule, et discute plus que les vrais vendeurs d'eBay. Avec `-past`, les réglages de la formule changent, mais pas la formule.
+- **Son vendeur est inventé.** Il suit une [formule](../explanation/vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas), et discute plus que les vrais vendeurs d'eBay. Avec `-past`, on change ses réglages, par exemple sa patience, mais pas la formule elle-même.
 - **Une première offre à 45 % vient de cette formule**, qui suppose que l'ancrage existe. Sur eBay, 50 à 65 % ont mieux marché.
 - **eBay n'est pas toute la vie.** Les offres y sont écrites, et limitées à trois. Une voiture ou un appartement se négocient autrement.
 

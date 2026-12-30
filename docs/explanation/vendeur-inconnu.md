@@ -39,9 +39,9 @@ Les prix sont donnés en part du prix affiché. Les exemples sont pour un objet 
 
 L'acheteur a droit à quatre offres.
 
-### La formule, pas à pas
+### La formule du vendeur, pas à pas
 
-Une formule fixe donne la réponse du vendeur (`answer()` dans `habits.go`). Sa forme vient du bon sens, pas d'une étude. Exemple avec un prix affiché de 1 000 €, un minimum secret de 800 € et une première offre de 400 € :
+La **formule du vendeur** est la règle qui donne sa réponse à chaque offre : quel prix il demande, et le risque qu'il s'en aille. Elle est inventée : sa forme vient du bon sens, pas d'une étude. [La voici en trois lignes](../reference/formules.md#formule-du-vendeur). Et la voici étape par étape (`answer()` dans `habits.go`), avec un prix affiché de 1 000 €, un minimum secret de 800 € et une première offre de 400 € :
 
 1. **Ancrage.** Le vendeur parcourt 30 % du chemin entre son minimum et cette offre : `800 - 0,3 × (800 - 400)`. Son minimum descend à **680 €**. Seule la première offre a cet effet, et seulement si elle est sous son minimum.
 2. **Concession.** Il baisse son prix de 40 % du chemin vers ce minimum : `1 000 - 0,4 × (1 000 - 680)`, soit 872 €, arrondi au pas supérieur : **900 €**. À la dernière offre, il va directement à son minimum.
@@ -141,7 +141,7 @@ Se tromper sur l'ancrage coûte 3 à 10 %. Se tromper sur la **susceptibilité**
 
 ## Limites
 
-- **Le vendeur est inventé, et il n'est pas réaliste.** Comparé à 28 millions de négociations eBay, il discute trop et croit trop à l'ancrage : voir [Ce que font les vrais vendeurs](vraies-negociations.md). Aucun de ses paramètres ne vient d'une donnée réelle, et la formule elle-même est une hypothèse. Si elle décrit mal les vrais vendeurs, les conseils seront mauvais sans que le programme le sache.
+- **Le vendeur est inventé, et il n'est pas réaliste.** Comparé à 28 millions de négociations eBay, il discute trop et croit trop à l'ancrage : voir [Ce que font les vrais vendeurs](vraies-negociations.md). Aucun de ses paramètres ne vient d'une donnée réelle, et la [formule du vendeur](#la-formule-du-vendeur-pas-à-pas) elle-même est une hypothèse. Si elle décrit mal les vrais vendeurs, les conseils seront mauvais sans que le programme le sache.
 - **Les habitudes sont supposées connues.** Seul le prix minimum est secret ici. [Deviner les habitudes d'un vendeur](habitudes-vendeur.md) lève cette limite, à partir de ses négociations passées.
 - **Les pas ne peuvent pas être très fins.** À 1 %, il y a 70 premières offres possibles. Même avec un million d'essais, MCTS conseille de commencer à 69 %, bien au-dessus de ce qu'il trouve avec des pas plus larges. La commande refuse donc les pas de moins de 2,5 %. Un réseau qui propose les bonnes offres à essayer pourrait lever cette limite : c'est le rôle de la policy dans [AlphaZero](de-mcts-a-alphazero.md).
 - **Un seul enjeu**, le prix. Voss conseille aussi de négocier le reste : délai, garantie, paiement.

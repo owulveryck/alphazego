@@ -48,7 +48,7 @@ Les idées, les mesures, et ce qui n'a pas marché.
 - [Acheter à un vendeur dont on ignore le secret](explanation/vendeur-inconnu.md) -- Quelle offre faire, puis la suivante, quand le vendeur cache son prix minimum
 - [Deviner les habitudes d'un vendeur](explanation/habitudes-vendeur.md) -- Ce que ses négociations passées apprennent, combien il en faut, et pourquoi il faut aussi noter les échecs
 - [Ce que font les vrais vendeurs](explanation/vraies-negociations.md) -- 28 millions de négociations eBay : la première offre, l'ancrage, et ce que vaut le vendeur inventé
-- [Un réseau qui répond comme un vrai vendeur](explanation/vendeur-appris.md) -- 33 millions de réponses apprises, la comparaison avec la formule, et le piège d'une recherche qui exploite les erreurs du réseau
+- [Un réseau qui répond comme un vrai vendeur](explanation/vendeur-appris.md) -- 33 millions de réponses apprises, la comparaison avec le vendeur inventé, et le piège d'une recherche qui exploite les erreurs du réseau
 - [L'animation « Le prix caché »](animation/README.md) -- L'achat d'un vélo en trois minutes et demie : imiter un vendeur, s'entraîner contre lui, conseiller, vérifier
 - [MCTS + IA générative](explanation/mcts-genai.md) -- Coupler MCTS et LLM pour améliorer le raisonnement des petits modèles (expérimental)
 - [Les problèmes du benchmark](explanation/problemes-benchmark.md) -- Les 10 problèmes d'ordonnancement, leur structure, leur chemin critique et leur intérêt
@@ -59,7 +59,7 @@ Les définitions exactes, à consulter au besoin.
 
 - [Les mots du projet](reference/glossaire.md) -- MCTS, cpuct, BATNA, gradient : chaque mot technique en quelques lignes, avec un exemple
 - [ActorID](reference/agent-et-result.md) -- Type, constantes, conventions et exemples d'implémentation
-- [Formules mathématiques](reference/formules.md) -- UCB1, PUCT, la perte, le partage de Rubinstein : chacune avec un exemple chiffré
+- [Formules mathématiques](reference/formules.md) -- UCB1, PUCT, la perte, le partage de Rubinstein, la réponse du vendeur simulé : chacune avec un exemple chiffré
 - [Architecture du réseau de neurones](reference/architecture-reseau.md) -- Le grand réseau d'AlphaGo Zero, étage par étage
 - [Interfaces Go pour le réseau](reference/interfaces-evaluator.md) -- Spécification des interfaces `State`, `Evaluator` et `Tensorizable`
 - [Performances de MCTS](reference/benchmark-mcts-performances.md) -- Le temps et la mémoire de 10 000 itérations, avant et après optimisation

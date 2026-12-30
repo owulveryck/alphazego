@@ -49,7 +49,7 @@ Cela vaut pour des offres écrites sur eBay, et pour la première contre-offre. 
 
 ## Le vendeur inventé est-il réaliste ?
 
-Non. Voici les réponses immédiates à une première offre de 60 % :
+Non. Voici ce que répondent les vrais vendeurs, et ce que répond [notre formule](vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas), aussitôt après une première offre de 60 % :
 
 | | Accepte | Discute | Refuse ou ne répond pas |
 |---|---|---|---|

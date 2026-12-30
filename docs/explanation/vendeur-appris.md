@@ -6,7 +6,7 @@ Une [animation](../animation/README.md) raconte tout cela sur l'achat d'un vélo
 
 En résumé :
 
-- **Le réseau prédit mieux** que la formule et qu'un tableau de moyennes, sur des vendeurs jamais vus. Quand il annonce 25 % de chances d'accepter, c'est 24 % en vrai.
+- **Le réseau prédit mieux** que la [formule du vendeur inventé](vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas) et qu'un tableau de moyennes, sur des vendeurs jamais vus. Quand il annonce 25 % de chances d'accepter, c'est 24 % en vrai.
 - **Son conseil pour la première offre ne rapporte pas plus** que la règle « toujours 65 % ».
 - **Revenir après un refus rapporte le plus** : 40 %, puis 60 %, puis 80 % du prix affiché. Plus de la moitié des vrais acheteurs abandonnent au premier refus.
 
@@ -22,11 +22,11 @@ C'est le même réseau à deux sorties que pour le morpion. La policy, qui disai
 
 La catégorie, le niveau de l'offre et le prix demandé sont donnés avec une entrée par valeur possible. Sans cela, le réseau faisait moins bien qu'un simple tableau après une contre-offre : il ne voyait pas qu'un vendeur qui demandait 85 % redemande souvent 85 %.
 
-## Fait-il mieux que la formule ?
+## Fait-il mieux que la formule du vendeur ?
 
 Un vendeur sur dix est mis de côté et n'est jamais appris. Le test porte sur leurs 3,6 millions de réponses. La **surprise** mesure l'erreur : elle vaut 0 pour un devin, et baisse quand la vraie réponse était jugée probable. Par exemple, elle vaut 0,69 si la vraie réponse était jugée probable à 50 %, et 2,3 à 10 % ([définition](../reference/glossaire.md#surprise)).
 
-Le « tableau de moyennes » est la méthode la plus simple : on range les cas par niveau d'offre, et on compte. La « formule ajustée » est celle du vendeur inventé, avec les sept réglages qui collent le mieux aux données.
+Le « tableau de moyennes » est la méthode la plus simple : on range les cas par niveau d'offre, et on compte. La « formule ajustée » est la [formule du vendeur inventé](vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas), avec les sept réglages qui collent le mieux aux données.
 
 | Qui prédit | Toutes les réponses | Réponses simplifiées à la première offre |
 |---|---|---|
