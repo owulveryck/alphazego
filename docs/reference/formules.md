@@ -109,6 +109,16 @@ C_puct(s) = log((1 + N(s) + C_base) / C_base) + C_init
 
 avec `C_base = 19652` et `C_init = 1.25`. Cela augmente l'exploration pour les nœuds très visités.
 
+### Valeur Q : moyenne ou meilleur coup
+
+Par défaut, `Q(s, a)` est la moyenne des valeurs de tous les essais passés par `a`, comme dans AlphaZero. Avec l'option `mcts.WithBestMoveBackup()`, la valeur d'un état est celle de son meilleur enfant visité, pour l'acteur `i` qui y choisit :
+
+```
+V(s) = V(s·a*)   avec   a* = argmax_a V_i(s·a),  N(s, a) > 0
+```
+
+`V` contient une valeur par acteur : tous reprennent celle de l'enfant `a*`. Pour les compromis entre les deux, voir [L'auto-jeu](../explanation/auto-jeu.md).
+
 ---
 
 ## Ajout de bruit de Dirichlet à la racine

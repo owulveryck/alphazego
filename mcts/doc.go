@@ -25,6 +25,9 @@
 //  3. Simulation: random rollout until a terminal state.
 //  4. Backpropagation: propagate the result back up to the root.
 //
+// To get the visit count of every move instead of the best one, for instance
+// to train a policy, use [MCTS.Search].
+//
 // # AlphaZero Mode
 //
 // Create an [MCTS] instance with [NewAlphaMCTS], providing an
@@ -48,6 +51,10 @@
 // actors and 0 for a stalemate. An evaluator that also implements
 // [TerminalEvaluator] can grade terminal states instead, for problems where
 // being finished does not mean being right.
+//
+// By default the value of a state is the average of all the trials going
+// through it. [WithBestMoveBackup] uses the value of its best explored move
+// instead.
 //
 // After all iterations, the child of the root with the most visits is
 // selected as the best move.

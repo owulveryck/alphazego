@@ -38,6 +38,10 @@ Le moteur [MCTS](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts) travai
 
 L'`Evaluator` est le point d'injection de la connaissance du domaine. Il peut être un réseau de neurones (ONNX), un rollout, une heuristique, un modèle de langage, ou toute autre source d'évaluation. S'il implémente aussi [`TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator), il note les états terminaux, pour les problèmes où « terminé » ne veut pas dire « réussi ».
 
+### Auto-jeu (`selfplay`)
+
+Le package `selfplay` implémente la boucle d'apprentissage d'AlphaZero : MCTS joue contre lui-même, et ses parties améliorent l'évaluateur qui le guide. Une table remplace pour l'instant le réseau de neurones. Il fonctionne avec tout `decision.State`.
+
 ### Jeux de plateau (`decision/board`)
 
 Le package [`board`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board) spécialise `State` pour les jeux de plateau avec l'interface `Boarder` (= `State` + `ActionRecorder`) et `Tensorizable` pour la conversion en tenseur.
@@ -45,6 +49,10 @@ Le package [`board`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision
 ### Morpion (`decision/board/samples/tictactoe`)
 
 Le [morpion](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe) est l'implémentation de référence. Il sert à valider le moteur MCTS sur un jeu simple avant d'attaquer des domaines plus complexes.
+
+### Négociation (`decision/samples/negotiation`)
+
+Un marchandage à offres alternées entre deux parties, avec coût du temps et solution de repli (BATNA). Ce problème n'est pas un jeu de plateau, et un échec peut faire perdre les deux parties. L'équilibre exact y est calculable, ce qui permet de mesurer l'écart avec MCTS.
 
 ## Utilisation
 
@@ -60,6 +68,7 @@ best := m.RunMCTS(state, 800)
 
 ```bash
 go run decision/board/samples/tictactoe/cmd/main.go  # jouer au morpion contre l'IA
+go run ./decision/samples/negotiation/cmd            # deux IA négocient un partage
 ```
 
 ## Structure
@@ -68,12 +77,16 @@ go run decision/board/samples/tictactoe/cmd/main.go  # jouer au morpion contre l
 decision/              Problème de décision générique (State, ActorID)
 decision/board/        Abstractions plateau (Boarder, ActionRecorder, Tensorizable)
 decision/board/samples/tictactoe/  Morpion (implémentation de référence)
+decision/samples/negotiation/      Marchandage à offres alternées
 mcts/                  Moteur MCTS (UCB1, PUCT, Evaluator)
+selfplay/              Apprentissage par auto-jeu (Table, Trainer)
 ```
 
 ## Documentation
 
 - [Framework générique](docs/explanation/framework-generique.md) -- pourquoi State est plus qu'un jeu
+- [L'auto-jeu](docs/explanation/auto-jeu.md) -- comment AlphaZero apprend de ses propres parties
+- [Négocier avec MCTS](docs/explanation/negociation.md) -- offres alternées et comparaison à l'équilibre exact
 - [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications

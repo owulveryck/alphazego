@@ -1,6 +1,7 @@
 package mcts
 
 import (
+	"maps"
 	"math/rand"
 
 	"github.com/owulveryck/alphazego/decision"
@@ -38,18 +39,26 @@ type MCTS struct {
 	// expandErrors compte les itérations perdues à cause d'une erreur
 	// dans expandAll (policy incompatible avec les coups possibles).
 	expandErrors int
+	// bestMoveBackup remplace la moyenne par la valeur du meilleur coup
+	// (voir WithBestMoveBackup).
+	bestMoveBackup bool
 }
 
 // NewAlphaMCTS initialise un MCTS guidé par un réseau de neurones (style AlphaZero).
 // L'évaluateur fournit une policy (priors) et une value pour chaque position,
 // remplaçant les rollouts aléatoires. Le paramètre cpuct contrôle l'exploration
-// dans la formule PUCT (typiquement entre 1.0 et 5.0).
-func NewAlphaMCTS(eval Evaluator, cpuct float64) *MCTS {
-	return &MCTS{
+// dans la formule PUCT (typiquement entre 1.0 et 5.0). Les options, comme
+// [WithBestMoveBackup], sont facultatives.
+func NewAlphaMCTS(eval Evaluator, cpuct float64, opts ...Option) *MCTS {
+	m := &MCTS{
 		evaluator: eval,
 		cpuct:     cpuct,
 		rng:       rand.New(rand.NewSource(rand.Int63())),
 	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
 }
 
 // allocNode retourne un *mctsNode pré-alloué depuis le batch courant.
@@ -81,6 +90,15 @@ func (m *MCTS) newNode(s decision.State, parent *mctsNode) *mctsNode {
 // It takes the current state 's' and the number of iterations 'iterations' as input.
 // It returns the state resulting from the best move found.
 func (m *MCTS) RunMCTS(s decision.State, iterations int) decision.State {
+	bestChild := m.search(s, iterations).selectBestMove()
+	if bestChild == nil {
+		return s
+	}
+	return bestChild.state
+}
+
+// search construit l'arbre de recherche depuis s et retourne sa racine.
+func (m *MCTS) search(s decision.State, iterations int) *mctsNode {
 	root := m.newNode(s, nil)
 	// nil si l'evaluator ne note pas lui-même les états terminaux.
 	terminalEval, _ := m.evaluator.(TerminalEvaluator)
@@ -107,7 +125,13 @@ func (m *MCTS) RunMCTS(s decision.State, iterations int) decision.State {
 					m.expandErrors++
 					continue
 				}
-				node.backpropagateValue(values)
+				if m.bestMoveBackup {
+					// Copie : ces valeurs sont conservées dans l'arbre, et
+					// l'évaluateur peut réutiliser sa map.
+					node.backpropagateBest(maps.Clone(values))
+				} else {
+					node.backpropagateValue(values)
+				}
 			} else {
 				expandedNode := node.expand()
 				if expandedNode == nil {
@@ -124,9 +148,14 @@ func (m *MCTS) RunMCTS(s decision.State, iterations int) decision.State {
 				if terminalEval != nil && node.isTerminal() {
 					values = node.evaluateTerminal(terminalEval)
 				}
-				if values != nil {
+				switch {
+				case m.bestMoveBackup && values != nil:
+					node.backpropagateBest(values)
+				case m.bestMoveBackup:
+					node.backpropagateBest(node.outcomeValues())
+				case values != nil:
 					node.backpropagateValue(values)
-				} else {
+				default:
 					node.backpropagateTerminal()
 				}
 			} else {
@@ -137,12 +166,7 @@ func (m *MCTS) RunMCTS(s decision.State, iterations int) decision.State {
 		}
 	}
 
-	bestChild := root.selectBestMove()
-	if bestChild == nil {
-		return s
-	}
-
-	return bestChild.state
+	return root
 }
 
 // ExpandErrors retourne le nombre d'itérations perdues à cause d'une erreur

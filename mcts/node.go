@@ -87,6 +87,11 @@ type mctsNode struct {
 	// d'où le booléen séparé.
 	terminalValuesComputed bool
 	terminalValues         map[decision.ActorID]float64
+
+	// values est la valeur du nœud pour chaque acteur. Utilisé uniquement
+	// avec WithBestMoveBackup. La map est partagée avec les ancêtres qui
+	// reprennent cette valeur : elle ne doit pas être modifiée.
+	values map[decision.ActorID]float64
 }
 
 // isTerminal returns true if this node represents a terminal state (win, loss, or draw).
