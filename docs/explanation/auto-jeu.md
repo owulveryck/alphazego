@@ -22,13 +22,50 @@ Pour chaque état d'une partie, on retient :
 | AlphaZero | Package `selfplay` |
 |---|---|
 | Réseau de neurones | `Table`, indexée par `State.ID()` |
-| Descente de gradient | Moyenne glissante, avec un pas minimal `MinRate` |
+| Descente de gradient | Moyenne glissante, avec un pas minimal `Table.MinRate` |
 | Cible de policy (visites) | `mcts.Search(...).Policy()` |
 | Bruit de Dirichlet à la racine | `NoiseWeight`, `NoiseAlpha` |
 | Coup tiré selon les visites | Pendant toute la partie, sans baisse de température |
 | Valeur unique, somme nulle | Une valeur par acteur |
 
 La différence essentielle est la **généralisation**. Un réseau reconnaît une position voisine de celles qu'il a vues. La table, elle, ne sait rien d'un état jamais rencontré. Elle suffit quand les états sont peu nombreux.
+
+## Table ou réseau : l'interface `Learner`
+
+`Trainer` ne connaît que cette interface :
+
+```go
+type Learner interface {
+    mcts.Evaluator                // guider la recherche
+    Learn(game []Example) error   // apprendre d'une partie terminée
+}
+```
+
+`Table` et `Net` l'implémentent. On peut donc remplacer l'une par l'autre sans changer la boucle :
+
+```go
+network, err := neural.New(27, 64, 9, rng)
+// gérer err
+trainer, err := selfplay.NewTrainer(selfplay.NewNet(network), selfplay.DefaultConfig(), rng)
+```
+
+### Première mesure du réseau
+
+Au morpion, part de coups parfaits sans recherche, sur toutes les positions où l'on peut se tromper (trois graines, réseau de 64 neurones) :
+
+| Parties | Table | Réseau |
+|---|---|---|
+| 0 | 41 % (hasard) | 32 à 43 % |
+| 300 | 49 % | 49 à 52 % |
+| 1 000 | 55 à 56 % | 54 à 58 % |
+| 3 000 | 62 à 66 % | **68 à 72 %** |
+
+Le réseau apprend seul et finit devant la table, mais reste loin des 92 à 95 % obtenus [en imitant un professeur](imitation.md) sur des positions cachées. Le même réseau peut donc faire mieux : c'est la façon de l'entraîner qui limite.
+
+Son erreur de valeur, surtout, reste entre 0,69 et 0,75, à peine mieux que répondre toujours « match nul » (0,77). Deux explications sont possibles, et restent à départager :
+
+- **Des exemples trop liés.** `Net.Learn` fait un seul pas de gradient, sur une seule partie, dont tous les états partagent le même résultat. Une mémoire des parties récentes, où piocher des exemples variés, est la réponse d'AlphaZero.
+- **Des résultats bruités.** Les coups tirés au sort font parfois perdre une position gagnante.
 
 ## Résultats sur la négociation
 

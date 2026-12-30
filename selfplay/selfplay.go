@@ -22,8 +22,6 @@ type Config struct {
 	// NoiseAlpha est la concentration du bruit : plus elle est faible, plus le
 	// bruit se concentre sur quelques coups.
 	NoiseAlpha float64
-	// MinRate est le pas d'apprentissage minimal, dans [0, 1].
-	MinRate float64
 	// BestMoveBackup active [mcts.WithBestMoveBackup] pendant l'auto-jeu. La
 	// recherche qui utilise ensuite la table devrait faire de même.
 	BestMoveBackup bool
@@ -31,7 +29,7 @@ type Config struct {
 
 // DefaultConfig retourne des réglages adaptés aux petits problèmes.
 func DefaultConfig() Config {
-	return Config{Iterations: 200, Cpuct: 1.5, NoiseWeight: 0.25, NoiseAlpha: 0.5, MinRate: 0.02}
+	return Config{Iterations: 200, Cpuct: 1.5, NoiseWeight: 0.25, NoiseAlpha: 0.5}
 }
 
 func (c Config) validate() error {
@@ -45,73 +43,63 @@ func (c Config) validate() error {
 		return errors.New("selfplay: NoiseWeight doit être dans [0, 1]")
 	case c.NoiseWeight > 0 && !(c.NoiseAlpha > 0):
 		return errors.New("selfplay: NoiseAlpha doit être strictement positif")
-	case !(c.MinRate >= 0 && c.MinRate <= 1):
-		return errors.New("selfplay: MinRate doit être dans [0, 1]")
 	}
 	return nil
 }
 
-// Trainer améliore une [Table] en la faisant jouer contre elle-même.
+// Trainer améliore un [Learner] en le faisant jouer contre lui-même.
 type Trainer struct {
-	table *Table
-	cfg   Config
-	rng   *rand.Rand
+	learner Learner
+	cfg     Config
+	rng     *rand.Rand
 }
 
 // NewTrainer crée un entraîneur. À rng et configuration identiques,
 // l'entraînement est reproductible.
-func NewTrainer(table *Table, cfg Config, rng *rand.Rand) (*Trainer, error) {
+func NewTrainer(learner Learner, cfg Config, rng *rand.Rand) (*Trainer, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
-	return &Trainer{table: table, cfg: cfg, rng: rng}, nil
+	return &Trainer{learner: learner, cfg: cfg, rng: rng}, nil
 }
 
-// example est un exemple d'apprentissage : pour un état, les coups que la
-// recherche a préférés et les gains obtenus en fin de partie.
-type example struct {
-	id     string
-	policy []float64
-	values map[decision.ActorID]float64
-}
-
-// Train joue games parties depuis start et met la table à jour après chacune.
+// Train joue games parties depuis start. Le [Learner] apprend après chacune.
 func (t *Trainer) Train(start decision.State, games int) error {
 	for range games {
 		examples, err := t.play(start)
 		if err != nil {
 			return err
 		}
-		for _, ex := range examples {
-			t.table.learn(ex, t.cfg.MinRate)
+		if err := t.learner.Learn(examples); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
 // play joue une partie et retourne un exemple par décision.
-func (t *Trainer) play(state decision.State) ([]example, error) {
-	var examples []example
+func (t *Trainer) play(state decision.State) ([]Example, error) {
+	var examples []Example
 	actors := map[decision.ActorID]bool{}
 	var opts []mcts.Option
 	if t.cfg.BestMoveBackup {
 		opts = append(opts, mcts.WithBestMoveBackup())
 	}
 	for state.Evaluate() == decision.Undecided {
-		eval := &rootNoise{Table: t.table, trainer: t}
+		eval := &rootNoise{Evaluator: t.learner, trainer: t}
 		result := mcts.NewAlphaMCTS(eval, t.cfg.Cpuct, opts...).Search(state, t.cfg.Iterations)
 		policy := result.Policy()
 		if policy == nil {
 			return nil, errors.New("selfplay: aucun coup exploré depuis un état non terminal")
 		}
-		examples = append(examples, example{id: state.ID(), policy: policy})
+		examples = append(examples, Example{State: state, Policy: policy})
 		actors[state.CurrentActor()] = true
 		// Le coup est tiré au sort selon les visites, pour varier les parties.
 		state = result.Moves[t.sample(policy)]
 	}
 	values := t.outcome(state, actors)
 	for i := range examples {
-		examples[i].values = values
+		examples[i].Values = values
 	}
 	return examples, nil
 }
@@ -119,7 +107,7 @@ func (t *Trainer) play(state decision.State) ([]example, error) {
 // outcome retourne la valeur de l'état terminal pour chaque acteur, avec la
 // même convention que le moteur.
 func (t *Trainer) outcome(state decision.State, actors map[decision.ActorID]bool) map[decision.ActorID]float64 {
-	if values := t.table.EvaluateTerminal(state); values != nil {
+	if values := evaluateTerminal(t.learner, state); values != nil {
 		return values
 	}
 	winner := state.Evaluate()
@@ -156,14 +144,14 @@ func (t *Trainer) sample(policy []float64) int {
 // rootNoise ajoute du bruit aux priors du premier état évalué, qui est toujours
 // la racine de la recherche. Il ne sert qu'à une seule recherche.
 type rootNoise struct {
-	*Table
+	mcts.Evaluator
 	trainer *Trainer
 	done    bool
 }
 
-// Evaluate retourne l'évaluation de la table, bruitée pour la racine.
+// Evaluate retourne l'évaluation d'origine, bruitée pour la racine.
 func (r *rootNoise) Evaluate(state decision.State) ([]float64, map[decision.ActorID]float64) {
-	policy, values := r.Table.Evaluate(state)
+	policy, values := r.Evaluator.Evaluate(state)
 	if r.done {
 		return policy, values
 	}
@@ -173,11 +161,25 @@ func (r *rootNoise) Evaluate(state decision.State) ([]float64, map[decision.Acto
 		return policy, values
 	}
 	noise := dirichlet(r.trainer.rng, r.trainer.cfg.NoiseAlpha, len(policy))
-	noisy := make([]float64, len(policy)) // ne pas modifier la table
+	noisy := make([]float64, len(policy)) // ne pas modifier la policy d'origine
 	for i, p := range policy {
 		noisy[i] = (1-w)*p + w*noise[i]
 	}
 	return noisy, values
+}
+
+// EvaluateTerminal transmet les notes de l'évaluateur d'origine, s'il en donne.
+func (r *rootNoise) EvaluateTerminal(state decision.State) map[decision.ActorID]float64 {
+	return evaluateTerminal(r.Evaluator, state)
+}
+
+// evaluateTerminal retourne les notes de e pour un état terminal, ou nil, donc
+// la valeur par défaut du moteur, si e ne note pas les états terminaux.
+func evaluateTerminal(e mcts.Evaluator, state decision.State) map[decision.ActorID]float64 {
+	if te, ok := e.(mcts.TerminalEvaluator); ok {
+		return te.EvaluateTerminal(state)
+	}
+	return nil
 }
 
 // dirichlet tire un vecteur de n probabilités selon une loi de Dirichlet

@@ -1,6 +1,7 @@
 package selfplay
 
 import (
+	"errors"
 	"math"
 	"math/rand"
 	"testing"
@@ -23,9 +24,9 @@ func newNegotiation(t *testing.T, rounds int) *negotiation.Negotiation {
 	return n
 }
 
-func newTrainer(t *testing.T, table *Table, cfg Config, seed int64) *Trainer {
+func newTrainer(t *testing.T, learner Learner, cfg Config, seed int64) *Trainer {
 	t.Helper()
-	trainer, err := NewTrainer(table, cfg, rand.New(rand.NewSource(seed)))
+	trainer, err := NewTrainer(learner, cfg, rand.New(rand.NewSource(seed)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +39,6 @@ func TestNewTrainer_InvalidConfig(t *testing.T) {
 		"cpuct":       func(c *Config) { c.Cpuct = 0 },
 		"noiseWeight": func(c *Config) { c.NoiseWeight = 1.1 },
 		"noiseAlpha":  func(c *Config) { c.NoiseAlpha = 0 },
-		"minRate":     func(c *Config) { c.MinRate = math.NaN() },
 	} {
 		cfg := DefaultConfig()
 		change(&cfg)
@@ -50,22 +50,31 @@ func TestNewTrainer_InvalidConfig(t *testing.T) {
 
 func TestTable_Learn(t *testing.T) {
 	table := NewTable(Uniform{})
-	ex := func(p, v float64) example {
-		return example{id: "s", policy: []float64{p, 1 - p}, values: map[decision.ActorID]float64{1: v}}
+	table.MinRate = 0.5
+	state := deadEnd{} // seul son identifiant compte ici
+	learn := func(p, v float64) *entry {
+		t.Helper()
+		ex := Example{State: state, Policy: []float64{p, 1 - p}, Values: map[decision.ActorID]float64{1: v}}
+		if err := table.Learn([]Example{ex}); err != nil {
+			t.Fatal(err)
+		}
+		return table.entries[state.ID()]
 	}
 	// Moyenne tant que 1/n dépasse le pas minimal.
-	table.learn(ex(1, 1), 0.5)
-	table.learn(ex(0, -1), 0.5)
-	if e := table.entries["s"]; e.policy[0] != 0.5 || e.values[1] != 0 {
+	learn(1, 1)
+	if e := learn(0, -1); e.policy[0] != 0.5 || e.values[1] != 0 {
 		t.Errorf("après 2 exemples : %+v", e)
 	}
 	// Ensuite, pas minimal : 1/3 serait la moyenne, on attend 1/2.
-	table.learn(ex(1, 1), 0.5)
-	if e := table.entries["s"]; e.policy[0] != 0.75 || e.values[1] != 0.5 {
+	if e := learn(1, 1); e.policy[0] != 0.75 || e.values[1] != 0.5 {
 		t.Errorf("après 3 exemples : %+v", e)
 	}
 	if table.Len() != 1 {
 		t.Errorf("Len() = %d", table.Len())
+	}
+	table.MinRate = math.NaN()
+	if err := table.Learn(nil); err == nil {
+		t.Error("erreur attendue pour un pas invalide")
 	}
 }
 
@@ -144,6 +153,17 @@ func TestTrain_BestMoveBackup(t *testing.T) {
 	}
 }
 
+// failing est un Learner qui refuse d'apprendre.
+type failing struct{ Uniform }
+
+func (failing) Learn([]Example) error { return errors.New("refus") }
+
+func TestTrain_LearnError(t *testing.T) {
+	if err := newTrainer(t, failing{}, DefaultConfig(), 1).Train(tictactoe.NewTicTacToe(), 1); err == nil {
+		t.Error("l'erreur de Learn doit être retournée")
+	}
+}
+
 // policyPlay joue le coup préféré de la table, sans aucune recherche.
 func policyPlay(e mcts.Evaluator, s decision.State) decision.State {
 	policy, _ := e.Evaluate(s)
@@ -211,8 +231,8 @@ func TestTrain_NoMoves(t *testing.T) {
 func TestRootNoise(t *testing.T) {
 	cfg := DefaultConfig()
 	table := NewTable(Uniform{})
-	table.learn(example{id: tictactoe.NewTicTacToe().ID(), policy: []float64{1, 0, 0, 0, 0, 0, 0, 0, 0}}, 0)
-	eval := &rootNoise{Table: table, trainer: newTrainer(t, table, cfg, 1)}
+	table.learn(Example{State: tictactoe.NewTicTacToe(), Policy: []float64{1, 0, 0, 0, 0, 0, 0, 0, 0}})
+	eval := &rootNoise{Evaluator: table, trainer: newTrainer(t, table, cfg, 1)}
 
 	noisy, _ := eval.Evaluate(tictactoe.NewTicTacToe())
 	var sum float64
@@ -227,7 +247,7 @@ func TestRootNoise(t *testing.T) {
 	}
 
 	cfg.NoiseWeight = 0
-	eval = &rootNoise{Table: table, trainer: newTrainer(t, table, cfg, 1)}
+	eval = &rootNoise{Evaluator: table, trainer: newTrainer(t, table, cfg, 1)}
 	if clean, _ := eval.Evaluate(tictactoe.NewTicTacToe()); clean[0] != 1 {
 		t.Errorf("bruit nul : priors inchangés attendus, obtenu %v", clean)
 	}
