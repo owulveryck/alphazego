@@ -7,17 +7,34 @@ Implémentation d'AlphaZero en Go, from scratch.
 
 ## Principe
 
-Le projet s'articule autour de trois couches d'abstraction :
+Le projet s'articule autour de quatre couches. Chacune ne connaît que celles du dessous :
 
 ```
-decision.State           -- problème de décision séquentiel générique
-    board.Boarder        -- spécialisation pour les jeux de plateau
-        tictactoe        -- implémentation concrète (morpion)
+4. Apprentissage   selfplay   fait jouer la recherche contre elle-même, et améliore l'évaluation
+3. Recherche       mcts       explore les suites possibles et choisit un coup
+2. Évaluation      Evaluator  dit quels coups essayer, et ce que vaut une situation
+1. Problème        decision   décrit une situation et les coups possibles
 ```
 
-### Décision générique (`decision`)
+Changer de problème ne touche pas à la recherche, et changer d'évaluation (table, réseau de neurones, LLM) non plus. AlphaZero est la boucle entre les couches 2, 3 et 4 : l'évaluation guide la recherche, la recherche joue mieux que l'évaluation seule, et ses parties servent d'exemples pour améliorer l'évaluation.
 
-Le package `decision` définit [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State), une interface pour tout problème de décision séquentiel à un ou plusieurs acteurs : jeux, négociations, planification, diagnostic, etc.
+Chaque couche est définie par de petites interfaces. Seules `State` et, pour guider la recherche, `Evaluator` sont nécessaires ; les autres ajoutent une capacité :
+
+| Interface | Ce qu'elle apporte | Implémentée par |
+|---|---|---|
+| [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) | Le problème : qui décide, quels coups, est-ce fini | tous les problèmes |
+| [`decision.ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState) | Une suite tirée au sort, que personne ne choisit | `haggling` |
+| [`decision.RandomMover`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#RandomMover) | Des parties au hasard plus rapides | `tictactoe`, `taquin` |
+| [`board.ActionRecorder`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#ActionRecorder), [`board.Tensorizable`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable) | Des coups et des situations en nombres, pour un réseau | `tictactoe`, `taquin`, `negotiation` |
+| [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) | Quels coups essayer (policy), et ce que vaut une situation (value) | `selfplay.Table`, `selfplay.Net`, `reasoning.Evaluator` |
+| [`mcts.TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator) | Le gain de chacun à la fin, quand il n'y a pas un simple gagnant | `negotiation.Evaluator`, `haggling.Evaluator`, `reasoning.Evaluator` |
+| [`selfplay.Learner`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Learner) | Un `Evaluator` qui apprend de ses parties | `selfplay.Table`, `selfplay.Net`, `selfplay.Memory` |
+
+## Les couches
+
+### 1. Le problème (`decision`)
+
+[`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) décrit tout problème de décision séquentiel à un ou plusieurs acteurs : jeux, négociations, planification, diagnostic, etc.
 
 ```go
 type State interface {
@@ -29,32 +46,42 @@ type State interface {
 }
 ```
 
-### MCTS générique (`mcts`)
+La façon de représenter **l'autre** est un choix de modélisation :
+
+- **Un adversaire qui réfléchit** est un acteur de plus. La recherche suppose qu'il choisit son meilleur coup : c'est le morpion, ou `negotiation`.
+- **Une personne qui a des habitudes** n'est pas un adversaire parfait. Ses réponses sont tirées au sort, avec des probabilités (`ChanceState`) : c'est le vendeur de `haggling`.
+- **Personne** : il n'y a qu'un seul acteur. C'est le `taquin`, ou `reasoning`.
+
+Le package [`board`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board) ajoute ce qu'il faut pour les jeux de plateau : `Boarder` (= `State` + `ActionRecorder`), et `Tensorizable` pour la conversion en tenseur.
+
+### 2. L'évaluation (`mcts.Evaluator`)
+
+L'`Evaluator` est le point d'entrée de la connaissance du domaine. Ce peut être un réseau de neurones, une table, une heuristique, un modèle de langage, ou toute autre source.
+
+Le package `neural` fournit un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. Il ne connaît ni les jeux ni la recherche : `selfplay.NewNet` le relie à MCTS pour les jeux à somme nulle, et `selfplay.NewActorNet` pour les autres, avec une valeur par acteur.
+
+### 3. La recherche (`mcts`)
 
 Le moteur [MCTS](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts) travaille uniquement avec `decision.State`. Il ne connaît ni les règles du jeu, ni le domaine. Deux modes :
 
-- **MCTS pur** (`NewMCTS`) : exploration par rollouts aléatoires + UCB1
-- **AlphaZero** (`NewAlphaMCTS`) : guidé par un [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) qui fournit policy et value
+- **MCTS pur** (`NewMCTS`) : sans évaluation, par parties au hasard et UCB1
+- **AlphaZero** (`NewAlphaMCTS`) : guidé par un `Evaluator`, avec PUCT
 
-L'`Evaluator` est le point d'injection de la connaissance du domaine. Il peut être un réseau de neurones (ONNX), un rollout, une heuristique, un modèle de langage, ou toute autre source d'évaluation. S'il implémente aussi [`TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator), il note les états terminaux, pour les problèmes où « terminé » ne veut pas dire « réussi ».
+### 4. L'apprentissage (`selfplay`)
 
-### Auto-jeu (`selfplay`)
+Le `Trainer` fait jouer MCTS contre lui-même, puis transmet ses parties à un `Learner` : une table, utilisable avec tout `decision.State`, ou un réseau, pour les états convertibles en tenseur. `Memory` mélange les parties récentes, et `RandomOpenings` varie les positions de départ.
 
-Le package `selfplay` implémente la boucle d'apprentissage d'AlphaZero : MCTS joue contre lui-même, et ses parties améliorent l'évaluateur qui le guide. Il entraîne tout `Learner` : une table, utilisable avec tout `decision.State`, ou un réseau de neurones pour les états convertibles en tenseur.
+Au morpion, après 8 000 parties sans professeur, le réseau trouve seul plus de 98 % des coups parfaits, et plus de 99 % avec 30 itérations de MCTS.
 
-Faire varier les positions de départ (`RandomOpenings`) mène le réseau à plus de 98 % de coups parfaits au morpion en 8 000 parties, sans recherche ni professeur.
-
-### Réseau de neurones (`neural`)
-
-Un petit réseau à deux têtes (policy et value) en Go pur, avec sa rétropropagation. `selfplay.NewNet` le relie à MCTS pour les jeux à somme nulle, et `selfplay.NewActorNet` pour les autres, avec une valeur par acteur. En imitant la table au morpion, il trouve plus de 9 coups parfaits sur 10 dans des positions jamais vues. Par auto-jeu, sans professeur, il atteint 90 % de coups parfaits en 8 000 parties, et 98 % avec 30 itérations de MCTS.
-
-### Jeux de plateau (`decision/board`)
-
-Le package [`board`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board) spécialise `State` pour les jeux de plateau avec l'interface `Boarder` (= `State` + `ActionRecorder`) et `Tensorizable` pour la conversion en tenseur.
+## Les problèmes étudiés
 
 ### Morpion (`decision/board/samples/tictactoe`)
 
 Le [morpion](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe) est l'implémentation de référence. Il sert à valider le moteur MCTS sur un jeu simple avant d'attaquer des domaines plus complexes.
+
+### Taquin (`decision/board/samples/taquin`)
+
+Un puzzle à glissement : un seul acteur, sans adversaire. Il montre que le moteur ne suppose pas deux joueurs.
 
 ### Négociation (`decision/samples/negotiation`)
 
@@ -64,39 +91,59 @@ Un marchandage à offres alternées entre deux parties, avec coût du temps et s
 
 « Prix affiché : 1 000 €. Que dois-je proposer ? » Le programme conseille une offre, écoute la réponse du vendeur, puis recalcule la suivante. Le vendeur a un prix minimum secret, peut être influencé par une première offre basse (l'ancrage), et peut se vexer. Ses réponses sont tirées au sort (`decision.ChanceState`). Ce vendeur est simulé : la meilleure stratégie est donc calculable, et MCTS la retrouve.
 
+Avec l'option `-past`, le programme devine les habitudes d'un vendeur d'après ses négociations passées. Sur des vendeurs virtuels, une centaine suffit pour obtenir 97 % du gain possible, à condition de noter aussi les échecs.
+
+Trois niveaux y sont séparés : le **prix minimum** de l'objet, deviné pendant la discussion ; les **habitudes** du vendeur (`Habits`), devinées d'après son passé (`Profile`) ; et la **formule** qui en tire ses réponses, qui est une hypothèse.
+
+### Raisonnement (`decision/reasoning`)
+
+Les coups sont des étapes de raisonnement proposées par un modèle de langage (`Generator`), et un autre les note (`Judge`). Expérimental. Les fournisseurs (Vertex AI, Ollama) sont dans des modules séparés, sous `exp/benchmark`.
+
 ## Utilisation
 
 ```go
-// MCTS pur
-m := mcts.NewMCTS()
-best := m.RunMCTS(state, 1000)
+// MCTS pur : aucune connaissance, seulement les règles
+best := mcts.NewMCTS().RunMCTS(state, 1000)
 
-// Avec un évaluateur (style AlphaZero)
-m := mcts.NewAlphaMCTS(evaluator, 1.5)
-best := m.RunMCTS(state, 800)
+// Style AlphaZero : un réseau apprend seul, puis guide la recherche
+network, err := neural.New(27, []int{64}, 9, 1, rng) // entrées, couches cachées, coups, valeurs
+learner := selfplay.NewNet(network)
+trainer, err := selfplay.NewTrainer(learner, selfplay.DefaultConfig(), rng)
+err = trainer.TrainFrom(selfplay.RandomOpenings(state, 7), 8000)
+best = mcts.NewAlphaMCTS(learner, 1.5).RunMCTS(state, 800)
 ```
 
 ```bash
-go run decision/board/samples/tictactoe/cmd/main.go  # jouer au morpion contre l'IA
-go run ./decision/samples/negotiation/cmd            # deux IA négocient un partage
-go run ./decision/samples/haggling/cmd               # quel prix proposer à un vendeur ?
-go run ./exp/imitation/cmd/autojeu                    # un réseau apprend le morpion seul
-go run ./exp/bargaining/cmd                           # un réseau apprend à négocier seul
+go run ./decision/board/samples/tictactoe/cmd  # jouer au morpion contre l'IA
+go run ./decision/board/samples/taquin/cmd     # l'IA résout un taquin
+go run ./decision/samples/negotiation/cmd      # deux IA négocient un partage
+go run ./decision/samples/haggling/cmd         # quel prix proposer à un vendeur ?
+go run ./exp/imitation/cmd/autojeu             # un réseau apprend le morpion seul
+go run ./exp/bargaining/cmd                    # un réseau apprend à négocier seul
+go run ./exp/sellers/cmd                       # deviner les habitudes d'un vendeur
 ```
 
 ## Structure
 
 ```
-decision/              Problème de décision générique (State, ActorID, ChanceState)
-decision/board/        Abstractions plateau (Boarder, ActionRecorder, Tensorizable)
-decision/board/samples/tictactoe/  Morpion (implémentation de référence)
-decision/samples/negotiation/      Marchandage à offres alternées
-decision/samples/haggling/         Achat face à un vendeur simulé au prix minimum secret
-mcts/                  Moteur MCTS (UCB1, PUCT, Evaluator)
-selfplay/              Apprentissage par auto-jeu (Learner, Table, Net, Memory, Trainer)
-neural/                Réseau policy/value en Go pur
-exp/imitation/         Expérience : le réseau imite la table au morpion
-exp/bargaining/        Expérience : un réseau apprend à négocier par auto-jeu
+decision/                          Problème de décision générique (State, ActorID, ChanceState)
+├── board/                         Abstractions plateau (Boarder, ActionRecorder, Tensorizable)
+│   └── samples/
+│       ├── tictactoe/             Morpion (implémentation de référence)
+│       └── taquin/                Puzzle à un seul acteur
+├── samples/
+│   ├── negotiation/               Marchandage à offres alternées, à information parfaite
+│   └── haggling/                  Achat face à un vendeur au prix minimum secret
+└── reasoning/                     Raisonnement par étapes avec un LLM (Generator, Judge)
+mcts/                              Moteur MCTS (UCB1, PUCT, hasard, Evaluator)
+neural/                            Réseau policy/value en Go pur
+selfplay/                          Apprentissage par auto-jeu (Learner, Table, Net, Memory, Trainer)
+exp/                               Expériences
+├── imitation/                     Le réseau imite la table au morpion, puis apprend seul
+├── bargaining/                    Un réseau apprend à négocier par auto-jeu
+├── sellers/                       Deviner les habitudes d'un vendeur d'après son passé
+├── benchmark/                     Raisonnement par LLM : problèmes, Vertex AI et Ollama (modules séparés)
+└── wardley/                       Exploration de cartes Wardley avec un LLM (module séparé)
 ```
 
 ## Documentation
@@ -107,6 +154,7 @@ exp/bargaining/        Expérience : un réseau apprend à négocier par auto-je
 - [Du par cœur à la généralisation](docs/explanation/imitation.md) -- le réseau face à des positions jamais vues
 - [Négocier avec MCTS](docs/explanation/negociation.md) -- offres alternées et comparaison à l'équilibre exact
 - [Acheter à un vendeur dont on ignore le secret](docs/explanation/vendeur-inconnu.md) -- quelle offre faire, puis la suivante
+- [Deviner les habitudes d'un vendeur](docs/explanation/habitudes-vendeur.md) -- ce que ses négociations passées apprennent
 - [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications
