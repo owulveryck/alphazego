@@ -1,0 +1,6 @@
+{%- comment -%} Le lien vers la même page dans l'autre langue. {%- endcomment -%}
+{%- if page.lang == "en" -%}
+<a class="langue" href="{{ page.url | remove_first: '/en' | relative_url }}" hreflang="fr" lang="fr">Français</a>
+{%- else -%}
+<a class="langue" href="{{ page.url | prepend: '/en' | relative_url }}" hreflang="en" lang="en">English</a>
+{%- endif -%}

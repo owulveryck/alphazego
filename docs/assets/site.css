@@ -29,6 +29,8 @@ a:hover { text-decoration-thickness: 2px; }
 .hero h1 { font-size: clamp(44px, 8vw, 92px); letter-spacing: -.02em; }
 .hero p { font: 600 clamp(20px, 2.4vw, 27px)/1.35 var(--title); }
 .hero p { max-width: 1240px; padding-right: max(0px, 100% - 46rem); }
+.hero { position: relative; }
+.hero .langue { position: absolute; top: 18px; right: max(4vw, 16px); width: auto; font: 600 17px/1 var(--title); color: var(--plum); padding: 12px 0; }
 .hero nav { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px; }
 .hero nav a { font: 600 17px/1 var(--title); padding: 15px 20px; border-radius: 12px; border: 2px solid var(--plum); color: var(--plum); text-decoration: none; }
 .hero nav a:first-child, .hero nav a:hover { background: var(--plum); color: var(--sun); }

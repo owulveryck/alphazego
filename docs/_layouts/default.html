@@ -2,13 +2,14 @@
 layout: base
 ---
 {%- comment -%} Le menu vient des listes de README.md, la page d'accueil. Un titre ### y ouvre un thème. {%- endcomment -%}
-{%- assign index = site.pages | where: "url", "/" | first -%}
+{%- assign en = false -%}{%- assign home = "/" -%}{%- if page.lang == "en" -%}{%- assign en = true -%}{%- assign home = "/en/" -%}{%- endif -%}
+{%- assign index = site.pages | where: "url", home | first -%}
 {%- assign parts = index.content | markdownify | split: '<h2' -%}
 {%- assign here = page.url | relative_url -%}
 {%- assign found = false -%}
-<header class="top"><a href="{{ '/' | relative_url }}">AlphaZeGo</a><nav><a href="{{ '/reference/glossaire.html' | relative_url }}">Les mots</a><a href="https://github.com/{{ site.repository }}">Code</a></nav></header>
+<header class="top"><a href="{{ home | relative_url }}">AlphaZeGo</a><nav><a href="{{ home | append: 'reference/glossaire.html' | relative_url }}">{% if en %}Words{% else %}Les mots{% endif %}</a><a href="https://github.com/{{ site.repository }}">Code</a>{% include langue.html %}</nav></header>
 <div class="page">
-<details class="menu" open><summary>Sommaire</summary><nav aria-label="Documentation">
+<details class="menu" open><summary>{% if en %}Contents{% else %}Sommaire{% endif %}</summary><nav aria-label="Documentation">
 {%- for part in parts offset: 1 -%}
   {%- assign title = part | split: '</h2>' | first | split: '>' | last %}
   <h2>{{ title | split: ' (' | first }}</h2>
@@ -39,8 +40,8 @@ layout: base
 </nav></details>
 <main id="contenu">
 {{ content | replace: '<table>', '<div class="scroll"><table>' | replace: '</table>', '</table></div>' }}
-{% if found %}<nav class="suite" aria-label="Pages voisines">{% if previous %}<p>Avant<br>{{ previous }}</a></p>{% endif %}{% if next %}<p>Ensuite<br>{{ next }}</a></p>{% endif %}</nav>{% endif %}
-<footer><a href="https://github.com/{{ site.repository }}/blob/main/docs/{{ page.path }}">Voir ou corriger cette page sur GitHub</a></footer>
+{% if found %}<nav class="suite" aria-label="{% if en %}Nearby pages{% else %}Pages voisines{% endif %}">{% if previous %}<p>{% if en %}Previous{% else %}Avant{% endif %}<br>{{ previous }}</a></p>{% endif %}{% if next %}<p>{% if en %}Next{% else %}Ensuite{% endif %}<br>{{ next }}</a></p>{% endif %}</nav>{% endif %}
+<footer><a href="https://github.com/{{ site.repository }}/blob/main/docs/{{ page.path }}">{% if en %}View or fix this page on GitHub{% else %}Voir ou corriger cette page sur GitHub{% endif %}</a></footer>
 </main>
 </div>
 <script>

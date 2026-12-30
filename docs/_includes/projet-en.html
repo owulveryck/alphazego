@@ -1,0 +1,91 @@
+{%- comment -%}
+La version anglaise de projet.html. Les nombres sont de vraies mesures : un réseau de
+64 neurones, graine 1, 800 essais de recherche sans bruit. La courbe vient de
+« go run ./exp/imitation/cmd/autojeu -games 8000 ».
+{%- endcomment -%}
+{%- assign chances = "0 1 2 1 92 0 2 0 1" | split: " " -%}
+{%- assign essais = "0 1 1 1 792 1 1 1 1" | split: " " -%}
+<section class="projet" aria-labelledby="couches">
+<div class="demo">
+<h2 id="couches">Four layers to decide</h2>
+<p class="intro">Here is what each one does with the same question. In tic-tac-toe, X has just taken a corner. Where should O play? In the center: anywhere else, X can force a win.</p>
+<fieldset>
+  <legend>Games played against itself before answering</legend>
+  <label><input type="radio" name="parties" value="0">0</label>
+  <label><input type="radio" name="parties" value="500">500</label>
+  <label><input type="radio" name="parties" value="2000">2,000</label>
+  <label><input type="radio" name="parties" value="8000" checked>8,000</label>
+</fieldset>
+<div class="couches">
+  <article>
+    <h3>The problem</h3>
+    <div class="grille" role="img" aria-label="Tic-tac-toe board: X is in the top left corner, the other eight squares are free">
+      {%- for i in (0..8) %}<span>{% if i == 0 %}<b>X</b>{% else %}<i></i>{% endif %}</span>{% endfor -%}
+    </div>
+    <div>
+      <p class="verdict">8 possible moves</p>
+      <p>Whose turn is it, which moves are allowed, is it over? This is the only layer that knows the rules.</p>
+      <p><a href="{{ '/en/how-to/implementer-un-jeu.html' | relative_url }}">Describe your problem</a> <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/decision"><code>decision</code></a></p>
+    </div>
+  </article>
+  <article>
+    <h3>The evaluation</h3>
+    <div class="grille" id="chances">
+      {%- for n in chances %}<span{% if n == "92" %} class="choix"{% endif %} style="--part:{{ n }}%">{% if forloop.first %}<b>X</b>{% else %}{{ n }}%{% endif %}</span>{% endfor -%}
+    </div>
+    <div>
+      <p class="verdict">Its instinct: the center</p>
+      <p>A neural network looks at the position and immediately gives each move a chance. It does not think.</p>
+      <p><a href="{{ '/en/how-to/integrer-reseau-neurones.html' | relative_url }}">Plug in a network</a> <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/neural"><code>neural</code></a></p>
+    </div>
+  </article>
+  <article>
+    <h3>The search</h3>
+    <div class="grille" id="essais">
+      {%- for n in essais %}<span{% if n == "792" %} class="choix"{% endif %} style="--part:{{ n | divided_by: 8 }}%">{% if forloop.first %}<b>X</b>{% else %}{{ n }}{% endif %}</span>{% endfor -%}
+    </div>
+    <div>
+      <p class="verdict" aria-live="polite">It plays: the center</p>
+      <p>It imagines 800 continuations of the game, mostly the ones the instinct prefers. It plays the move it has tried the most.</p>
+      <p><a href="{{ '/en/explanation/mcts.html' | relative_url }}">Understand MCTS</a> <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/mcts"><code>mcts</code></a></p>
+    </div>
+  </article>
+  <article>
+    <h3>The learning</h3>
+    <svg id="courbe" viewBox="0 0 200 200" role="img" aria-label="Share of perfect moves by the network alone: 32% without training, 84% after 500 games, 96% after 2,000, 99% after 8,000">
+      <path class="axe" d="M8 8H192M8 96H192M8 184H192"/>
+      <text x="192" y="28" text-anchor="end">100%</text><text x="192" y="91" text-anchor="end">50%</text>
+      <text x="8" y="198">0</text><text x="192" y="198" text-anchor="end">8,000 games</text>
+      <polyline/><circle r="6"/>
+    </svg>
+    <div>
+      <p class="verdict">Perfect moves: 98.6%</p>
+      <p>It plays against itself. The search plays better than the instinct: so the instinct learns to imitate it.</p>
+      <p><a href="{{ '/en/tutorials/apprendre-seul.html' | relative_url }}">Have it learn</a> <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay"><code>selfplay</code></a></p>
+    </div>
+  </article>
+  <p class="boucle"><span>Its games improve the instinct, which guides the next search better.</span></p>
+</div>
+</div>
+<p class="intro mots">Is a word unclear? They are all in <a href="{{ '/en/reference/glossaire.html' | relative_url }}">The words of the project</a>, with an example.</p>
+
+<h2>Change the problem, keep the rest</h2>
+<p class="intro">From one problem to the next, only the first layer is rewritten. The search and the learning do not change. The real question is: who is on the other side?</p>
+<div class="faces">
+  <article>
+    <h3>Someone who thinks</h3>
+    <p>They always choose what suits them, as <a href="{{ '/en/tutorials/morpion-pas-a-pas.html' | relative_url }}">in tic-tac-toe</a>.</p>
+    <p>This is also the case in <a href="{{ '/en/explanation/negociation.html' | relative_url }}">a two-party negotiation</a>. There, the network finds 75% of the best first offers, against 46% without it.</p>
+  </article>
+  <article>
+    <h3>Someone who has habits</h3>
+    <p>We don't know what they will answer, but we know their chances of saying yes. This is <a href="{{ '/en/tutorials/quel-prix-proposer.html' | relative_url }}">a seller</a>.</p>
+    <p>A network has learned to answer <a href="{{ '/en/explanation/vendeur-appris.html' | relative_url }}">like eBay sellers</a>, from 33 million answers.</p>
+  </article>
+  <article>
+    <h3>Nobody</h3>
+    <p>You only have to find the right path, as in the sliding puzzle.</p>
+    <p>Being tried: <a href="{{ '/en/explanation/mcts-genai.html' | relative_url }}">helping a language model reason</a>, one step at a time.</p>
+  </article>
+</div>
+</section>

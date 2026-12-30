@@ -76,6 +76,6 @@ alphazego/
 
 1. **Tests** : toute modification doit être couverte par des tests. Viser un coverage > 90%. Privilégier les `Example` functions pour leur double rôle de test et de documentation.
 2. **Godoc** : tout symbole exporté (type, fonction, méthode, constante) doit avoir un commentaire godoc. Les packages doivent avoir une documentation de package.
-3. **Documentation** : mettre à jour les fichiers dans `docs/` quand une fonctionnalité est ajoutée ou modifiée. Respecter la structure Divio (explanation, référence, how-to, tutorials).
+3. **Documentation** : mettre à jour les fichiers dans `docs/` quand une fonctionnalité est ajoutée ou modifiée. Respecter la structure Divio (explanation, référence, how-to, tutorials). Chaque page a sa version anglaise au même chemin sous `docs/en/` : modifier les deux ensemble.
 4. **Imports** : après toute modification d'un fichier `.go`, lancer `goimports` pour corriger les imports.
 5. **README** : garder le README à jour avec la structure du code et les explications.

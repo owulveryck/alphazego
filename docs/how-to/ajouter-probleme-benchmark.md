@@ -134,7 +134,7 @@ Tous les tests existants valident automatiquement la cohérence du nouveau probl
 
 ## 6. Documenter le problème
 
-Ajouter une section dans `docs/explanation/problemes-benchmark.md` décrivant :
+Ajouter une section dans `docs/explanation/problemes-benchmark.md`, et dans sa version anglaise `docs/en/explanation/problemes-benchmark.md`, décrivant :
 
 - Le graphe de dépendances (en ASCII art)
 - Le chemin critique avec le calcul

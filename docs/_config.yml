@@ -3,6 +3,7 @@
 # de README.md : pour ajouter une page, il suffit de l'y ajouter.
 title: AlphaZeGo
 description: AlphaZero construit pas à pas en Go, du morpion à la négociation.
+url: https://owulveryck.github.io
 repository: owulveryck/alphazego
 markdown: kramdown
 kramdown:
@@ -13,6 +14,10 @@ readme_index:
   remove_originals: true
 defaults:
   - scope: {path: ""}
-    values: {layout: default}
+    values: {layout: default, lang: fr}
   - scope: {path: "README.md"}
+    values: {layout: home}
+  - scope: {path: "en"}
+    values: {lang: en}
+  - scope: {path: "en/README.md"}
     values: {layout: home}
