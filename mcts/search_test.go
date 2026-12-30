@@ -43,7 +43,9 @@ func TestSearch_AgreesWithRunMCTS(t *testing.T) {
 	// doit être celui que choisit RunMCTS.
 	game := tictactoe.NewTicTacToe()
 	for _, move := range []int{0, 3, 1} { // X menace de gagner, O doit parer
-		game.Play(uint8(move))
+		if err := game.Play(uint8(move)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	best := NewAlphaMCTS(&uniformEvaluator{}, 1.5).RunMCTS(game, 1000)
 	result := NewAlphaMCTS(&uniformEvaluator{}, 1.5).Search(game, 1000)
@@ -73,7 +75,9 @@ func TestSearchResult_Policy(t *testing.T) {
 func TestSearch_Terminal(t *testing.T) {
 	game := tictactoe.NewTicTacToe()
 	for _, move := range []int{0, 3, 1, 4, 2} {
-		game.Play(uint8(move))
+		if err := game.Play(uint8(move)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if game.Evaluate() == decision.Undecided {
 		t.Fatal("la partie devrait être terminée")
