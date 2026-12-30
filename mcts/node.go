@@ -92,6 +92,10 @@ type mctsNode struct {
 	// avec WithBestMoveBackup. La map est partagée avec les ancêtres qui
 	// reprennent cette valeur : elle ne doit pas être modifiée.
 	values map[decision.ActorID]float64
+
+	// chances est la probabilité de chaque enfant si la suite est tirée au sort,
+	// nil si un acteur décide (voir expandChance).
+	chances []float64
 }
 
 // isTerminal returns true if this node represents a terminal state (win, loss, or draw).
@@ -150,9 +154,15 @@ func (n *mctsNode) isFullyExpanded() bool {
 // En MCTS pur, la formule UCB1 est utilisée. En mode AlphaZero (evaluator != nil),
 // la formule PUCT est utilisée. Les deux formules sont appelées directement
 // (pas via pointeur de fonction) pour permettre leur inlining par le compilateur.
+//
+// Si la suite est tirée au sort, il n'y a rien à optimiser : les enfants sont
+// visités selon leur probabilité.
 func (n *mctsNode) selectChildUCB() *mctsNode {
 	if len(n.children) == 0 {
 		return nil
+	}
+	if n.chances != nil {
+		return n.selectByChance()
 	}
 	bestScore := math.Inf(-1)
 	var bestChild *mctsNode

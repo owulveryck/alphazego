@@ -1,0 +1,141 @@
+# Acheter à un vendeur dont on ignore le secret
+
+« Prix affiché : 1 000 €. Que dois-je proposer ? » Le package `decision/samples/haggling` répond à cette question, puis recommence après chaque réponse du vendeur.
+
+```
+→ Proposez 450 €.
+  Le vendeur demande 850 €.
+→ Proposez 500 €.
+  Le vendeur demande 750 €.
+→ Proposez 550 €.
+```
+
+Le vendeur est **inventé**. Cette étape sert à vérifier la méthode, pas à donner de vrais conseils d'achat : voir [Limites](#limites).
+
+## Ce qui change par rapport à la négociation
+
+Dans [Négocier avec MCTS](negociation.md), les deux parties savent tout et jouent parfaitement. Ici :
+
+- le vendeur a un **secret**, le prix minimum qu'il accepterait ;
+- ce n'est pas un adversaire parfait, il a des **habitudes** ;
+- il peut se vexer et mettre fin à la discussion.
+
+L'acheteur est donc le seul à décider. Les réponses du vendeur sont tirées au sort, avec des probabilités connues.
+
+## Le vendeur simulé
+
+| Paramètre | Effet | Valeur par défaut |
+|---|---|---|
+| `Floor` | Bornes du prix minimum secret, toutes les valeurs étant équiprobables | 60 à 95 % du prix affiché |
+| `Anchoring` | Une première offre basse fait baisser ce minimum : c'est l'**ancrage** | 0,3 |
+| `Concession` | Part du chemin vers son minimum que le vendeur fait à chaque réponse | 0,4 |
+| `Impatience` | Risque de rupture à chaque refus | 5 % |
+| `Offense` | Risque supplémentaire si l'offre est très en dessous de son minimum | 0,5 |
+
+L'acheteur a droit à quatre offres. À la dernière, le vendeur donne son meilleur prix.
+
+Avec un ancrage de 0,3, un vendeur dont le minimum est de 800 € et qui reçoit une première offre de 400 € parcourt 30 % du chemin : son minimum descend à 680 €. Mais il a aussi 30 % de risque de s'en aller, soit 5 % d'impatience et 25 % de vexation. Toute la difficulté est là.
+
+## Déduire le secret
+
+Au départ, l'acheteur considère tous les minimums comme aussi probables. Chaque réponse en élimine : un vendeur qui descend vite à 85 % n'a sans doute pas un minimum de 95 %. C'est la règle de Bayes, appliquée dans `answers()`.
+
+Ces probabilités donnent aussi celles de la réponse suivante. La recherche n'a donc jamais besoin de connaître le secret.
+
+## Le hasard dans MCTS
+
+Jusqu'ici, chaque état de l'arbre appartenait à un acteur qui cherche son meilleur coup. Un état dont la suite est tirée au sort (`decision.ChanceState`) se traite autrement :
+
+- **Choix de la branche** : on visite chaque réponse selon sa probabilité, sans chercher la meilleure.
+- **Valeur** : c'est la moyenne des réponses, pesées par leur probabilité, et non la meilleure d'entre elles.
+
+Sans cela, MCTS prendrait ses désirs pour des réalités : il supposerait que le vendeur donne toujours la réponse la plus favorable.
+
+## Ce que trouve le programme
+
+Ce problème est assez petit pour en calculer la meilleure stratégie possible (`Solver`), ce qui permet de noter les autres. Économie moyenne sur 1 000 €, une vente manquée comptant pour 0 :
+
+| Ancrage | Meilleure possible | MCTS | Voss (65/85/95/100 %) | Couper la poire en deux |
+|---|---|---|---|---|
+| aucun | 147 € | 147 € | 126 € | 124 € |
+| 0,3 | 165 € | 165 € | 149 € | 145 € |
+| 0,5 | 182 € | 182 € | 173 € | 169 € |
+
+- **MCTS trouve la meilleure stratégie** avec 100 000 essais par conseil, sans réseau ni exemple.
+- **La règle de Voss** (offrir 65, 85, 95 puis 100 % du prix *visé*, pas du prix affiché) est ici avantagée : son prix visé, 75 %, est le meilleur pour ce vendeur. Le livre y ajoute l'empathie et les questions ouvertes, que ce modèle ignore.
+- **Couper la poire en deux** arrive dernier, même avec le meilleur départ.
+
+Sur 60 situations tirées au hasard, avec des vendeurs et des budgets très différents, MCTS obtient en moyenne 97,1 % du gain possible avec 3 000 essais, et 99,8 % avec 30 000 ou 100 000. Dans le pire cas, il en obtient 90 %. La règle de Voss en obtient 90 % en moyenne, et couper la poire en deux 84 %, avec le meilleur réglage à chaque fois.
+
+### Recalculer après chaque réponse
+
+Que vaut le fait d'écouter le vendeur ? On peut chercher la meilleure suite de quatre offres **fixées d'avance** :
+
+| Ancrage | Offres fixées d'avance | Recalculées à chaque réponse |
+|---|---|---|
+| aucun | 137 € (60, 65, 70, 75 %) | 147 € |
+| 0,3 | 154 € (60, 65, 70, 75 %) | 165 € |
+| 0,5 | 174 € (55, 65, 70, 75 %) | 182 € |
+
+Recalculer rapporte 8 à 11 € de plus. C'est pourquoi le programme ne donne pas une liste d'offres, mais une seule à la fois.
+
+### Faut-il commencer à 60 % ?
+
+Économie moyenne selon la première offre, si les suivantes sont les meilleures possibles :
+
+| Ancrage | 30 % | 45 % | 50 % | 60 % | 70 % | 80 % |
+|---|---|---|---|---|---|---|
+| aucun | 117 € | 135 € | 140 € | **147 €** | 130 € | 98 € |
+| 0,3 | 149 € | **165 €** | 161 € | 162 € | 137 € | 98 € |
+| 0,5 | 177 € | **182 €** | 179 € | 175 € | 148 € | 105 € |
+
+Le programme **découvre l'ancrage** quand il existe, et commence plus bas. Il ne l'invente pas quand il n'existe pas.
+
+Le pourcentage exact compte peu : avec un ancrage de 0,3, tout départ entre 45 et 60 % donne le même résultat à 4 € près. Avec des prix de 2,5 % en 2,5 %, le meilleur départ passe d'ailleurs à 55 %. Face à ce vendeur, et avec un budget égal au prix affiché, 60 % est un bon choix dans les trois cas. L'erreur coûteuse est de commencer trop haut.
+
+### Tenez-vous vraiment à cet achat ?
+
+Avec un ancrage de 0,3, la meilleure stratégie n'aboutit que dans 54 % des cas, contre 61 % pour Voss et 66 % en coupant la poire en deux. Elle accepte de perdre des ventes, car avec un budget égal au prix affiché, une vente manquée ne coûte presque rien.
+
+`Budget` est le prix le plus élevé que l'acheteur paierait. S'il dépasse le prix affiché, le programme prend moins de risques :
+
+| Budget, pour un prix affiché de 1 000 € | Première offre | Ventes conclues | Prix moyen payé |
+|---|---|---|---|
+| 1 000 € | 45 % | 54 % | 694 € |
+| 1 100 € | 60 % | 70 % | 767 € |
+| 1 250 € | 65 % | 85 % | 839 € |
+| 1 500 € | 75 % | 91 % | 885 € |
+| 2 000 € | 90 % | 97 % | 936 € |
+
+La bonne première offre dépend donc davantage de l'envie d'acheter que de l'ancrage. C'est le réglage le plus important de la commande.
+
+## Que se passe-t-il si l'on se trompe de vendeur ?
+
+C'est la question importante, puisqu'un vrai vendeur ne suivra pas ces règles. `Believing` joue la meilleure stratégie contre un vendeur imaginé, face à un autre :
+
+| Vendeur réel | Stratégie prévue pour | Économie | Meilleure possible |
+|---|---|---|---|
+| ancrage 0,3 | aucun ancrage | 161 € | 165 € |
+| aucun ancrage | ancrage 0,3 | 132 € | 147 € |
+| très susceptible | placide | **53 €** | 135 € |
+| placide | très susceptible | 184 € | 256 € |
+
+Se tromper sur l'ancrage coûte 3 à 10 %. Se tromper sur la **susceptibilité** coûte 28 à 61 %. Avec de vraies données, la première chose à mesurer est donc le risque de rupture selon l'offre, avant l'effet d'ancrage.
+
+## Limites
+
+- **Le vendeur est inventé.** Aucun de ses paramètres ne vient d'une donnée réelle. La suite logique est de les estimer sur de vraies négociations, gagnées et perdues.
+- **Le hasard est connu.** Le programme sait à quel genre de vendeur il a affaire, seulement pas lequel. Un vrai acheteur ne connaît ni l'un ni l'autre.
+- **Les pas ne peuvent pas être très fins.** À 1 %, il y a 70 premières offres possibles. Même avec un million d'essais, MCTS conseille de commencer à 69 %, bien au-dessus de ce qu'il trouve avec des pas plus larges. La commande refuse donc les pas de moins de 2,5 %. Un réseau qui propose les bonnes offres à essayer pourrait lever cette limite : c'est le rôle de la policy dans [AlphaZero](de-mcts-a-alphazero.md).
+- **Un seul enjeu**, le prix. Voss conseille aussi de négocier le reste : délai, garantie, paiement.
+
+## Essayer
+
+```bash
+go run ./decision/samples/haggling/cmd                       # conseille, vous tapez les réponses
+go run ./decision/samples/haggling/cmd -price 450 -budget 500   # vous y tenez : jusqu'à 500 €
+go run ./decision/samples/haggling/cmd -demo -seed 3         # un vendeur simulé répond
+go run ./decision/samples/haggling/cmd -compare -anchoring 0 # compare les stratégies
+```
+
+Les prix du vendeur sont arrondis au pas supérieur. S'il donne une réponse que le modèle ne prévoyait pas, le programme le signale et part de la réponse prévue la plus proche.

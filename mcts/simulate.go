@@ -13,13 +13,16 @@ import (
 //
 // If the state implements [decision.RandomMover], RandomMove is used instead
 // of PossibleMoves to reduce allocations (N → 1 per rollout step).
+//
+// La suite d'un [decision.ChanceState] est tirée selon ses probabilités. S'il
+// implémente aussi RandomMover, c'est à RandomMove de les respecter.
 func (node *mctsNode) simulate() decision.ActorID {
 	// Fallback sur le générateur global pour les tests unitaires qui
 	// construisent des nœuds sans instance MCTS. En production, node.mcts
 	// est toujours non-nil (créé par newNode).
-	rng := rand.Intn
+	rng, float := rand.Intn, rand.Float64
 	if node.mcts != nil && node.mcts.rng != nil {
-		rng = node.mcts.rng.Intn
+		rng, float = node.mcts.rng.Intn, node.mcts.rng.Float64
 	}
 
 	currentState := node.state
@@ -37,6 +40,7 @@ func (node *mctsNode) simulate() decision.ActorID {
 		}
 	}
 
+	_, chancy := currentState.(decision.ChanceState)
 	for {
 		result := currentState.Evaluate()
 		if result != decision.Undecided {
@@ -47,6 +51,12 @@ func (node *mctsNode) simulate() decision.ActorID {
 			// Malformed State: Evaluate() says Undecided but no moves available.
 			// Treat as stalemate to avoid panic.
 			return decision.Stalemate
+		}
+		if chancy {
+			if p := decision.Chances(currentState); p != nil {
+				currentState = possibleMoves[decision.Draw(p, float())]
+				continue
+			}
 		}
 		currentState = possibleMoves[rng(len(possibleMoves))]
 	}

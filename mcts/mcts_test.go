@@ -655,7 +655,8 @@ func TestSimulate_StatisticalConvergence(t *testing.T) {
 		tictactoe.Circle:   0,
 		decision.Stalemate: 0,
 	}
-	n := 1000
+	// Environ 12,7 % de nuls : avec 1000 parties, le test échouait parfois.
+	n := 10000
 	for i := 0; i < n; i++ {
 		result := node.simulate()
 		counts[result]++

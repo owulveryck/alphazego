@@ -14,11 +14,13 @@ type treeState struct {
 	payoffs       map[decision.ActorID]float64 // non nil : état terminal
 	winner        decision.ActorID             // issue, Stalemate si 0
 	next          []*treeState
+	chances       []float64 // non nil : la suite est tirée au sort
 }
 
 func (s *treeState) CurrentActor() decision.ActorID  { return s.actor }
 func (s *treeState) PreviousActor() decision.ActorID { return s.before }
 func (s *treeState) ID() string                      { return s.id }
+func (s *treeState) Probabilities() []float64        { return s.chances }
 func (s *treeState) Evaluate() decision.ActorID {
 	switch {
 	case s.payoffs == nil && s.winner == 0:

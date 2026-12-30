@@ -60,6 +60,10 @@ Le [morpion](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/s
 
 Un marchandage à offres alternées entre deux parties, avec coût du temps et solution de repli (BATNA). Ce problème n'est pas un jeu de plateau, et un échec peut faire perdre les deux parties. L'équilibre exact y est calculable, ce qui permet de mesurer l'écart avec MCTS. Par auto-jeu, un réseau apprend à négocier des situations jamais vues : 75 % de premières offres optimales avec 200 itérations de MCTS, contre 46 % sans réseau.
 
+### Achat face à un vendeur inconnu (`decision/samples/haggling`)
+
+« Prix affiché : 1 000 €. Que dois-je proposer ? » Le programme conseille une offre, écoute la réponse du vendeur, puis recalcule la suivante. Le vendeur a un prix minimum secret, peut être influencé par une première offre basse (l'ancrage), et peut se vexer. Ses réponses sont tirées au sort (`decision.ChanceState`). Ce vendeur est simulé : la meilleure stratégie est donc calculable, et MCTS la retrouve.
+
 ## Utilisation
 
 ```go
@@ -75,6 +79,7 @@ best := m.RunMCTS(state, 800)
 ```bash
 go run decision/board/samples/tictactoe/cmd/main.go  # jouer au morpion contre l'IA
 go run ./decision/samples/negotiation/cmd            # deux IA négocient un partage
+go run ./decision/samples/haggling/cmd               # quel prix proposer à un vendeur ?
 go run ./exp/imitation/cmd/autojeu                    # un réseau apprend le morpion seul
 go run ./exp/bargaining/cmd                           # un réseau apprend à négocier seul
 ```
@@ -82,10 +87,11 @@ go run ./exp/bargaining/cmd                           # un réseau apprend à n�
 ## Structure
 
 ```
-decision/              Problème de décision générique (State, ActorID)
+decision/              Problème de décision générique (State, ActorID, ChanceState)
 decision/board/        Abstractions plateau (Boarder, ActionRecorder, Tensorizable)
 decision/board/samples/tictactoe/  Morpion (implémentation de référence)
 decision/samples/negotiation/      Marchandage à offres alternées
+decision/samples/haggling/         Achat face à un vendeur simulé au prix minimum secret
 mcts/                  Moteur MCTS (UCB1, PUCT, Evaluator)
 selfplay/              Apprentissage par auto-jeu (Learner, Table, Net, Memory, Trainer)
 neural/                Réseau policy/value en Go pur
@@ -100,6 +106,7 @@ exp/bargaining/        Expérience : un réseau apprend à négocier par auto-je
 - [Un réseau et ses gradients](docs/explanation/reseau-et-gradients.md) -- comment le réseau apprend, et comment le vérifier
 - [Du par cœur à la généralisation](docs/explanation/imitation.md) -- le réseau face à des positions jamais vues
 - [Négocier avec MCTS](docs/explanation/negociation.md) -- offres alternées et comparaison à l'équilibre exact
+- [Acheter à un vendeur dont on ignore le secret](docs/explanation/vendeur-inconnu.md) -- quelle offre faire, puis la suivante
 - [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications

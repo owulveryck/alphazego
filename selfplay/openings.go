@@ -12,8 +12,10 @@ import (
 //
 // Ces coups ne servent pas d'exemples : le [Learner] n'apprend pas à les imiter,
 // seulement à bien jouer ensuite, y compris dans des situations que de bonnes
-// parties évitent. Un coup qui terminerait la partie n'est pas joué, et l'ouverture
-// s'arrête là. Si maxMoves est nul ou négatif, l'état est toujours start.
+// parties évitent. Un événement tiré au sort ([decision.ChanceState]) compte comme
+// un coup et suit ses probabilités. Un coup qui terminerait la partie n'est pas
+// joué, et l'ouverture s'arrête là. Si maxMoves est nul ou négatif, l'état est
+// toujours start.
 func RandomOpenings(start decision.State, maxMoves int) func(*rand.Rand) decision.State {
 	return func(rng *rand.Rand) decision.State {
 		state := start
@@ -25,7 +27,12 @@ func RandomOpenings(start decision.State, maxMoves int) func(*rand.Rand) decisio
 			if len(moves) == 0 {
 				break
 			}
-			move := moves[rng.Intn(len(moves))]
+			var move decision.State
+			if p := decision.Chances(state); p != nil {
+				move = moves[decision.Draw(p, rng.Float64())]
+			} else {
+				move = moves[rng.Intn(len(moves))]
+			}
 			if move.Evaluate() != decision.Undecided {
 				break
 			}
