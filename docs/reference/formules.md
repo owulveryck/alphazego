@@ -224,6 +224,32 @@ En remplaçant `y` dans la première égalité, on trouve la formule.
 
 La formule suppose que personne n'a de solution de repli intéressante. Avec un nombre d'offres limité, le résultat change : voir [Négocier avec MCTS](../explanation/negociation.md#léquilibre-exact).
 
+---
+
+## Formule du vendeur
+
+**Origine** : inventée pour ce projet, d'après le bon sens. Ce n'est pas une loi connue, et [les vrais vendeurs ne la suivent pas](../explanation/vraies-negociations.md#le-vendeur-inventé-est-il-réaliste-).
+
+En mots : le [vendeur simulé](../explanation/vendeur-inconnu.md#le-vendeur-simulé) a un prix minimum secret. À chaque offre, trois calculs donnent sa réponse : jusqu'où il est prêt à descendre, quel prix il demande, et le risque qu'il s'en aille.
+
+```
+minimum revu      = minimum - ancrage × (minimum - première offre)
+prix demandé      = prix actuel - concession × (prix actuel - minimum revu)
+risque de rupture = impatience + vexation × (minimum - offre) / minimum
+```
+
+Il accepte si l'offre atteint le prix qu'il allait demander. Une offre au-dessus de son minimum n'a pas d'effet d'ancrage et ne le vexe pas. À la dernière offre, il va directement à son minimum revu.
+
+**Par exemple**, l'objet est affiché 1 000 €, son minimum secret est de 800 €, et la première offre de 400 € :
+
+| Calcul | Avec les réglages par défaut | Résultat |
+|---|---|---|
+| Minimum revu | 800 - 0,3 × (800 - 400) | 680 € |
+| Prix demandé | 1 000 - 0,4 × (1 000 - 680) = 872 €, arrondi au pas de 50 € supérieur | 900 € |
+| Risque de rupture | 5 % + 0,5 × (800 - 400) / 800 | 30 % |
+
+Elle a sept réglages, rassemblés dans [`Habits`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits) : les deux limites du prix minimum, l'ancrage, la concession, l'impatience, la vexation, et le flou de ses réponses. [Chaque étape est expliquée ici](../explanation/vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas).
+
 ## Références
 
 - Auer, Cesa-Bianchi & Fischer, "Finite-time Analysis of the Multiarmed Bandit Problem", Machine Learning 47, 2002 -- UCB1

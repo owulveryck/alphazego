@@ -2,7 +2,7 @@
 
 Un vendeur a déjà négocié plusieurs fois, et l'on sait comment cela s'est passé. Peut-on en déduire ses habitudes, et mieux négocier avec lui ? Et combien de négociations faut-il connaître ?
 
-Cette page suit [Acheter à un vendeur dont on ignore le secret](vendeur-inconnu.md), qui décrit le vendeur simulé et sa formule. Là-bas, ses habitudes étaient connues. Ici, il faut les deviner.
+Cette page suit [Acheter à un vendeur dont on ignore le secret](vendeur-inconnu.md), qui décrit le vendeur simulé et la [formule qui le fait répondre](vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas). Là-bas, ses habitudes étaient connues. Ici, il faut les deviner.
 
 ## Noter une négociation passée
 
@@ -18,7 +18,7 @@ Dans la première, le vendeur affichait 1 000 €. Il a répondu 880 à une offr
 
 ## Imaginer des vendeurs, garder les ressemblants
 
-Il n'y a pas de réseau de neurones ici : les habitudes tiennent en sept nombres, et un vendeur ne laisse que quelques dizaines d'exemples.
+Il n'y a pas de réseau de neurones ici : les habitudes tiennent en sept nombres, les réglages de la [formule du vendeur](vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas), et un vendeur ne laisse que quelques dizaines d'exemples.
 
 1. On **imagine** 1 000 vendeurs très différents : patients, susceptibles, sensibles ou non à l'ancrage.
 2. Pour chaque négociation passée, on calcule pour chacun la probabilité qu'il ait répondu ainsi. Le prix minimum de l'objet vendu ce jour-là est inconnu : on fait la moyenne sur tous ceux qui sont possibles.
@@ -85,11 +85,11 @@ Ici, la baisse est assez bien connue, la vexation presque pas. Sur 200 vendeurs 
 
 ## Limites
 
-- **Les vrais vendeurs ne suivent peut-être pas la formule.** Dans cette mesure, les vendeurs virtuels la suivent tous. C'est le cas le plus favorable : avec de vrais vendeurs, le résultat sera moins bon, et on ne sait pas de combien.
+- **Les vrais vendeurs ne suivent peut-être pas la [formule du vendeur](vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas).** Dans cette mesure, les vendeurs virtuels la suivent tous. C'est le cas le plus favorable : avec de vrais vendeurs, le résultat sera moins bon, et on ne sait pas de combien.
 - **La population de départ est inventée.** Elle est tirée de la même façon que les vendeurs testés, ce qui avantage aussi le programme. De vraies données, comme celles d'eBay, donneraient une population réaliste.
 - **Les habitudes sont supposées fixes.** Un vendeur pressé, ou qui vend un objet rare, ne se comporte pas comme d'habitude.
 
-Un réseau de neurones pourrait remplacer la formule et apprendre la façon de répondre directement. Il lui faudrait bien plus d'exemples que n'en laisse un seul vendeur, et il devra faire mieux que cette méthode pour être utile.
+Un réseau de neurones pourrait [remplacer cette formule](vendeur-appris.md) et apprendre la façon de répondre directement. Il lui faudrait bien plus d'exemples que n'en laisse un seul vendeur, et il devra faire mieux que cette méthode pour être utile.
 
 ## Essayer
 

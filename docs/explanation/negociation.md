@@ -52,7 +52,7 @@ L'accord est donc immédiat : 800 € pour A, 200 € pour B. A est avantagé
 
 ### Et si l'on pouvait négocier sans fin ?
 
-Plus personne n'a la dernière offre, et seule la patience compte. La part de celui qui commence est donnée par la **formule de Rubinstein**, où `δ` est la patience de chacun :
+Plus personne n'a la dernière offre, et seule la patience compte. La part de celui qui commence est donnée par la **[formule de Rubinstein](../reference/formules.md#partage-de-rubinstein)**, où `δ` est la patience de chacun :
 
 ```
 part de A = (1 - δB) / (1 - δA × δB)

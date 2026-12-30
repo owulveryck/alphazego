@@ -170,6 +170,10 @@ Résoudre un problème en partant de la fin. **Par exemple** : que ferait l'autr
 
 Le partage que trouvent deux négociateurs parfaits quand rien ne limite le nombre d'offres : c'est le plus patient qui obtient le plus. **Par exemple**, à patience égale (0,9), celui qui commence obtient 53 %. Si l'autre est pressé (0,6), il obtient 87 %. [La formule](formules.md#partage-de-rubinstein).
 
+### Formule du vendeur
+
+La règle inventée qui fait répondre le vendeur simulé : quel prix il demande, et le risque qu'il s'en aille. Elle a sept réglages, ses **habitudes**. **Par exemple**, affiché à 1 000 € avec un minimum secret de 800 €, il répond 900 € à une offre de 400 €, avec 30 % de risque de partir. [La formule](formules.md#formule-du-vendeur), [pas à pas](../explanation/vendeur-inconnu.md#la-formule-du-vendeur-pas-à-pas). Dans le code : [`haggling.Habits`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits).
+
 ### Somme nulle
 
 Ce que l'un gagne, l'autre le perd. **Par exemple**, le morpion. Une négociation n'est pas à somme nulle : un échec peut faire perdre les deux. [Wikipédia](https://fr.wikipedia.org/wiki/Jeu_%C3%A0_somme_nulle).
