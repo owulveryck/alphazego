@@ -1,5 +1,7 @@
 # AlphaZeGo
 
+[English documentation](https://owulveryck.github.io/alphazego/en/)
+
 [![Go](https://github.com/owulveryck/alphazego/actions/workflows/go.yml/badge.svg)](https://github.com/owulveryck/alphazego/actions/workflows/go.yml)
 [![Go Référence](https://pkg.go.dev/badge/github.com/owulveryck/alphazego.svg)](https://pkg.go.dev/github.com/owulveryck/alphazego)
 
@@ -167,7 +169,7 @@ exp/                               Expériences
 
 ## Documentation
 
-**[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**. GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
+**[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**, ou [en anglais](https://owulveryck.github.io/alphazego/en/). GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
 Pour commencer :
 

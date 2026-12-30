@@ -1,15 +1,19 @@
+{%- comment -%} Chaque page docs/x.md a sa version anglaise docs/en/x.md, à la même adresse précédée de /en. {%- endcomment -%}
+{%- assign en = false -%}{%- if page.lang == "en" -%}{%- assign en = true -%}{%- endif -%}
+{%- if en -%}{%- assign other = page.url | remove_first: "/en" -%}{%- else -%}{%- assign other = page.url | prepend: "/en" -%}{%- endif -%}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ page.lang }}">
 <head>
 <meta charset="utf-8">
-<title>{% if page.url == "/" %}{{ site.title }}{% else %}{{ page.title | strip_html }} | {{ site.title }}{% endif %}</title>
-<meta name="description" content="{{ site.description }}">
+<title>{% if page.url == "/" or page.url == "/en/" %}{{ site.title }}{% else %}{{ page.title | strip_html }} | {{ site.title }}{% endif %}</title>
+<meta name="description" content="{% if en %}AlphaZero built step by step in Go, from tic-tac-toe to negotiation.{% else %}{{ site.description }}{% endif %}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="alternate" hreflang="{% if en %}fr{% else %}en{% endif %}" href="{{ other | absolute_url }}">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
 <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
 </head>
 <body>
-<a class="skip" href="#contenu">Aller au contenu</a>
+<a class="skip" href="#contenu">{% if en %}Skip to content{% else %}Aller au contenu{% endif %}</a>
 {{ content }}
 </body>
 </html>

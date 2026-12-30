@@ -1,15 +1,18 @@
 ---
 layout: base
 ---
+{%- assign en = false -%}{%- assign home = "/" -%}{%- if page.lang == "en" -%}{%- assign en = true -%}{%- assign home = "/en/" -%}{%- endif -%}
 <header class="hero">
   <h1>AlphaZeGo</h1>
-  <p>AlphaZero est le programme qui a appris seul les échecs et le jeu de go. Ce projet le reconstruit pas à pas, en langage Go, pour comprendre comment il marche, puis pour lui faire négocier un prix.</p>
-  <nav><a href="{{ '/tutorials/morpion-pas-a-pas.html' | relative_url }}">Commencer le premier tutoriel</a><a href="https://github.com/{{ site.repository }}">Voir le code</a></nav>
+  {% include langue.html %}
+  <p>{% if en %}AlphaZero is the program that taught itself chess and the game of Go. This project rebuilds it step by step, in the Go language, to understand how it works, and then to have it negotiate a price.{% else %}AlphaZero est le programme qui a appris seul les échecs et le jeu de go. Ce projet le reconstruit pas à pas, en langage Go, pour comprendre comment il marche, puis pour lui faire négocier un prix.{% endif %}</p>
+  <nav><a href="{{ home | append: 'tutorials/morpion-pas-a-pas.html' | relative_url }}">{% if en %}Start the first tutorial{% else %}Commencer le premier tutoriel{% endif %}</a><a href="https://github.com/{{ site.repository }}">{% if en %}See the code{% else %}Voir le code{% endif %}</a></nav>
 </header>
 <main id="contenu">
-{% include projet.html %}
-<header class="exemple"><h2>Un exemple complet&nbsp;: acheter un vélo</h2><p>Le vendeur cache son prix minimum. Quelle offre lui faire, puis la suivante ?</p></header>
-<iframe id="film" src="{{ '/animation/prix-cache.html' | relative_url }}" title="Animation : un programme apprend à négocier l'achat d'un vélo"></iframe>
+{% if en %}{% include projet-en.html %}{% else %}{% include projet.html %}{% endif %}
+{% include projet-script.html %}
+{% if en %}<header class="exemple"><h2>A complete example: buying a bike</h2><p>The seller hides their minimum price. Which offer should you make, and then the next one?</p></header>{% else %}<header class="exemple"><h2>Un exemple complet&nbsp;: acheter un vélo</h2><p>Le vendeur cache son prix minimum. Quelle offre lui faire, puis la suivante ?</p></header>{% endif %}
+<iframe id="film" src="{{ home | append: 'animation/prix-cache.html' | relative_url }}" title="{% if en %}Animation: a program learns to negotiate the purchase of a bike{% else %}Animation : un programme apprend à négocier l'achat d'un vélo{% endif %}"></iframe>
 <div class="sommaire">
 {% assign parts = content | split: '<h2' %}{% for part in parts offset: 1 %}<section><h2{{ part | replace: ' (Explanation)', '' | replace: ' (How-to)', '' | replace: '</a> – ', '</a><br>' }}</section>
 {% endfor %}</div>

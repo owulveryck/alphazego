@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The hidden price</title>
+<meta name="description" content="Animation about a negotiation program: a neural network learns to answer like real eBay sellers, then a buyer trains against it to buy a bike listed at 1,000 dollars. Six scenes with play, pause and back, then what is proven and what is not.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd02e,#241431);--ink:light-dark(#2a1638,#fff3cf);--card:light-dark(#fff,#341f45);--soft:light-dark(#f3e9f7,#46305a);
+--mute:light-dark(#5f4a6e,#cdbbd8);--buy:light-dark(#1d4ed8,#8fb0ff);--sell:light-dark(#c8174f,#ff8fb0);--onfig:light-dark(#fff,#1d0f29);--line:light-dark(#2a163833,#fff3cf33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Gabarito,"Trebuchet MS",sans-serif;overflow-x:clip}
+.band{padding-inline:max(4vw,16px)}.in{max-width:1240px;margin-inline:auto}
+header{padding-block:clamp(16px,2.4vw,30px) 12px}
+h1{font-weight:800;font-size:clamp(30px,4.4vw,50px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:8px 0 0;text-wrap:pretty}
+#film{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#scene{position:relative}
+#talk{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:92px;align-items:end}
+.say{justify-self:start;background:var(--buy);color:var(--onfig);border-radius:18px;padding:9px 16px;font-weight:600;font-size:clamp(16px,2vw,20px);line-height:1.25;position:relative;transition:opacity .35s,transform .35s;max-width:100%}
+.say.s{justify-self:end;background:var(--sell)}
+.say::after{content:"";position:absolute;bottom:-11px;left:34px;border:6px solid transparent;border-top-color:var(--buy);border-left-color:var(--buy)}
+.say.s::after{left:auto;right:34px;border-left-color:transparent;border-top-color:var(--sell);border-right-color:var(--sell)}
+.say.off{opacity:0;transform:translateY(10px) scale(.94)}
+#scene svg{display:block;width:100%;height:auto;margin-top:12px;border-radius:20px;background:light-dark(transparent,#ffd02e)}
+.mouth{opacity:0;transition:opacity .3s}svg[data-m=n] .n,svg[data-m=h] .h,svg[data-m=w] .w{opacity:1}
+#bike{transition:transform 1.1s cubic-bezier(.5,0,.3,1)}.sold #bike{transform:translateX(-86px)}
+#tag{transition:opacity .4s}.sold #tag{opacity:0}
+#sellerFig,#buyerFig{transition:transform .5s}#phone{transform-box:fill-box;transform-origin:50% 100%;transition:transform .4s}.think #phone{animation:think 1.1s infinite alternate ease-in-out}@keyframes think{to{transform:scale(1.16)}}.quiet #phone{animation-play-state:paused}.talkS #sellerFig,.talkB #buyerFig{transform:translateY(-7px)}
+#panel{background:var(--card);border-radius:20px;padding:18px clamp(14px,2vw,24px) 16px;display:grid;grid-template-rows:auto auto 1fr;min-height:420px}
+#panel h2{font-size:clamp(19px,2.1vw,23px);line-height:1.2;margin:0 0 12px;font-weight:800}
+.view{grid-area:3/1;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;display:flex;flex-direction:column}
+.view.on{opacity:1;visibility:visible}
+.sub{color:var(--mute);font-size:15px;margin:8px 0 0}
+#cap{grid-column:1/-1;background:var(--ink);color:var(--bg);border-radius:20px;padding:16px clamp(16px,2vw,26px);display:grid;gap:12px}
+#cap p{margin:0;font-size:clamp(18px,2vw,22px);line-height:1.35;min-height:5.4em;text-wrap:pretty}
+#ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:600 16px Gabarito,"Trebuchet MS",sans-serif;min-height:44px;border-radius:12px;border:2px solid var(--bg);background:transparent;color:var(--bg);padding:0 16px;cursor:pointer}
+button:hover{background:var(--bg);color:var(--ink)}#play{background:var(--bg);color:var(--ink);min-width:112px}
+button:focus-visible{outline:3px solid var(--sell);outline-offset:3px}
+#chaps{display:flex;gap:6px;flex:1 1 460px;overflow-x:auto;padding:4px}
+#chaps button{flex:1 0 auto;border:0;border-radius:8px;padding:0 10px 6px;font-size:15px;position:relative;color:var(--bg);background:none}
+#chaps button::before,#chaps button::after{content:"";position:absolute;left:10px;right:10px;bottom:6px;height:4px;border-radius:2px;background:currentColor;opacity:.3}
+#chaps button::after{opacity:1;transform-origin:0 50%;transform:scaleX(var(--p,0))}
+#chaps button[aria-current=true]{font-weight:800}#chaps button:hover{background:none;text-decoration:underline}
+/* barres */
+#bars{display:grid;gap:clamp(8px,1.4vw,14px);flex:1;align-content:space-evenly}
+#bars div{display:grid;grid-template-columns:minmax(0,9.4em) minmax(0,1fr);gap:0 12px;align-items:center;font-size:clamp(15px,1.5vw,17px);font-weight:600;line-height:1.15}
+#bars div.k{display:block;font-weight:400;font-size:15px;color:var(--mute)}#bars .k i{display:inline-block;width:12px;height:12px;border-radius:4px;margin:0 5px 0 0;background:var(--buy)}#bars .k i+i,#bars .k .t{background:var(--sell)}#bars .k span+span{margin-left:16px}
+#bars .r span{grid-row:1/3}#bars p{margin:0;grid-column:2;display:flex;align-items:center;gap:8px}#bars p+p{margin-top:3px}
+#bars p i{height:clamp(20px,2.4vw,28px);width:calc(var(--w)*(100% - 6.2em));min-width:4px;background:var(--buy);border-radius:0 7px 7px 0;transition:width .9s cubic-bezier(.3,0,.2,1),background .4s}#bars p.t i{background:var(--sell)}#bars.pair{gap:7px}#bars.pair p i{height:13px}#bars.pair p b{line-height:1.05}
+#bars p b{font-weight:600;white-space:nowrap}
+#bars .dim p i{background:var(--mute);opacity:.45}#bars .top p b,#bars .top>span{font-weight:800}#bars .top p b{font-size:1.15em}#bars .got p i{background:var(--sell)}
+/* boucle */
+#loop{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#loop li{display:grid;align-content:center;background:var(--soft);color:var(--mute);text-align:center;font-weight:600;font-size:clamp(14px,1.5vw,17px);line-height:1;padding:10px 6px 10px 14px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%,9px 50%);transition:background .4s,color .4s}
+#loop li.on{background:var(--buy);color:var(--onfig)}
+#plan{list-style:none;margin:0;padding:0;display:grid;flex:1;align-content:space-evenly;gap:8px}
+#plan li{display:grid;grid-template-columns:6.4em 1fr;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:9px;line-height:1.3}#plan li:last-child{border:0}#plan b{font-weight:800;font-size:19px;color:var(--buy)}
+/* négociations imaginées */
+#sims{display:grid;gap:10px;flex:1;align-content:start}
+#sims section{background:var(--soft);border-radius:14px;padding:9px 12px 11px;display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center;opacity:0;transform:translateY(14px);transition:opacity .4s calc(var(--d)*.42s),transform .4s calc(var(--d)*.42s)}
+#sims svg{width:44px;height:52px;grid-row:1/3}#sims p{margin:0;font-size:15px;line-height:1.2;color:var(--mute);grid-column:2/4}
+#sims div{display:flex;flex-wrap:wrap;gap:4px}#sims i{font-style:normal;font-weight:600;font-size:15px;line-height:1;padding:6px 8px;border-radius:9px;background:var(--buy);color:var(--onfig);opacity:0;transition:opacity .3s calc(var(--d)*.42s)}
+#sims i.s{background:var(--sell)}#sims u{text-decoration:none;font-weight:800;font-size:clamp(18px,2vw,23px);white-space:nowrap;opacity:0;transition:opacity .4s calc(var(--d)*.42s)}
+#sims .show,#sims .show i,#sims .show u{opacity:1;transform:none}#sims section:not(.show),#sims section:not(.show) *{transition-delay:0s}
+/* ce que les essais lui apprennent */
+#learn{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(5px,1.2vw,14px);flex:1;min-height:220px;position:relative}
+#learn div{display:grid;grid-template-rows:1fr auto auto;text-align:center;font-size:clamp(14px,1.5vw,17px);font-weight:600;line-height:1.25;position:relative}
+#learn b{align-self:end;height:calc(var(--h)*100%);min-height:3px;background:var(--line);border-radius:8px 8px 0 0;transition:height 1.1s cubic-bezier(.3,0,.2,1),background .5s;position:relative}
+#learn b u{position:absolute;inset:auto -8px 100%;text-decoration:none;font-weight:600;padding-bottom:3px}
+#learn .top b{background:var(--buy)}#learn .top b u{font-weight:800;font-size:1.25em}#learn .top>span{background:var(--buy);color:var(--onfig);border-radius:7px}
+#learn small{font-size:13px;font-weight:400;color:var(--mute);padding-top:2px}
+#learn i{position:absolute;top:0;left:var(--l);width:9px;height:9px;border-radius:50%;background:var(--sell);opacity:0;animation:rain .8s cubic-bezier(.5,0,.9,.6) var(--w) both}
+@keyframes rain{0%{transform:translateY(-10px);opacity:0}20%{opacity:1}85%{opacity:1}100%{transform:translateY(calc(var(--b)*1px));opacity:0}}
+.two{display:grid;gap:12px;flex:1;grid-template-rows:1fr 1fr}.two div{border-radius:16px;padding:14px 16px;background:var(--sell);color:var(--onfig);display:grid;align-content:center;gap:4px;line-height:1.3}.two div+div{background:var(--buy)}.two b{font-weight:800;font-size:clamp(19px,2vw,23px)}
+/* ebay */
+#real{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vw,30px);align-items:center;flex:1}
+#grid{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.5vw,5px)}
+#grid i{aspect-ratio:1;border-radius:4px;transform:scale(0);transition:transform .35s}.on #grid i{transform:none;transition-delay:calc(var(--n)*16ms)}
+.c0{background:var(--sell)}.c1{background:var(--buy)}.c2{background:var(--bg)}.c3{background:var(--mute)}.c4{background:var(--ink)}
+:root:where([data-theme=dark]) .c2{background:#ffd02e}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .c2{background:#ffd02e}}
+#real ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;line-height:1.2}
+#real li{display:grid;grid-template-columns:16px 3.1em 1fr;gap:8px;align-items:center}#real li i{width:16px;height:16px;border-radius:4px}#real li b{font-size:19px;font-weight:800;text-align:right}
+#where{margin-top:clamp(28px,4vw,52px);background:var(--card);padding-block:clamp(26px,4vw,52px)}
+#where h2{font-size:clamp(26px,3.2vw,38px);line-height:1.1;margin:0 0 20px;font-weight:800}
+#where ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px clamp(20px,3vw,44px)}
+#where h3{margin:0 0 6px;font-size:21px;font-weight:800;border-bottom:4px solid var(--c);padding-bottom:8px}
+#where ul{margin:0;padding:0;list-style:none}#where ul li{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.35}#where ul li:last-child{border:0}
+#where>div>p{max-width:72ch;margin:22px 0 0;color:var(--mute)}
+/* affichée dans la page d'accueil du site */
+.embed header,.embed #where{display:none}.embed main{padding-block:14px clamp(20px,3vw,40px)}
+header a{color:inherit;font-weight:600}
+@media(min-width:900px){#film{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}#scene{align-self:end}#cap p{min-height:2.7em}}
+@media(max-width:700px){#talk{min-height:58px}#film{gap:10px}#bars div{grid-template-columns:minmax(0,1fr);gap:2px}#bars .r span{grid-row:auto}#bars p{grid-column:1}#bars p+p{margin-top:1px}#cap{padding:14px 16px;gap:8px}#cap p{font-size:17px;min-height:6.75em}#ctl{gap:6px}#ctl>button{font-size:15px;padding:0 10px}#play{min-width:88px}#chaps button{padding:0 8px 6px}#where ol{grid-template-columns:minmax(0,1fr)}#real{grid-template-columns:minmax(0,1fr)}#grid{grid-template-columns:repeat(20,1fr)}#panel{min-height:480px}#loop li{padding-inline:12px 6px}#sims section{grid-template-columns:36px 1fr auto;padding-inline:10px;column-gap:8px}#sims svg{width:36px;height:43px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Buying from someone who hides their price</h1>
+<p>Our program first learns to answer like a real seller. Then it trains against it to buy better. <a href="https://owulveryck.github.io/alphazego/en/">All the documentation</a> <a href="../../animation/prix-cache.html" hreflang="en" lang="en">Français</a></p>
+</div></header>
+
+<main class="band"><div class="in" id="film">
+<div id="scene">
+ <div id="talk"><div class="say off" id="sayB">&nbsp;</div><div class="say s off" id="sayS">&nbsp;</div></div>
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ghost" viewBox="486 20 104 124"><path d="M494 144q0-30 28-32h34q28 2 28 32z" fill="#c8174f"/><path d="M527 96h24v22q-12 12-24 0z" fill="#d39a74"/><path d="M510 72q0-32 29-32t29 32q0 34-29 34t-29-34z" fill="#e9b48f"/><path d="M506 56q6-32 34-32t32 32z" fill="#c8174f"/><path d="M490 60q22-11 50-8 18 1 32 6v5h-80z" fill="#97103a"/><circle cx="518" cy="73" r="3.600" fill="#2a1638"/><circle cx="535" cy="73" r="3.600" fill="#2a1638"/></symbol></svg>
+ <svg viewBox="0 0 640 330" data-m="n" id="pic" role="img" aria-label="On the left the buyer and their phone, in the middle a bike listed at 1,000 dollars, on the right the seller and a sealed envelope that contains their minimum price">
+  <path d="M0 268h640v62H0z" fill="#f0b400"/>
+  <ellipse cx="92" cy="300" rx="62" ry="9" fill="#2a1638" opacity=".22"/>
+  <g id="buyerFig">
+   <path d="M66 214h22l4 84H70zM98 214h22l-4 84H94z" fill="#33225a"/><path d="M62 294h32v9H58q0-8 4-9zM94 294h32q4 1 4 9H94z" fill="#1a0e26"/>
+   <path d="M50 142q0-26 28-28h32q28 2 28 28v80H50z" fill="#1d4ed8"/><path d="M108 114h2q28 2 28 28v80h-22z" fill="#163da8"/>
+   <path d="M124 134q30 12 46 40l-13 9q-18-22-40-27z" fill="#2f62ee"/><g id="phone"><rect x="157" y="140" width="25" height="44" rx="5" fill="#1a0e26"/><rect id="screen" x="160" y="145" width="19" height="32" rx="2" fill="#8fe3ff"/><path d="M163 169v-7M169.500 169v-14M176 169v-10" stroke="#1d4ed8" stroke-width="3.500"/></g><circle cx="164" cy="183" r="9.500" fill="#c98a5e"/>
+   <path d="M82 96h24v22q-12 12-24 0z" fill="#b3764c"/><path d="M66 72q0-32 29-32t29 32q0 34-29 34T66 72z" fill="#c98a5e"/>
+   <path d="M62 74q-4-46 36-46 32 0 30 34-24 2-40-12-8 16-20 18z" fill="#2a1638"/>
+   <circle cx="100" cy="72" r="3.6" fill="#2a1638"/><circle cx="117" cy="72" r="3.6" fill="#2a1638"/><path d="M100 88q8 6 16 0" fill="none" stroke="#2a1638" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+  <g id="bike" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <ellipse cx="303" cy="300" rx="124" ry="9" fill="#2a1638" opacity=".22"/>
+   <g stroke="#2a1638" stroke-width="7"><circle cx="232" cy="246" r="51" fill="#ffffff22"/><circle cx="374" cy="246" r="51" fill="#ffffff22"/></g>
+   <g stroke="#ffffffb0" stroke-width="1.6"><path d="M232 199v94M185 246h94M199 213l66 66M265 213l-66 66M374 199v94M327 246h94M341 213l66 66M407 213l-66 66"/></g>
+   <path d="M232 246l36-72h78l28 72M268 174l28 72 50-72M232 246h64" stroke="#0f8f8a" stroke-width="9"/><path d="M259 156l9 18M340 142l8 34" stroke="#2a1638" stroke-width="7"/>
+   <path d="M242 153h36q-6 9-18 9-13 0-18-9z" fill="#2a1638" stroke="#2a1638" stroke-width="4"/><path d="M340 142q22-8 32 6 4 12-10 14" stroke="#2a1638" stroke-width="7"/>
+   <circle cx="296" cy="246" r="13" fill="#ffd02e" stroke="#2a1638" stroke-width="5"/><path d="M296 246l13 22M302 270h15" stroke="#2a1638" stroke-width="5"/>
+   <g id="tag"><path d="M305 176q-4 12-2 20" stroke="#2a1638" stroke-width="2.5"/><path d="M256 208l12-13h80q5 0 5 5v32q0 5-5 5h-80l-12-13z" fill="#fff" stroke="#2a1638" stroke-width="3"/><circle cx="268" cy="216" r="4" fill="#2a1638" stroke="none"/><text x="313" y="224" text-anchor="middle" fill="#2a1638" stroke="none" font-family="Gabarito,sans-serif" font-weight="800" font-size="21">$1,000</text></g>
+  </g>
+  <g id="sellerFig">
+   <path d="M494 142q0-26 28-28h34q28 2 28 28v96h-90z" fill="#f7dbe4"/><path d="M556 114q28 2 28 28v96h-24z" fill="#e2b9c7"/>
+   <path d="M512 150h54v88h-54z" fill="#c8174f"/><path d="M518 114l4 38M560 114l-4 38" stroke="#c8174f" stroke-width="7"/>
+   <path d="M506 134q-32 14-40 46l14 8q12-22 34-30z" fill="#fbe9ef"/><circle cx="472" cy="186" r="10" fill="#e9b48f"/>
+   <path d="M527 96h24v22q-12 12-24 0z" fill="#d39a74"/><path d="M510 72q0-32 29-32t29 32q0 34-29 34t-29-34z" fill="#e9b48f"/>
+   <path d="M506 56q6-32 34-32t32 32z" fill="#c8174f"/><path d="M490 60q22-11 50-8 18 1 32 6v5h-80z" fill="#97103a"/>
+   <circle cx="518" cy="73" r="3.6" fill="#2a1638"/><circle cx="535" cy="73" r="3.6" fill="#2a1638"/>
+   <g fill="none" stroke="#2a1638" stroke-width="3.4" stroke-linecap="round"><path class="mouth n" d="M519 91h16"/><path class="mouth h" d="M517 87q10 11 20 0"/><path class="mouth w" d="M518 94q8-8 17-1M511 65l10 3M542 65l-9 3"/></g>
+  </g>
+  <path d="M436 236h196v14H436z" fill="#7b4a2d"/><path d="M446 250h12v52h-12zM610 250h12v52h-12z" fill="#5a331d"/>
+  <g id="env"><rect x="478" y="190" width="110" height="52" rx="5" fill="#fff3cf" stroke="#2a1638" stroke-width="3"/><path id="flap" d="M479 191h108l-54 32z" fill="#ffe08a" stroke="#2a1638" stroke-width="3" stroke-linejoin="round"/></g>
+  <text x="533" y="276" text-anchor="middle" fill="#2a1638" font-family="Gabarito,sans-serif" font-weight="600" font-size="19">their minimum</text>
+ </svg>
+</div>
+
+<section id="panel" aria-label="Inside the program's head"><h2 id="ttl">The program, in four steps</h2>
+ <ol id="loop"><li>It trains</li><li>It offers, then listens</li></ol>
+ <div class="view" id="v-plan"><ul id="plan"><li><b>Imitate</b><span>A neural network learns to answer like real sellers.</span></li><li><b>Train</b><span>The program negotiates against this network, thousands of times.</span></li><li><b>Advise</b><span>It says what to offer, then starts again after each answer.</span></li><li><b>Verify</b><span>Its advice is compared with what real buyers actually saved.</span></li></ul></div>
+ <div class="view" id="v-real"><div id="real"><div id="grid"></div><ul id="leg"></ul></div></div>
+ <div class="view" id="v-bars"><div id="bars"></div><p class="sub" id="barsSub"></p></div>
+ <div class="view" id="v-sims"><div id="sims"></div></div>
+ <div class="view" id="v-learn"><div id="learn"></div><p class="sub" id="learnSub"></p></div>
+ <div class="view" id="v-trap"><div class="two"><div><b>What the network believed</b><span>"Offer 5%. After the refusal, offer 65%: it works very well!"</span></div><div><b>What the data says</b><span>Out of millions of negotiations, only 246 buyers did this. And their second offer is accepted only 20 times out of 100.</span></div></div></div>
+ <div class="view" id="v-two"><div class="two"><div><b>Imitate</b><span>33 million real answers teach it how a seller reacts.</span></div><div><b>Train</b><span>Thousands of negotiations against this imitated seller teach it what to offer.</span></div></div></div>
+</section>
+
+<div id="cap"><p id="txt" aria-live="polite">A used bike is listed at $1,000. The seller would probably accept less, but they will not say how much. The buyer has a program on their phone that gives them advice.</p>
+ <div id="ctl"><button id="play">Pause</button><button id="prev">Back</button><button id="next">Next</button><nav id="chaps" aria-label="Scenes"></nav></div></div>
+</div></main>
+
+<section id="where" class="band"><div class="in"><h2>What we know now</h2>
+<ol>
+<li style="--c:var(--buy)"><h3>Measured</h3><ul><li>A network imitates sellers better than our formula, even refitted, and better than a table of averages</li><li>Its probabilities are accurate. When it announces a 25% chance of acceptance, the real figure is 24%, on sellers it was never shown</li><li>What it learned is kept in a file, which can be replayed without training again</li></ul></li>
+<li style="--c:var(--sell)"><h3>Not proven</h3><ul><li>That its advice beats a simple rule for the first offer. Too few cases allow a comparison</li><li>What coming back after a refusal really brings. Our measurements are too optimistic</li><li>That this works elsewhere. These are written offers on eBay, in 2012 and 2013</li></ul></li>
+<li style="--c:var(--bg)"><h3>To remember when buying</h3><ul><li>For the first offer, you save almost as much anywhere from 60 to 80% of the listed price</li><li>But at 80%, the offer is accepted much more often</li><li>A refusal is not the end: make another offer, a higher one</li></ul></li>
+</ol>
+<p>The bike is an example. The seller's answers come from the network, and the numbers in the animation are real results of the program or real measurements. The program no longer tries to guess the seller's minimum price: it predicts their answer. Data: eBay Best Offer, published by the NBER.</p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),R=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// une ligne : [réponse, part annoncée par le réseau, part chez les vrais vendeurs]
+const WHO=['Refuses','Names a price','Accepts','No answer','Sells to another'];
+const pc=v=>(v<1&&v>0?'under 1':Math.round(v))+'%';
+// prédictions du réseau pour ce vélo : jamais entraîné, 354 278 réponses, 33 millions, puis pendant l'achat
+const guess=(a,o={})=>({max:75,rows:a.map((v,i)=>[WHO[i],v,pc(v),o.got==null?'':i==o.got?'top got':'dim',o.real&&o.real[i],o.real&&pc(o.real[i])]),key:o.real&&['the network','real sellers']});
+const B={
+new:guess([9.9,69.1,7.1,5.7,8.2]),small:guess([51,34.2,7.2,6.9,.7]),big:guess([55.3,31.7,4,8.3,.7],{real:[51.6,34.3,2.9,11.2,0]}),
+g1:guess([65.8,19.6,1,12.7,.8],{got:0}),g2:guess([59.9,29.7,4.6,5.3,.5],{got:1}),g3:guess([6.4,40.5,45.6,6.8,.7],{got:2}),
+race:{max:3.61,rows:[['Our formula',3.607,'3.61','dim'],['The formula, refitted',1.628,'1.63','dim'],['A table of averages',1.55,'1.55','dim'],['The network',1.443,'1.44','top']]},
+first:{max:66,rows:[['Offer 40%',58,'58 fewer','dim'],['Offer 50%',51,'51 fewer','dim'],['Offer 60%',40,'40 fewer','dim'],['Offer 70%',29,'29 fewer','dim'],['Offer 80%',0,'most accepted','top']]},
+again:{max:26,rows:[['50%, and that\'s it',17.5,'17.5%','dim'],['50, then 65%',21,'21.0%','dim'],['40, then 60, then 80%',25,'25.0%','top']]}};
+// [offre, économie moyenne prévue, essais] : vraies statistiques de la recherche, trois offres au plus
+const L={a:[[250,0,4],[400,0,4],[550,0,4],[700,23,5],[850,75,8]],b:[[250,11,19],[400,26,21],[550,145,149],[700,132,90],[850,101,46]],c:[[250,42,77],[400,163,3793],[550,141,390],[700,118,188],[850,92,126]],d:[[250,171,49851],[400,163,3793],[550,140,910],[700,129,682],[850,96,390]],
+e:[[350,97,2819],[400,105,3756],[450,107,4087],[500,123,15092],[550,127,71162]],f:[[600,156,3339],[650,173,7388],[700,183,23811],[750,186,57511],[800,167,5151]]};
+// négociations jouées pendant la recherche : [échanges, économie]
+const SIM=[[['$750','No','$800','No','Pays $1,000'],0],[['$650','No','$800','OK'],200],[['$650','$800','$700','OK'],300]];
+const CH=['The problem','Imitate','Train','Advise','Verify','To sum up'];
+// c : scène, v : vue, l : étape de la boucle, t : titre, x : texte, b / s : paroles, m : humeur du vendeur, th : le programme calcule
+const GS='Top: the average saving it predicts. Bottom: the number of trials. It also tests the prices in between.',Q='They are offered $600. What do they answer?',ER='Error on sellers never shown. The shorter the bar, the better.';
+const ST=[
+{c:0,v:'plan',t:'The program, in four steps',x:'A used bike is listed at $1,000. The seller would probably accept less, but they will not say how much. The buyer has a program on their phone that gives them advice.',b:'How much to offer?',s:'$1,000!',m:'h'},
+{c:1,v:'real',t:'100 first offers on eBay',x:'To train, you need a realistic seller. We have 28 million real eBay negotiations. Here is how sellers react to a first offer, across all items.',s:'Is that me?'},
+{c:1,v:'bars',bars:'new',t:Q,sub:'The network has not learned anything yet.',x:'A neural network will learn to imitate them. It is shown an offer, and must guess the answer. Before learning, its answers make no sense.',b:'$600?'},
+{c:1,v:'bars',bars:'small',t:Q,sub:'After 350,000 real answers.',th:1,x:'Then it is shown the real answer, and corrects itself a little. This is repeated with another offer, another seller. After 350,000 answers, it has got the main point: most often, the answer is no.',b:'$600?'},
+{c:1,v:'bars',bars:'big',t:Q,sub:'Real sellers: 347 similar offers, from sellers the network has never seen.',x:'After 33 million answers, it is tested on sellers it was never shown. Its predictions are close to reality. It does not know what a seller will do, but it knows the chances.',s:'It answers like me!',m:'w'},
+{c:1,v:'bars',bars:'race',t:'Who imitates a seller best?',sub:ER,x:'Before, our seller followed a hand-written formula. The network imitates real sellers much better. Even refitted to the real data, the formula stays behind. So the network will play the seller.',s:'I\'ve been replaced!',m:'w'},
+{c:2,v:'sims',sim:1,th:1,t:'It trains in its head',x:'Now the program negotiates against this imitated seller. Here, it tries $750, then $800. Two refusals. It ends up paying the listed price: it has saved nothing.'},
+{c:2,v:'sims',sim:3,th:1,t:'It trains in its head',x:'It starts again, over and over. The same $650 offer leads to different outcomes, because the imitated seller does not always answer the same way. At each trial, it records what it saved.'},
+{c:2,v:'learn',lr:'a',th:1,t:'Which first offer? After 100 trials',sub:GS,x:'This is how it learns. After 100 trials, only high offers have worked. It believes that $850 is the best first offer. That is too cautious.',b:'$850?'},
+{c:2,v:'learn',lr:'b',th:1,t:'Which first offer? After 1,000 trials',sub:GS,x:'After 1,000 trials, it has discovered that starting lower saves more. It changes its mind: $550 instead.',b:'$550?'},
+{c:2,v:'learn',lr:'c',th:1,t:'Which first offer? After 10,000 trials',sub:GS,x:'It does not play at random. It mostly retries the offers that pay, and tests the others from time to time, just in case. It goes down to $400.',b:'$400?'},
+{c:2,v:'learn',lr:'d',th:1,t:'Which first offer? After 100,000 trials',sub:GS,x:'After 100,000 trials, it settles on $250. It has understood that a refusal is not serious, because it is allowed three offers. With only one, it would offer $800.',b:'$250!'},
+{c:2,v:'trap',t:'The trap we fell into',x:'At first, it recommended opening at 5%. It had found an error in the network, and was taking advantage of it. Since then, it only makes offers whose outcome has been seen at least 1,000 times.',s:'5%? In your dreams.',m:'w'},
+{c:3,v:'bars',bars:'g1',l:1,t:'First offer: $250',sub:'What the network predicted. In color, what happens here.',x:'Now for the purchase. The buyer offers $250. The seller refuses. The program expected it: it was the most likely answer.',b:'I offer you $250',s:'No!',m:'w'},
+{c:3,v:'learn',lr:'e',l:0,th:1,t:'It trains again, after this refusal',sub:'100,000 new trials, only with offers often seen after such a refusal.',x:'It does not follow a plan written in advance. It runs 100,000 trials again, starting from this refusal. Its second offer will be $550.',b:'$550!'},
+{c:3,v:'bars',bars:'g2',l:1,t:'Second offer: $550',sub:'What the network predicted. In color, what happens here.',x:'This time, the seller asks for $850. It is less likely than another refusal, but it is good news: the door is open.',b:'$550',s:'$850'},
+{c:3,v:'learn',lr:'f',l:0,th:1,t:'It trains once more, starting from $850',sub:'100,000 new trials. Accepting $850 right away would save $150.',x:'Should the buyer accept $850? It runs its trials again. One last offer at $750 pays more on average. And if it fails, there is still time to decide.',b:'$750!'},
+{c:3,v:'bars',bars:'g3',l:1,sold:1,t:'Third offer: $750',sub:'What the network predicted. In color, what happens here.',x:'Accepted! $250 saved. It does not work every time. According to the network, 66 purchases out of 100 end up cheaper this way, for an average saving of $168, failures included.',b:'$750',s:'All right, then.',m:'h'},
+{c:4,sold:1,v:'bars',bars:'first',t:'First offer: what real sellers answer',sub:'Out of 100 offers, how many fewer are accepted than at 80%. Identical copies from the same seller are compared.',x:'And with real people? From 60 to 80%, you save almost as much, but 80% is accepted much more often. As for the program\'s advice, too few cases allow us to judge it.'},
+{c:4,sold:1,v:'bars',bars:'again',t:'What seems to pay: coming back after a refusal',sub:'Average saving from the real answers, if the first counter-offer is accepted. Numbers too high: see the text.',x:'57 buyers out of 100 give up at the first refusal, even though coming back seems to pay more. But these numbers are too good to be true: low offers often target overpriced items.'},
+{c:5,sold:1,v:'two',t:'What the program learns',x:'Real negotiations teach it to imitate the seller. Training teaches it what to offer. And its best lesson is simple: a refusal is not the end.',b:'I\'ll be back!',m:'h'}];
+const VW={plan:'v-plan',real:'v-real',bars:'v-bars',sims:'v-sims',learn:'v-learn',trap:'v-trap',two:'v-two'};
+
+let d=0;$('sims').innerHTML=SIM.map(([e,g],k)=>{if(k==1)d=0;const a=d++;return `<section style="--d:${a}"><svg><use href="#ghost"/></svg><p>Trial ${k+1}, against the imitated seller</p><div>${e.map((t,j)=>`<i class="${j%2?'s':''}" style="--d:${d++}">${t}</i>`).join('')}</div><u style="--d:${d++}">${g?'+':''}$${g}</u></section>`}).join('');
+$('learn').innerHTML=L.a.map(()=>'<div><b><u></u></b><span></span><small></small></div>').join('');
+const nf=v=>v.toLocaleString('en-US');
+const learn=k=>{const a=L[k],top=Math.max(...a.map(e=>e[1])),sum=a.reduce((t,e)=>t+e[2],0),H=$('learn').clientHeight;[...$('learn').children].forEach((d,i)=>{const [o,g,n]=a[i];d.className=g==top?'top':'';d.children[0].style.setProperty('--h',g/215);d.querySelector('u').textContent='$'+g;d.children[1].textContent='$'+o;d.children[2].textContent=nf(n);d.querySelectorAll('i').forEach(e=>e.remove());if(!R)d.insertAdjacentHTML('beforeend',Array.from({length:Math.max(1,Math.round(40*n/sum))},(_,j)=>`<i style="--l:${15+(j*37)%62}%;--w:${(j*(1700/Math.max(6,40*n/sum))+i*60)|0}ms;--b:${H*(1-g/215)-54}"></i>`).join(''))})};
+// une vue de barres : si les lignes sont les mêmes qu'avant, elles glissent vers leur nouvelle valeur
+let shown='';
+const bars=n=>{const b=B[n],E=$('bars'),names=b.rows.map(r=>r[0]).join()+!!b.key;
+ if(names!=shown){shown=names;E.className=b.key?'pair':'';E.innerHTML=(b.key?`<div class="k"><span><i></i>${b.key[0]}</span><span><i class="t"></i>${b.key[1]}</span></div>`:'')+b.rows.map(r=>`<div class="r"><span>${r[0]}</span><p><i style="--w:0"></i><b></b></p>${b.key?'<p class="t"><i style="--w:0"></i><b></b></p>':''}</div>`).join('');E.offsetWidth}
+ E.querySelectorAll('.r').forEach((d,k)=>{const r=b.rows[k];d.className='r '+(r[3]||'');d.querySelectorAll('p').forEach((q,j)=>{q.children[0].style.setProperty('--w',(j?r[4]:r[1])/b.max);q.children[1].textContent=j?r[5]:r[2];q.children[0].style.minWidth=(j?r[4]:r[1])?'':'0'})})};
+const LEG=[['39%','refuse',39],['28%','accept',28],['26%','name another price',26],['6%','do not answer',6],['1%','sold to someone else',1]];
+let n=0;$('grid').innerHTML=LEG.map((l,c)=>Array.from({length:l[2]},()=>`<i class="c${c}" style="--n:${n++}"></i>`).join('')).join('');
+$('leg').innerHTML=LEG.map((l,c)=>`<li><i class="c${c}"></i><b>${l[0]}</b><span>${l[1]}</span></li>`).join('');
+
+const first=CH.map((_,c)=>ST.findIndex(s=>s.c==c)),count=CH.map((_,c)=>ST.filter(s=>s.c==c).length);
+$('chaps').innerHTML=CH.map((c,i)=>`<button data-i="${first[i]}">${c}</button>`).join('');
+const talk=(e,t)=>{e.classList.toggle('off',!t);if(t)e.textContent=t};
+let at=0,on=!R,left=0,last=0;
+const time=s=>2400+s.x.length*44;
+const show=i=>{at=i;const s=ST[i];left=time(s);
+ $('ttl').textContent=s.t;$('txt').textContent=s.x;talk($('sayB'),s.b);talk($('sayS'),s.s);
+ for(const k in VW)$(VW[k]).classList.toggle('on',k==s.v);
+ const p=$('pic');p.dataset.m=s.m||'n';p.setAttribute('class',[s.sold&&'sold',s.s&&'talkS',s.b&&!s.s&&'talkB',s.th&&'think'].filter(Boolean).join(' '));
+ [...$('loop').children].forEach((e,k)=>e.classList.toggle('on',k===s.l));$('loop').style.display=s.c==3?'':'none';if(s.bars){$('barsSub').textContent=s.sub;bars(s.bars)}
+ if(s.sim!=null||s.c!=2)[...$('sims').children].forEach((e,k)=>e.classList.toggle('show',k<(s.sim||0)));
+ if(s.lr){$('learnSub').textContent=s.sub;learn(s.lr)}
+ bar(0);const b=$('chaps').children[s.c],nav=$('chaps');nav.scrollLeft=b.offsetLeft-nav.offsetLeft-(nav.clientWidth-b.offsetWidth)/2};
+const bar=f=>[...$('chaps').children].forEach((b,c)=>{const s=ST[at];b.style.setProperty('--p',c<s.c?1:c>s.c?0:(at-first[c]+f)/count[c]);b.setAttribute('aria-current',c==s.c)});
+const label=()=>{const end=at==ST.length-1&&left<=0;$('play').textContent=on?'Pause':end?'Replay':'Play';document.body.classList.toggle('quiet',!on&&!end)};
+const go=i=>{show(Math.max(0,Math.min(ST.length-1,i)));label()};
+const tick=t=>{const d=Math.min(t-last,100);last=t;if(on){left-=d;if(left<=0){if(at<ST.length-1)show(at+1);else{on=false;label();bar(1)}}else bar(1-left/time(ST[at]))}requestAnimationFrame(tick)};
+$('play').onclick=()=>{if(!on&&at==ST.length-1&&left<=0)show(0);on=!on;label()};
+$('prev').onclick=()=>go(at-1);$('next').onclick=()=>go(at+1);
+$('chaps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+addEventListener('keydown',e=>{if(e.key=='ArrowRight')go(at+1);else if(e.key=='ArrowLeft')go(at-1);else if(e.key==' '&&e.target==document.body){e.preventDefault();$('play').click()}});
+show(0);label();requestAnimationFrame(t=>{last=t;tick(t)});
+}
+</script>
+</body>
+</html>
