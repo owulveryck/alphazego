@@ -1,16 +1,16 @@
 # Les mots du projet
 
-Chaque mot technique de cette documentation, en quelques lignes, avec un exemple. Les liens mènent à des explications plus complètes.
+Chaque mot technique de cette documentation, en quelques lignes, avec un exemple. Les liens mènent à des explications plus complètes. « Dans le code » mène à la documentation Go de ce qui y correspond.
 
 ## La recherche
 
 ### MCTS
 
-*Monte Carlo Tree Search*, la recherche arborescente Monte-Carlo. Le programme explore des suites de coups possibles, et revient plus souvent vers celles qui réussissent. **Par exemple**, au morpion, 800 essais suffisent à trouver que le centre est la seule bonne réponse à un coin, si un réseau entraîné le guide. [La page du projet](../explanation/mcts.md), [Wikipédia](https://fr.wikipedia.org/wiki/Recherche_arborescente_Monte-Carlo).
+*Monte Carlo Tree Search*, la recherche arborescente Monte-Carlo. Le programme explore des suites de coups possibles, et revient plus souvent vers celles qui réussissent. **Par exemple**, au morpion, 800 essais suffisent à trouver que le centre est la seule bonne réponse à un coin, si un réseau entraîné le guide. [La page du projet](../explanation/mcts.md), [Wikipédia](https://fr.wikipedia.org/wiki/Recherche_arborescente_Monte-Carlo). Dans le code : [`mcts.NewMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewMCTS) et [`mcts.NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS).
 
 ### Itération
 
-Un essai de la recherche : descendre dans l'arbre jusqu'à une situation nouvelle, l'évaluer, et retenir le résultat. **Par exemple**, « 200 itérations » veut dire que le programme a imaginé 200 suites avant de jouer un coup.
+Un essai de la recherche : descendre dans l'arbre jusqu'à une situation nouvelle, l'évaluer, et retenir le résultat. **Par exemple**, « 200 itérations » veut dire que le programme a imaginé 200 suites avant de jouer un coup. Dans le code : [`mcts.MCTS.RunMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#MCTS.RunMCTS).
 
 ### Nœud, racine, enfant
 
@@ -26,11 +26,11 @@ Explorer, c'est essayer ce que l'on connaît mal. Exploiter, c'est insister sur 
 
 ### UCB1
 
-La formule qui choisit le prochain coup à essayer quand on ne sait rien : la moyenne obtenue, plus un bonus pour les coups peu essayés. [La formule et un exemple chiffré](formules.md#ucb1-upper-confidence-bound-1).
+La formule qui choisit le prochain coup à essayer quand on ne sait rien : la moyenne obtenue, plus un bonus pour les coups peu essayés. [La formule et un exemple chiffré](formules.md#ucb1-upper-confidence-bound-1). Dans le code : [`mcts.NewMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewMCTS).
 
 ### PUCT
 
-La formule d'AlphaZero. Comme UCB1, mais le bonus est plus grand pour les coups que le réseau conseille. [La formule et un exemple chiffré](formules.md#puct-polynomial-upper-confidence-trees).
+La formule d'AlphaZero. Comme UCB1, mais le bonus est plus grand pour les coups que le réseau conseille. [La formule et un exemple chiffré](formules.md#puct-polynomial-upper-confidence-trees). Dans le code : [`mcts.NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS).
 
 ### cpuct
 
@@ -43,7 +43,7 @@ Le réglage de la **curiosité** dans PUCT. Petit, la recherche insiste sur ce q
 | 0,5 | 0,23 | 0,10 | A, encore |
 | 1,5 | 0,29 | 0,30 | B, pour voir |
 
-[La formule complète](formules.md#puct-polynomial-upper-confidence-trees).
+[La formule complète](formules.md#puct-polynomial-upper-confidence-trees). Dans le code : [`mcts.NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS) et [`selfplay.Config.Cpuct`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Config.Cpuct).
 
 ### Minimax
 
@@ -53,15 +53,15 @@ La façon de jouer parfaite dans un jeu où l'un gagne ce que l'autre perd : cho
 
 ### Réseau de neurones
 
-Une grande formule, faite de milliers de petites additions et multiplications, dont on règle les nombres pour qu'elle donne les bonnes réponses. **Par exemple**, celui du morpion reçoit 27 nombres qui décrivent le plateau, et donne une chance à chacune des 9 cases. [Celui du projet](../explanation/reseau-et-gradients.md), [Wikipédia](https://fr.wikipedia.org/wiki/R%C3%A9seau_de_neurones_artificiels).
+Une grande formule, faite de milliers de petites additions et multiplications, dont on règle les nombres pour qu'elle donne les bonnes réponses. **Par exemple**, celui du morpion reçoit 27 nombres qui décrivent le plateau, et donne une chance à chacune des 9 cases. [Celui du projet](../explanation/reseau-et-gradients.md), [Wikipédia](https://fr.wikipedia.org/wiki/R%C3%A9seau_de_neurones_artificiels). Dans le code : [`neural.Network`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network).
 
 ### Policy
 
-L'avis du réseau sur les coups : une chance pour chacun, 100 % en tout. **Par exemple** : 92 % pour le centre, 2 % pour un coin.
+L'avis du réseau sur les coups : une chance pour chacun, 100 % en tout. **Par exemple** : 92 % pour le centre, 2 % pour un coin. Dans le code : [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
 
 ### Value
 
-L'avis du réseau sur la situation : un nombre entre -1 (défaite certaine) et 1 (victoire certaine). **Par exemple**, 0 au début d'un morpion, puisque deux bons joueurs font match nul.
+L'avis du réseau sur la situation : un nombre entre -1 (défaite certaine) et 1 (victoire certaine). **Par exemple**, 0 au début d'un morpion, puisque deux bons joueurs font match nul. Dans le code : [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
 
 ### Prior
 
@@ -69,11 +69,11 @@ La chance que la policy donne à un coup **avant** toute recherche. C'est un poi
 
 ### Couche cachée
 
-Un étage de calcul entre l'entrée et la réponse. La première couche repère des motifs simples, la suivante les combine. **Par exemple**, « deux X alignés », puis « deux X alignés et la troisième case est libre ».
+Un étage de calcul entre l'entrée et la réponse. La première couche repère des motifs simples, la suivante les combine. **Par exemple**, « deux X alignés », puis « deux X alignés et la troisième case est libre ». Dans le code : [`neural.New`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#New).
 
 ### Poids
 
-Les nombres réglables du réseau. Apprendre, c'est les ajuster. **Par exemple**, le réseau du morpion en a 2 442.
+Les nombres réglables du réseau. Apprendre, c'est les ajuster. **Par exemple**, le réseau du morpion en a 2 442. Dans le code : [`neural.Network.Size`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Size).
 
 ### Softmax
 
@@ -85,7 +85,7 @@ Deux calculs très simples appliqués aux résultats des neurones. **ReLU** remp
 
 ### Tenseur
 
-Un tableau de nombres, à une, deux, trois dimensions ou plus. C'est ainsi que l'on décrit une situation à un réseau. **Par exemple**, un morpion est un tenseur de 3 plans de 3 × 3 cases : mes pièces, celles de l'autre, et qui doit jouer.
+Un tableau de nombres, à une, deux, trois dimensions ou plus. C'est ainsi que l'on décrit une situation à un réseau. **Par exemple**, un morpion est un tenseur de 3 plans de 3 × 3 cases : mes pièces, celles de l'autre, et qui doit jouer. Dans le code : [`board.Tensorizable`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board#Tensorizable).
 
 ### Convolution
 
@@ -95,15 +95,15 @@ Un petit calcul répété partout sur une grille, pour repérer le même motif o
 
 ### Auto-jeu
 
-Le programme joue contre lui-même, et ses parties lui servent d'exemples. En anglais, *self-play*. **Par exemple**, 8 000 parties pour le morpion, sans jamais voir jouer un humain. [La page du projet](../explanation/auto-jeu.md).
+Le programme joue contre lui-même, et ses parties lui servent d'exemples. En anglais, *self-play*. **Par exemple**, 8 000 parties pour le morpion, sans jamais voir jouer un humain. [La page du projet](../explanation/auto-jeu.md). Dans le code : [`selfplay.Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer).
 
 ### Perte
 
-La note d'erreur du réseau sur un exemple : 0 serait parfait. En anglais, *loss*. **Par exemple**, s'il annonçait une victoire presque sûre et que la partie est perdue, la perte est grande. [La formule](formules.md#loss-function-dentrainement).
+La note d'erreur du réseau sur un exemple : 0 serait parfait. En anglais, *loss*. **Par exemple**, s'il annonçait une victoire presque sûre et que la partie est perdue, la perte est grande. [La formule](formules.md#loss-function-dentrainement). Dans le code : [`neural.Network.Loss`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Loss).
 
 ### Gradient
 
-Pour chaque poids, le sens dans lequel la perte augmente. Il suffit d'aller dans l'autre sens, par petits pas, comme on descend une colline dans le brouillard en sentant la pente sous ses pieds. [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_du_gradient).
+Pour chaque poids, le sens dans lequel la perte augmente. Il suffit d'aller dans l'autre sens, par petits pas, comme on descend une colline dans le brouillard en sentant la pente sous ses pieds. [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_du_gradient). Dans le code : [`neural.Network.Train`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Train).
 
 ### Rétropropagation
 
@@ -114,19 +114,19 @@ Le mot a deux sens :
 
 ### Lot
 
-Un petit groupe d'exemples appris ensemble. En anglais, *batch*. **Par exemple**, 32 situations tirées au hasard dans les parties récentes.
+Un petit groupe d'exemples appris ensemble. En anglais, *batch*. **Par exemple**, 32 situations tirées au hasard dans les parties récentes. Dans le code : [`selfplay.MemoryConfig.Batch`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#MemoryConfig.Batch).
 
 ### Mémoire
 
-Les dernières situations rencontrées, où l'on pioche pour réviser. En anglais, *replay buffer*. **Par exemple**, les 5 000 dernières au morpion. Sans elle, le réseau oublie les anciennes parties en apprenant la dernière.
+Les dernières situations rencontrées, où l'on pioche pour réviser. En anglais, *replay buffer*. **Par exemple**, les 5 000 dernières au morpion. Sans elle, le réseau oublie les anciennes parties en apprenant la dernière. Dans le code : [`selfplay.Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory).
 
 ### Généraliser
 
-Bien répondre à une situation jamais vue, parce qu'elle ressemble à d'autres. L'inverse est d'apprendre par cœur. **Par exemple**, le réseau trouve plus de 9 coups parfaits sur 10 dans des positions qu'on lui a cachées. [La mesure](../explanation/imitation.md).
+Bien répondre à une situation jamais vue, parce qu'elle ressemble à d'autres. L'inverse est d'apprendre par cœur. **Par exemple**, le réseau trouve plus de 9 coups parfaits sur 10 dans des positions qu'on lui a cachées. [La mesure](../explanation/imitation.md). Dans le code : [`imitation.Split`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation#Split).
 
 ### Bruit de Dirichlet
 
-Un peu de hasard ajouté aux priors pendant l'entraînement, pour que le programme essaie aussi les coups que le réseau écarte. **Par exemple**, un coup à 2 % peut recevoir 40 % de bruit : avec une part de bruit d'un quart, il passe à 11,5 %. [La formule](formules.md#ajout-de-bruit-de-dirichlet-à-la-racine).
+Un peu de hasard ajouté aux priors pendant l'entraînement, pour que le programme essaie aussi les coups que le réseau écarte. **Par exemple**, un coup à 2 % peut recevoir 40 % de bruit : avec une part de bruit d'un quart, il passe à 11,5 %. [La formule](formules.md#ajout-de-bruit-de-dirichlet-à-la-racine). Dans le code : [`selfplay.Config.NoiseWeight`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Config.NoiseWeight) et [`selfplay.Config.NoiseAlpha`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Config.NoiseAlpha).
 
 ### Température
 
@@ -134,7 +134,7 @@ Le réglage du hasard au moment de jouer. **Par exemple**, si deux coups ont re�
 
 ### Régularisation
 
-Une petite pénalité sur les grands poids. Elle évite que le réseau s'accroche à quelques exemples. [Wikipédia](https://fr.wikipedia.org/wiki/R%C3%A9gularisation_(math%C3%A9matiques)).
+Une petite pénalité sur les grands poids. Elle évite que le réseau s'accroche à quelques exemples. [Wikipédia](https://fr.wikipedia.org/wiki/R%C3%A9gularisation_(math%C3%A9matiques)). Dans le code : [`neural.Network.Train`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Train).
 
 ### Graine
 
@@ -144,15 +144,15 @@ Le nombre de départ d'un générateur de hasard. Avec la même graine, on obtie
 
 ### Offres alternées
 
-Chacun propose à son tour. **Par exemple** : « 8 pour moi, 2 pour toi. — Non, plutôt 5 et 5. — D'accord. » [Le modèle du projet](../explanation/negociation.md#le-modèle).
+Chacun propose à son tour. **Par exemple** : « 8 pour moi, 2 pour toi. — Non, plutôt 5 et 5. — D'accord. » [Le modèle du projet](../explanation/negociation.md#le-modèle). Dans le code : [`negotiation.Negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Negotiation).
 
 ### BATNA
 
-*Best Alternative To a Negotiated Agreement* : ce que vous ferez si la négociation échoue. C'est votre solution de repli. **Par exemple**, vous vendez une voiture, et un garage vous en offre déjà 4 000 € : refusez toute offre plus basse. Plus votre BATNA est bonne, plus vous pouvez être exigeant. [Wikipédia, en anglais](https://en.wikipedia.org/wiki/Best_alternative_to_a_negotiated_agreement).
+*Best Alternative To a Negotiated Agreement* : ce que vous ferez si la négociation échoue. C'est votre solution de repli. **Par exemple**, vous vendez une voiture, et un garage vous en offre déjà 4 000 € : refusez toute offre plus basse. Plus votre BATNA est bonne, plus vous pouvez être exigeant. [Wikipédia, en anglais](https://en.wikipedia.org/wiki/Best_alternative_to_a_negotiated_agreement). Dans le code : [`negotiation.Params.BATNA`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.BATNA).
 
 ### Actualisation
 
-Ce que l'attente fait perdre. Un accord vaut moins demain qu'aujourd'hui. **Par exemple**, avec un facteur de 0,9, 100 € au tour suivant n'en valent que 90 aujourd'hui. Plus le facteur est proche de 1, plus on est patient. [Wikipédia](https://fr.wikipedia.org/wiki/Actualisation).
+Ce que l'attente fait perdre. Un accord vaut moins demain qu'aujourd'hui. **Par exemple**, avec un facteur de 0,9, 100 € au tour suivant n'en valent que 90 aujourd'hui. Plus le facteur est proche de 1, plus on est patient. [Wikipédia](https://fr.wikipedia.org/wiki/Actualisation). Dans le code : [`negotiation.Params.Discount`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.Discount).
 
 ### Équilibre de Nash
 
@@ -160,11 +160,11 @@ Une situation où personne n'a intérêt à changer seul sa façon de faire. **P
 
 ### Équilibre parfait en sous-jeux
 
-Un équilibre qui tient à **chaque étape**, même celles que l'on n'atteint jamais. Il élimine les menaces en l'air. **Par exemple**, « je refuserai toute offre sous 50 € » n'est pas crédible si, le moment venu, accepter 40 € vaut mieux que repartir sans rien. [Le calcul, pas à pas](../explanation/negociation.md#léquilibre-exact), [Wikipédia](https://fr.wikipedia.org/wiki/%C3%89quilibre_parfait_en_sous-jeux).
+Un équilibre **sans bluff** : à chaque étape, chacun fait ce qui lui rapporte le plus à ce moment-là, quoi qu'il ait annoncé avant. **Par exemple**, un vendeur prévient : « jamais sous 50 € ». Le soir venu, on lui en propose 40, et personne d'autre n'en veut. Il acceptera, et un acheteur qui l'a compris ne croit pas à sa menace. [Le calcul, pas à pas](../explanation/negociation.md#léquilibre-exact), [Wikipédia](https://fr.wikipedia.org/wiki/%C3%89quilibre_parfait_en_sous-jeux). Dans le code : [`negotiation.Negotiation.Equilibrium`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Negotiation.Equilibrium).
 
 ### Induction à rebours
 
-Résoudre un problème en partant de la fin. **Par exemple** : que ferait l'autre à la dernière offre ? Sachant cela, que faire à l'avant-dernière ? Et ainsi de suite jusqu'à la première. [Wikipédia, en anglais](https://en.wikipedia.org/wiki/Backward_induction).
+Résoudre un problème en partant de la fin. **Par exemple** : que ferait l'autre à la dernière offre ? Sachant cela, que faire à l'avant-dernière ? Et ainsi de suite jusqu'à la première. [Wikipédia, en anglais](https://en.wikipedia.org/wiki/Backward_induction). Dans le code : [`negotiation.Negotiation.Equilibrium`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Negotiation.Equilibrium).
 
 ### Formule de Rubinstein
 
@@ -180,21 +180,21 @@ Chacun voit tout. **Par exemple**, les échecs. Au poker, ou face à un vendeur 
 
 ### Ancrage
 
-L'effet du premier nombre prononcé sur la suite. **Par exemple**, une première offre à 400 € pousserait le vendeur à revoir son prix à la baisse. L'effet est bien connu en psychologie, mais [n'apparaît pas à objet égal dans les données d'eBay](../explanation/vraies-negociations.md#lancrage-existe-t-il-). [Wikipédia](https://fr.wikipedia.org/wiki/Ancrage_(psychologie)).
+L'effet du premier nombre prononcé sur la suite. **Par exemple**, une première offre à 400 € pousserait le vendeur à revoir son prix à la baisse. L'effet est bien connu en psychologie, mais [n'apparaît pas à objet égal dans les données d'eBay](../explanation/vraies-negociations.md#lancrage-existe-t-il-). [Wikipédia](https://fr.wikipedia.org/wiki/Ancrage_(psychologie)). Dans le code : [`haggling.Habits.Anchoring`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits.Anchoring).
 
 ### Prix minimum
 
-Le prix sous lequel le vendeur préfère ne pas vendre. Il le garde secret. **Par exemple**, un vélo affiché 1 000 €, que son propriétaire laisserait à 700 €. On parle aussi de prix de réserve.
+Le prix sous lequel le vendeur préfère ne pas vendre. Il le garde secret. **Par exemple**, un vélo affiché 1 000 €, que son propriétaire laisserait à 700 €. On parle aussi de prix de réserve. Dans le code : [`haggling.Habits.Floor`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits.Floor).
 
 ## Les mesures
 
 ### Règle de Bayes
 
-Corriger ce que l'on croit à chaque nouvel indice. **Par exemple**, un vendeur qui descend vite à 850 € n'a sans doute pas un minimum de 950 € : cette possibilité devient moins probable, et les autres le deviennent plus. [Wikipédia](https://fr.wikipedia.org/wiki/Th%C3%A9or%C3%A8me_de_Bayes).
+Corriger ce que l'on croit à chaque nouvel indice. **Par exemple**, un vendeur qui descend vite à 850 € n'a sans doute pas un minimum de 950 € : cette possibilité devient moins probable, et les autres le deviennent plus. [Wikipédia](https://fr.wikipedia.org/wiki/Th%C3%A9or%C3%A8me_de_Bayes). Dans le code : [`haggling.Profile.Learn`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Profile.Learn).
 
 ### Biais du survivant
 
-L'erreur de ne regarder que ceux qui ont réussi. **Par exemple**, si l'on ne note que les ventes conclues, le vendeur semble ne jamais dire non. [Wikipédia](https://fr.wikipedia.org/wiki/Biais_des_survivants).
+L'erreur de ne regarder que ceux qui ont réussi. **Par exemple**, si l'on ne note que les ventes conclues, le vendeur semble ne jamais dire non. [Wikipédia](https://fr.wikipedia.org/wiki/Biais_des_survivants). Dans le code : [`sellers.DealsOnly`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/sellers#DealsOnly).
 
 ### Corrélation et cause
 
@@ -202,7 +202,7 @@ Deux choses peuvent aller ensemble sans que l'une provoque l'autre. **Par exempl
 
 ### Surprise
 
-La note d'un programme qui prédit des chances. Elle est petite si ce qui arrive était jugé probable. **Par exemple**, 0,69 pour un événement jugé probable à 50 %, 2,3 à 10 %, et 0 pour un devin. En anglais, *log loss*.
+La note d'un programme qui prédit des chances. Elle est petite si ce qui arrive était jugé probable. **Par exemple**, 0,69 pour un événement jugé probable à 50 %, 2,3 à 10 %, et 0 pour un devin. En anglais, *log loss*. Dans le code : [`realseller.Surprise`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller#Surprise).
 
 ### Point
 
@@ -210,4 +210,4 @@ L'écart entre deux pourcentages. **Par exemple**, passer de 40 % à 42 % fait 2
 
 ### Marge d'erreur
 
-L'écart que le hasard seul peut expliquer. **Par exemple**, 13,2 % et 13,6 %, avec une marge de 0,4 point : on ne peut pas dire que le second est meilleur.
+L'écart que le hasard seul peut expliquer. **Par exemple**, 13,2 % et 13,6 %, avec une marge de 0,4 point : on ne peut pas dire que le second est meilleur. Dans le code : [`realseller.Measure.Margin`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/realseller#Measure.Margin).

@@ -21,7 +21,7 @@ Par exemple, acheter un vélo : on propose un prix, le vendeur répond, on propo
 
 ## L'interface State : un contrat minimal
 
-L'interface `decision.State` capture exactement ces quatre propriétés :
+L'interface [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) capture exactement ces quatre propriétés :
 
 ```go
 type State interface {
@@ -37,15 +37,15 @@ Les noms sont génériques (`Actor`, `Moves`) et chaque méthode a une significa
 
 | Méthode | Jeu de plateau | Négociation | Diagnostic médical | Composition musicale |
 |---------|---------------|-------------|-------------------|---------------------|
-| `CurrentActor()` | Joueur actif | Partie qui propose | Décideur (patient/médecin) | Compositeur/critique |
-| `PreviousActor()` | Joueur précédent | Partie qui vient de proposer | Dernier décideur | Dernier contributeur |
-| `Evaluate()` | Victoire/nul/en cours | Accord/blocage/en cours | Guérison/échec/en cours | Pièce terminée/en cours |
-| `PossibleMoves()` | Coups légaux | Propositions possibles | Examens/traitements | Notes/accords possibles |
-| `ID()` | Position du plateau | État de la négociation | Dossier patient | Partition en cours |
+| [`CurrentActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.CurrentActor) | Joueur actif | Partie qui propose | Décideur (patient/médecin) | Compositeur/critique |
+| [`PreviousActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor) | Joueur précédent | Partie qui vient de proposer | Dernier décideur | Dernier contributeur |
+| [`Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) | Victoire/nul/en cours | Accord/blocage/en cours | Guérison/échec/en cours | Pièce terminée/en cours |
+| [`PossibleMoves()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves) | Coups légaux | Propositions possibles | Examens/traitements | Notes/accords possibles |
+| [`ID()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.ID) | Position du plateau | État de la négociation | Dossier patient | Partition en cours |
 
 ## Le morpion comme implémentation de référence
 
-Le morpion (`decision/board/samples/tictactoe`) n'est pas le framework -- c'est **une** implémentation de `State` :
+Le morpion ([`decision/board/samples/tictactoe`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe)) n'est pas le framework -- c'est **une** implémentation de [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) :
 
 ```
 decision/
@@ -56,7 +56,7 @@ decision/
         └── ttt.go         ← une implémentation concrète pour le morpion
 ```
 
-Pour résoudre un autre problème, il suffit d'implémenter `State` avec la logique spécifique au domaine. Le moteur MCTS (`mcts/`) fonctionne avec n'importe quelle implémentation.
+Pour résoudre un autre problème, il suffit d'implémenter `State` avec la logique spécifique au domaine. Le moteur MCTS ([`mcts/`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts)) fonctionne avec n'importe quelle implémentation.
 
 ## Exemples de problèmes modélisables
 
@@ -100,7 +100,7 @@ C'est l'idée derrière les modèles de raisonnement actuels : au lieu de géné
 
 ### L'abstraction : `PreviousActor()`
 
-Le moteur MCTS n'a pas besoin de connaître le nombre d'acteurs. Il a besoin de savoir **qui a effectué l'action menant à un état donné**. C'est le rôle de `PreviousActor()` :
+Le moteur MCTS n'a pas besoin de connaître le nombre d'acteurs. Il a besoin de savoir **qui a effectué l'action menant à un état donné**. C'est le rôle de [`PreviousActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor) :
 
 ```go
 type State interface {
@@ -112,7 +112,7 @@ type State interface {
 }
 ```
 
-Chaque implémentation de `State` encapsule sa propre logique de tour :
+Chaque implémentation de [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) encapsule sa propre logique de tour :
 
 | Nombre d'acteurs | Logique de `PreviousActor()` |
 |-------------------|-------------------------------|
@@ -132,7 +132,7 @@ L'évaluateur donne une valeur à chaque acteur, par exemple `{A: 0.8, B: 0.2}`.
 
 ### La contrainte sur les constantes
 
-`Evaluate()` retourne directement un `ActorID` : le gagnant si le problème est résolu, `Undecided` (0) s'il est en cours, ou `Stalemate` (-1) en cas de match nul. Il n'y a pas de type `Result` séparé. Pour un problème à 3+ acteurs, il suffit d'utiliser des `ActorID` distincts (3, 4, ...). Les valeurs négatives sont réservées, donc aucune confusion n'est possible.
+[`Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) retourne directement un [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) : le gagnant si le problème est résolu, [`Undecided`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Undecided) (0) s'il est en cours, ou [`Stalemate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Stalemate) (-1) en cas de match nul. Il n'y a pas de type `Result` séparé. Pour un problème à 3+ acteurs, il suffit d'utiliser des `ActorID` distincts (3, 4, ...). Les valeurs négatives sont réservées, donc aucune confusion n'est possible.
 
 ### Cas d'usage selon le nombre d'agents
 
@@ -142,7 +142,7 @@ L'évaluateur donne une valeur à chaque acteur, par exemple `{A: 0.8, B: 0.2}`.
 
 ## L'Evaluator comme "oracle du domaine"
 
-L'interface `Evaluator` abstrait la manière dont on estime la qualité d'un état :
+L'interface [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) abstrait la manière dont on estime la qualité d'un état :
 
 ```go
 type Evaluator interface {
@@ -173,4 +173,4 @@ board.Tensorizable           tictactoe.Features(), ...
 mcts.MCTS                    (moteur, agnostique au domaine)
 ```
 
-L'idée clé : **le MCTS ne sait rien du morpion**. Il sait explorer un arbre, équilibrer exploration et exploitation, et propager des résultats. Le domaine est entièrement encapsulé dans l'implémentation de `State` et d'`Evaluator`.
+L'idée clé : **le MCTS ne sait rien du morpion**. Il sait explorer un arbre, équilibrer exploration et exploitation, et propager des résultats. Le domaine est entièrement encapsulé dans l'implémentation de [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) et d'[`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).

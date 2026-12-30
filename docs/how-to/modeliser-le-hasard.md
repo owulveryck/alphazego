@@ -50,11 +50,11 @@ func (d *Dice) PreviousActor() decision.ActorID {
 }
 ```
 
-`Evaluate` et `ID` s'écrivent comme pour tout autre problème.
+[`Evaluate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) et [`ID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.ID) s'écrivent comme pour tout autre problème.
 
 ## 2. Donner les suites et leurs probabilités
 
-`Probabilities` suit **le même ordre** que `PossibleMoves`, et sa somme vaut 1. Elle retourne `nil` quand un acteur décide.
+[`Probabilities`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState.Probabilities) suit **le même ordre** que [`PossibleMoves`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves), et sa somme vaut 1. Elle retourne `nil` quand un acteur décide.
 
 ```go
 func (d *Dice) PossibleMoves() []decision.State {
@@ -83,7 +83,7 @@ func (d *Dice) Probabilities() []float64 {
 
 Les cinq bonnes faces sont regroupées en une seule suite. C'est permis tant que cela ne change pas la décision, et la recherche y gagne beaucoup de temps.
 
-`Dice` est maintenant un `decision.ChanceState`. Il n'y a rien à activer : la recherche et l'auto-jeu le détectent.
+`Dice` est maintenant un [`decision.ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState). Il n'y a rien à activer : la recherche et l'auto-jeu le détectent.
 
 ## 3. Vérifier
 
@@ -104,14 +104,14 @@ func TestProbabilities(t *testing.T) {
 }
 ```
 
-Après une recherche, `m.ExpandErrors()` doit valoir 0. Sinon, une liste de probabilités n'a pas la bonne longueur.
+Après une recherche, [`m.ExpandErrors()`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#MCTS.ExpandErrors) doit valoir 0. Sinon, une liste de probabilités n'a pas la bonne longueur.
 
 ## Erreurs courantes
 
 | Erreur | Conséquence |
 |---|---|
-| Oublier `Nature` comme `CurrentActor` | La recherche croit que quelqu'un choisit |
-| Tirer au sort dans `PossibleMoves` | Les suites changent d'un appel à l'autre, et les résultats n'ont plus de sens |
+| Oublier [`Nature`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Nature) comme [`CurrentActor`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.CurrentActor) | La recherche croit que quelqu'un choisit |
+| Tirer au sort dans [`PossibleMoves`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves) | Les suites changent d'un appel à l'autre, et les résultats n'ont plus de sens |
 | Trop de suites peu probables | Les essais se dispersent : regroupez ce qui mène à la même décision |
 | Croire que les probabilités sont vraies | La recherche trouve le meilleur choix **pour ces probabilités**. Si elles sont fausses, le conseil l'est aussi ([mesure](../explanation/vendeur-inconnu.md)) |
 

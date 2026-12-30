@@ -1,6 +1,6 @@
 # Un réseau et ses gradients
 
-La [table de l'auto-jeu](auto-jeu.md) ne sait rien d'une position jamais rencontrée. Un réseau de neurones remplace cette mémoire par un calcul : deux positions voisines donnent des réponses voisines. Le package `neural` en propose un, assez petit pour être lu en entier.
+La [table de l'auto-jeu](auto-jeu.md) ne sait rien d'une position jamais rencontrée. Un réseau de neurones remplace cette mémoire par un calcul : deux positions voisines donnent des réponses voisines. Le package [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural) en propose un, assez petit pour être lu en entier.
 
 Un réseau est une grande formule avec beaucoup de nombres réglables, les **poids** : 2 442 pour le morpion. Au départ, ils sont tirés au hasard, et les réponses ne valent rien. **Apprendre, c'est ajuster ces nombres**, un peu à chaque exemple, pour que les réponses s'améliorent.
 
@@ -11,7 +11,7 @@ Un réseau est une grande formule avec beaucoup de nombres réglables, les **poi
                                       └──> value  : 1 nombre, tanh
 ```
 
-- **Entrées** : les 27 nombres de `TicTacToe.Features()`.
+- **Entrées** : les 27 nombres de [`TicTacToe.Features()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe#TicTacToe.Features).
 - **Couche cachée** : chaque neurone fait une somme pondérée des entrées, puis `ReLU` remplace les résultats négatifs par 0.
 - **Policy**, quel coup jouer : `softmax` transforme les scores, appelés *logits*, en probabilités. Par exemple, les scores 2, 1 et 0 deviennent 67 %, 24 % et 9 %. Les coups illégaux sont exclus avant ce calcul.
 - **Value**, qui va gagner : `tanh` ramène le résultat entre -1 et 1, du point de vue de celui qui doit jouer. Au morpion, un nombre suffit : ce que l'un gagne, l'autre le perd.
@@ -20,7 +20,7 @@ Ces deux sorties s'appellent les **têtes** du réseau. Elles partagent la couch
 
 ## Une ou plusieurs couches
 
-`neural.New` reçoit la taille de chaque couche cachée :
+[`neural.New`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#New) reçoit la taille de chaque couche cachée :
 
 ```go
 neural.New(27, []int{64}, 9, 1, rng)      // une couche : le morpion
@@ -37,7 +37,7 @@ La **perte** est la note d'erreur du réseau sur un exemple : 0 serait parfait. 
 (z - v)²  -  Σ π·log(p)  +  c·‖θ‖²
 ```
 
-Le **gradient** indique, pour chaque poids, dans quel sens la perte augmente. Un pas d'apprentissage déplace tous les poids dans le sens opposé. C'est comme descendre une colline dans le brouillard : on ne voit pas la vallée, mais on sent la pente sous ses pieds, et on fait un petit pas vers le bas. C'est ce que fait `Network.Train`.
+Le **gradient** indique, pour chaque poids, dans quel sens la perte augmente. Un pas d'apprentissage déplace tous les poids dans le sens opposé. C'est comme descendre une colline dans le brouillard : on ne voit pas la vallée, mais on sent la pente sous ses pieds, et on fait un petit pas vers le bas. C'est ce que fait [`Network.Train`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Train).
 
 ## La rétropropagation
 
@@ -55,7 +55,7 @@ Quand le réseau se trompe, quels poids en sont responsables ? La **rétropropag
 
 Au morpion, ce que l'un gagne, l'autre le perd : c'est un jeu **à somme nulle**. Beaucoup de problèmes ne le sont pas. Dans une négociation, un échec peut coûter aux deux parties, et un accord profiter aux deux. Une seule valeur ne peut pas le dire.
 
-Le réseau peut donc prédire plusieurs valeurs, et `selfplay.NewActorNet` les attribue aux acteurs :
+Le réseau peut donc prédire plusieurs valeurs, et [`selfplay.NewActorNet`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewActorNet) les attribue aux acteurs :
 
 ```go
 network, err := neural.New(inputs, []int{64}, actions, 2, rng) // 2 valeurs
@@ -67,9 +67,9 @@ net, err := selfplay.NewActorNet(network, 1, 2)         // acteurs, dans l'ordre
 - **La liste des acteurs est explicite.** Après un refus, la même partie fait une contre-offre : elle joue deux fois de suite, et « l'acteur précédent » n'est pas l'adversaire.
 - **La perte fait la moyenne des erreurs de valeur.** La policy garde ainsi le même poids quel que soit le nombre d'acteurs.
 
-Quand la partie ne désigne pas de gagnant, `Net.Terminal` donne les gains de fin de partie, par exemple `negotiation.Evaluator{}`.
+Quand la partie ne désigne pas de gagnant, [`Net.Terminal`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Net.Terminal) donne les gains de fin de partie, par exemple [`negotiation.Evaluator{}`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Evaluator).
 
-Un réseau à une valeur (`NewNet`) refuse d'apprendre si les gains ne sont pas opposés ou si un acteur joue deux fois de suite. Sans ce contrôle, il apprendrait des gains faux sans que rien ne le signale.
+Un réseau à une valeur ([`NewNet`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#NewNet)) refuse d'apprendre si les gains ne sont pas opposés ou si un acteur joue deux fois de suite. Sans ce contrôle, il apprendrait des gains faux sans que rien ne le signale.
 
 Les tests vérifient l'apprentissage sur un petit jeu où une entreprise décide d'entrer ou non sur un marché. Par auto-jeu, le réseau trouve l'équilibre (entrer, puis partager le marché) et prédit un gain positif pour les deux acteurs.
 
@@ -89,7 +89,7 @@ Le contrôle a lui-même été contrôlé : huit erreurs classiques introduites 
 
 ## Enregistrer un réseau
 
-Un entraînement peut durer des heures. `Network` s'enregistre donc avec `encoding/json` :
+Un entraînement peut durer des heures. [`Network`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network) s'enregistre donc avec `encoding/json` :
 
 ```go
 data, err := json.Marshal(network)      // enregistrer

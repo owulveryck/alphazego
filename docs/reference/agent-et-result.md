@@ -8,7 +8,7 @@
 type ActorID int
 ```
 
-Type distinct basé sur `int`. C'est le numéro d'un décideur : par exemple, 1 pour X et 2 pour O au morpion, ou 1 pour l'acheteur. Sert aussi de résultat : `Evaluate()` retourne directement le `ActorID` du gagnant.
+Type distinct basé sur `int`. C'est le numéro d'un décideur : par exemple, 1 pour X et 2 pour O au morpion, ou 1 pour l'acheteur. Sert aussi de résultat : [`Evaluate()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.Evaluate) retourne directement le [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) du gagnant.
 
 Il n'y a pas de type `Result` séparé : le résultat EST l'identifiant du gagnant.
 
@@ -16,11 +16,11 @@ Il n'y a pas de type `Result` séparé : le résultat EST l'identifiant du gagna
 
 | Constante | Valeur | Description |
 |-----------|--------|-------------|
-| `Undecided` | `0` | Aucun joueur. Jeu en cours, ou case vide. |
-| `Stalemate` | `-1` | Match nul. La partie est terminée sans vainqueur. |
-| `Nature` | `-2` | Le hasard. Acteur courant d'un état dont la suite est tirée au sort, voir [`ChanceState`](interfaces-evaluator.md#interface-chancestate). |
+| [`Undecided`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Undecided) | `0` | Aucun joueur. Jeu en cours, ou case vide. |
+| [`Stalemate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Stalemate) | `-1` | Match nul. La partie est terminée sans vainqueur. |
+| [`Nature`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Nature) | `-2` | Le hasard. Acteur courant d'un état dont la suite est tirée au sort, voir [`ChanceState`](interfaces-evaluator.md#interface-chancestate). |
 
-Les numéros positifs sont libres. Chaque problème nomme les siens : par exemple `tictactoe.Cross` (1) et `tictactoe.Circle` (2), ou `haggling.Buyer` (1).
+Les numéros positifs sont libres. Chaque problème nomme les siens : par exemple [`tictactoe.Cross`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe#Cross) (1) et [`tictactoe.Circle`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe#Circle) (2), ou [`haggling.Buyer`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Buyer) (1).
 
 ### Pourquoi Stalemate = -1 ?
 
@@ -50,9 +50,9 @@ Pour l'état initial (aucun coup joué), le comportement est défini par l'impl�
 ### Evaluate
 
 Retourne :
-- `Undecided` (0) si le jeu est en cours
-- `Stalemate` (-1) en cas de match nul
-- un `ActorID` positif si ce joueur a gagné
+- [`Undecided`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Undecided) (0) si le jeu est en cours
+- [`Stalemate`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Stalemate) (-1) en cas de match nul
+- un [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID) positif si ce joueur a gagné
 
 ## Utilisation dans le MCTS
 

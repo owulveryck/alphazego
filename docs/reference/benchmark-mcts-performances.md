@@ -46,7 +46,7 @@ sur la même machine (arm64, 8 cores), `go test -bench=BenchmarkRunMCTS_10000 -b
 
 ### v1.3.3 → v1.3.4 : Cache PossibleMoves
 
-- `getPossibleMoves()` met en cache le résultat de `PossibleMoves()` sur le noeud
+- `getPossibleMoves()` met en cache le résultat de [`PossibleMoves()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PossibleMoves) sur le noeud
 - Évite les allocations répétées dans `isFullyExpanded()` et `expand()`
 - Impact principal sur la mémoire (-23.8%) et les allocations (-21.9%)
 
@@ -65,8 +65,8 @@ sur la même machine (arm64, 8 cores), `go test -bench=BenchmarkRunMCTS_10000 -b
 
 ### 68e6ade → f520978 : RandomMover
 
-- Interface `RandomMover` pour génération O(1) d'un successeur aléatoire
-- `simulate()` utilise `RandomMove(rng)` au lieu de `PossibleMoves()[rng(n)]`
+- Interface [`RandomMover`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#RandomMover) pour génération O(1) d'un successeur aléatoire
+- `simulate()` utilise [`RandomMove(rng)`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#RandomMover.RandomMove) au lieu de `PossibleMoves()[rng(n)]`
 - Élimine l'allocation du slice intermédiaire à chaque pas du rollout
 - **Plus grosse amélioration en mémoire : -47.3%**
 

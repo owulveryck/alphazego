@@ -4,10 +4,10 @@ AlphaZero est le programme qui a appris seul les échecs et le jeu de go. Ce pro
 
 Il est fait de quatre couches :
 
-1. **Le problème** (`decision`) dit qui doit jouer, quels coups sont possibles, et quand c'est fini.
-2. **L'évaluation** (`neural`, ou tout `mcts.Evaluator`) donne un avis immédiat sur chaque coup.
-3. **La recherche** (`mcts`) explore des suites de coups, en commençant par les plus prometteuses.
-4. **L'apprentissage** (`selfplay`) fait jouer le programme contre lui-même, pour améliorer l'évaluation.
+1. **Le problème** ([`decision`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision)) dit qui doit jouer, quels coups sont possibles, et quand c'est fini.
+2. **L'évaluation** ([`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural), ou tout [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator)) donne un avis immédiat sur chaque coup.
+3. **La recherche** ([`mcts`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts)) explore des suites de coups, en commençant par les plus prometteuses.
+4. **L'apprentissage** ([`selfplay`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay)) fait jouer le programme contre lui-même, pour améliorer l'évaluation.
 
 La [page d'accueil du site](https://owulveryck.github.io/alphazego/) les montre à l'œuvre sur un exemple. Cette documentation suit la [structure Divio](https://docs.divio.com/documentation-system/).
 

@@ -8,7 +8,7 @@ Les habitudes viennent de vraies négociations : ce sont les parts de vendeurs d
 
 ## Prérequis
 
-Avoir suivi [Le morpion pas à pas](morpion-pas-a-pas.md), ou connaître l'interface `decision.State`. Dans un dossier vide :
+Avoir suivi [Le morpion pas à pas](morpion-pas-a-pas.md), ou connaître l'interface [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State). Dans un dossier vide :
 
 ```bash
 mkdir prix && cd prix
@@ -54,7 +54,7 @@ type Deal struct {
 
 ## Étape 2 : qui décide ?
 
-C'est la différence avec le morpion. Quand l'acheteur attend une réponse, personne ne décide : l'acteur courant est `decision.Nature`, le hasard.
+C'est la différence avec le morpion. Quand l'acheteur attend une réponse, personne ne décide : l'acteur courant est [`decision.Nature`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#Nature), le hasard.
 
 ```go
 func (d *Deal) CurrentActor() decision.ActorID {
@@ -122,7 +122,7 @@ func (d *Deal) Probabilities() []float64 {
 }
 ```
 
-Avec `Probabilities`, `Deal` est un `decision.ChanceState`. La recherche s'en aperçoit toute seule.
+Avec [`Probabilities`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState.Probabilities), `Deal` est un [`decision.ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState). La recherche s'en aperçoit toute seule.
 
 ## Étape 4 : ce que vaut un accord
 
@@ -172,10 +172,10 @@ go run .
 
 Avec une seule offre, il conseille 65 €. Avec trois, il commence à 50 €, puis monte. **Plus on a d'essais devant soi, plus on peut commencer bas.**
 
-Deux réglages apparaissent dans `NewAlphaMCTS` :
+Deux réglages apparaissent dans [`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS) :
 
 - **1.5** est [`cpuct`](../reference/glossaire.md#cpuct), la curiosité de la recherche : plus il est grand, plus elle essaie des offres que l'on connaît mal.
-- **`WithBestMoveBackup`** dit qu'une situation vaut la meilleure des offres possibles, et non leur moyenne. Par exemple, si les offres rapportent 5, 8 et 11 €, la situation vaut 11 €, puisque l'on choisira la dernière. C'est le bon choix ici, parce que les notes sont exactes.
+- **[`WithBestMoveBackup`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#WithBestMoveBackup)** dit qu'une situation vaut la meilleure des offres possibles, et non leur moyenne. Par exemple, si les offres rapportent 5, 8 et 11 €, la situation vaut 11 €, puisque l'on choisira la dernière. C'est le bon choix ici, parce que les notes sont exactes.
 
 ## Étape 6 : vérifier à la main
 

@@ -25,7 +25,7 @@ Le projet expliqué sur la page d'accueil. Les nombres sont de vraies mesures : 
     <div>
       <p class="verdict">8 coups possibles</p>
       <p>Qui doit jouer, quels coups sont permis, est-ce fini ? C'est la seule couche qui connaît les règles.</p>
-      <p><a href="{{ '/how-to/implementer-un-jeu.html' | relative_url }}">Décrire son problème</a> <code>decision</code></p>
+      <p><a href="{{ '/how-to/implementer-un-jeu.html' | relative_url }}">Décrire son problème</a> <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/decision"><code>decision</code></a></p>
     </div>
   </article>
   <article>
@@ -36,7 +36,7 @@ Le projet expliqué sur la page d'accueil. Les nombres sont de vraies mesures : 
     <div>
       <p class="verdict">Son instinct : au centre</p>
       <p>Un réseau de neurones regarde la position et donne tout de suite une chance à chaque coup. Il ne réfléchit pas.</p>
-      <p><a href="{{ '/how-to/integrer-reseau-neurones.html' | relative_url }}">Brancher un réseau</a> <code>neural</code></p>
+      <p><a href="{{ '/how-to/integrer-reseau-neurones.html' | relative_url }}">Brancher un réseau</a> <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/neural"><code>neural</code></a></p>
     </div>
   </article>
   <article>
@@ -47,7 +47,7 @@ Le projet expliqué sur la page d'accueil. Les nombres sont de vraies mesures : 
     <div>
       <p class="verdict" aria-live="polite">Il joue : au centre</p>
       <p>Il imagine 800 suites de la partie, surtout celles que l'instinct préfère. Il joue le coup qu'il a le plus essayé.</p>
-      <p><a href="{{ '/explanation/mcts.html' | relative_url }}">Comprendre MCTS</a> <code>mcts</code></p>
+      <p><a href="{{ '/explanation/mcts.html' | relative_url }}">Comprendre MCTS</a> <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/mcts"><code>mcts</code></a></p>
     </div>
   </article>
   <article>
@@ -61,7 +61,7 @@ Le projet expliqué sur la page d'accueil. Les nombres sont de vraies mesures : 
     <div>
       <p class="verdict">Coups parfaits : 98,6 %</p>
       <p>Il joue contre lui-même. La recherche joue mieux que l'instinct : l'instinct apprend donc à l'imiter.</p>
-      <p><a href="{{ '/tutorials/apprendre-seul.html' | relative_url }}">Le faire apprendre</a> <code>selfplay</code></p>
+      <p><a href="{{ '/tutorials/apprendre-seul.html' | relative_url }}">Le faire apprendre</a> <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay"><code>selfplay</code></a></p>
     </div>
   </article>
   <p class="boucle"><span>Ses parties améliorent l'instinct, qui guide mieux la recherche suivante.</span></p>

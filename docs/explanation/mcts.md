@@ -93,7 +93,7 @@ Le résultat de la simulation est **propagé vers le haut** de l'arbre, du nœud
 - `wins += 1` si le joueur qui a joué le coup menant à ce nœud a gagné
 - `wins += 0.5` en cas de match nul
 
-**Subtilité critique** : à chaque nœud, `CurrentActor()` désigne l'acteur **à qui c'est le tour d'agir**, pas celui qui a joué le coup. L'acteur qui a joué le coup menant à ce nœud est `PreviousActor()`. Les wins doivent être créditées à ce dernier.
+**Subtilité critique** : à chaque nœud, [`CurrentActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.CurrentActor) désigne l'acteur **à qui c'est le tour d'agir**, pas celui qui a joué le coup. L'acteur qui a joué le coup menant à ce nœud est [`PreviousActor()`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor). Les wins doivent être créditées à ce dernier.
 
 Dans le code (`mcts/backpropagate.go`) :
 

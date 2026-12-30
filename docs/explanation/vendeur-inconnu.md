@@ -1,6 +1,6 @@
 # Acheter à un vendeur dont on ignore le secret
 
-« Prix affiché : 1 000 €. Que dois-je proposer ? » Le package `decision/samples/haggling` répond à cette question, puis recommence après chaque réponse du vendeur.
+« Prix affiché : 1 000 €. Que dois-je proposer ? » Le package [`decision/samples/haggling`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling) répond à cette question, puis recommence après chaque réponse du vendeur.
 
 ```
 → Proposez 450 €.
@@ -30,12 +30,12 @@ Les prix sont donnés en part du prix affiché. Les exemples sont pour un objet 
 
 | Paramètre | Effet | Valeur par défaut | Par exemple |
 |---|---|---|---|
-| `Floor` | Entre quelles limites se trouve le prix minimum secret. Toutes les valeurs ont la même chance | 60 à 95 % | Son minimum peut être 600 €, 800 € ou 950 € |
-| `Anchoring` | Une première offre basse fait baisser ce minimum : c'est l'**ancrage** | 0,3 | Minimum de 800 €, première offre de 400 € : il descend à 680 € |
-| `Concession` | Part du chemin vers son minimum que le vendeur fait à chaque réponse | 0,4 | De 1 000 € vers 680 €, il fait 40 % du chemin : 872 € |
-| `Impatience` | Risque de rupture à chaque refus | 5 % | Une fois sur vingt, il se lasse et s'en va |
-| `Offense` | Risque supplémentaire si l'offre est très en dessous de son minimum | 0,5 | 400 € pour un minimum de 800 € : 25 % de risque en plus |
-| `Noise` | Flou de ses réponses : son prix varie un peu autour de la règle | 0 | À 0,2, il répond parfois 850 € ou 950 € au lieu de 900 € |
+| [`Floor`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits.Floor) | Entre quelles limites se trouve le prix minimum secret. Toutes les valeurs ont la même chance | 60 à 95 % | Son minimum peut être 600 €, 800 € ou 950 € |
+| [`Anchoring`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits.Anchoring) | Une première offre basse fait baisser ce minimum : c'est l'**ancrage** | 0,3 | Minimum de 800 €, première offre de 400 € : il descend à 680 € |
+| [`Concession`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits.Concession) | Part du chemin vers son minimum que le vendeur fait à chaque réponse | 0,4 | De 1 000 € vers 680 €, il fait 40 % du chemin : 872 € |
+| [`Impatience`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits.Impatience) | Risque de rupture à chaque refus | 5 % | Une fois sur vingt, il se lasse et s'en va |
+| [`Offense`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits.Offense) | Risque supplémentaire si l'offre est très en dessous de son minimum | 0,5 | 400 € pour un minimum de 800 € : 25 % de risque en plus |
+| [`Noise`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Habits.Noise) | Flou de ses réponses : son prix varie un peu autour de la règle | 0 | À 0,2, il répond parfois 850 € ou 950 € au lieu de 900 € |
 
 L'acheteur a droit à quatre offres.
 
@@ -59,7 +59,7 @@ Ces probabilités donnent aussi celles de la réponse suivante. La recherche n'a
 
 ## Le hasard dans MCTS
 
-Jusqu'ici, chaque état de l'arbre appartenait à un acteur qui cherche son meilleur coup. Un état dont la suite est tirée au sort (`decision.ChanceState`) se traite autrement :
+Jusqu'ici, chaque état de l'arbre appartenait à un acteur qui cherche son meilleur coup. Un état dont la suite est tirée au sort ([`decision.ChanceState`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ChanceState)) se traite autrement :
 
 - **Choix de la branche** : on visite chaque réponse selon sa probabilité, sans chercher la meilleure.
 - **Valeur** : c'est la moyenne des réponses, pesées par leur probabilité, et non la meilleure d'entre elles. Par exemple, une chance sur quatre d'économiser 400 € vaut 100 €, pas 400.
@@ -70,7 +70,7 @@ Sans cela, MCTS prendrait ses désirs pour des réalités : il supposerait que l
 
 Trois stratégies sont comparées à la meilleure possible : celle du programme (MCTS), celle du négociateur Chris Voss, et la plus courante, couper la poire en deux, c'est-à-dire proposer à chaque fois le milieu entre les deux prix.
 
-Ce problème est assez petit pour en calculer la meilleure stratégie possible (`Solver`), ce qui permet de noter les autres. Économie moyenne sur 1 000 €, une vente manquée comptant pour 0 :
+Ce problème est assez petit pour en calculer la meilleure stratégie possible ([`Solver`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Solver)), ce qui permet de noter les autres. Économie moyenne sur 1 000 €, une vente manquée comptant pour 0 :
 
 | Ancrage | Meilleure possible | MCTS | Voss (65/85/95/100 %) | Couper la poire en deux |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ Le pourcentage exact compte peu : avec un ancrage de 0,3, tout départ entre 45 
 
 Avec un ancrage de 0,3, la meilleure stratégie n'aboutit que dans 54 % des cas, contre 61 % pour Voss et 66 % en coupant la poire en deux. Elle accepte de perdre des ventes, car avec un budget égal au prix affiché, une vente manquée ne coûte presque rien.
 
-`Budget` est le prix le plus élevé que l'acheteur paierait. S'il dépasse le prix affiché, le programme prend moins de risques :
+[`Budget`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Params.Budget) est le prix le plus élevé que l'acheteur paierait. S'il dépasse le prix affiché, le programme prend moins de risques :
 
 | Budget, pour un prix affiché de 1 000 € | Première offre | Ventes conclues | Prix moyen payé |
 |---|---|---|---|
@@ -128,7 +128,7 @@ La bonne première offre dépend donc davantage de l'envie d'acheter que de l'an
 
 ## Que se passe-t-il si l'on se trompe de vendeur ?
 
-C'est la question importante, puisqu'un vrai vendeur ne suivra pas ces règles. `Believing` joue la meilleure stratégie contre un vendeur imaginé, face à un autre :
+C'est la question importante, puisqu'un vrai vendeur ne suivra pas ces règles. [`Believing`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/haggling#Believing) joue la meilleure stratégie contre un vendeur imaginé, face à un autre :
 
 | Vendeur réel | Stratégie prévue pour | Économie | Meilleure possible |
 |---|---|---|---|

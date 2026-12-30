@@ -213,4 +213,4 @@ Chaque problème a été choisi pour tester un aspect particulier du raisonnemen
 
 ## Lien avec le benchmark
 
-Le package `exp/benchmark/problems` expose ces 10 problèmes via la fonction `All()`. Chaque problème fournit `FormatPrompt()` pour générer automatiquement la description en langage naturel envoyée au LLM. Le makespan `Optimal` sert de référence pour le scoring par le juge.
+Le package [`exp/benchmark/problems`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems) expose ces 10 problèmes via la fonction [`All()`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems#All). Chaque problème fournit [`FormatPrompt()`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems#Problem.FormatPrompt) pour générer automatiquement la description en langage naturel envoyée au LLM. Le makespan [`Optimal`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/benchmark/problems#Problem.Optimal) sert de référence pour le scoring par le juge.
