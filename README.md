@@ -93,6 +93,8 @@ Un marchandage à offres alternées entre deux parties, avec coût du temps et s
 
 Avec l'option `-past`, le programme devine les habitudes d'un vendeur d'après ses négociations passées. Sur des vendeurs virtuels, une centaine suffit pour obtenir 97 % du gain possible, à condition de noter aussi les échecs.
 
+Ce vendeur est-il réaliste ? `exp/ebay` le compare à 28 millions de vraies négociations eBay : il discute trop, et l'ancrage n'y apparaît pas à objet égal. Les premières offres de 50 à 65 % du prix affiché y ont le plus rapporté en moyenne.
+
 Trois niveaux y sont séparés : le **prix minimum** de l'objet, deviné pendant la discussion ; les **habitudes** du vendeur (`Habits`), devinées d'après son passé (`Profile`) ; et la **formule** qui en tire ses réponses, qui est une hypothèse.
 
 ### Raisonnement (`decision/reasoning`)
@@ -121,6 +123,7 @@ go run ./decision/samples/haggling/cmd         # quel prix proposer à un vendeu
 go run ./exp/imitation/cmd/autojeu             # un réseau apprend le morpion seul
 go run ./exp/bargaining/cmd                    # un réseau apprend à négocier seul
 go run ./exp/sellers/cmd                       # deviner les habitudes d'un vendeur
+go run ./exp/ebay/cmd -data ~/ebay             # réactions de vrais vendeurs (données à télécharger)
 ```
 
 ## Structure
@@ -142,6 +145,7 @@ exp/                               Expériences
 ├── imitation/                     Le réseau imite la table au morpion, puis apprend seul
 ├── bargaining/                    Un réseau apprend à négocier par auto-jeu
 ├── sellers/                       Deviner les habitudes d'un vendeur d'après son passé
+├── ebay/                          Mesurer les réactions de vrais vendeurs, sur 28 millions de négociations
 ├── benchmark/                     Raisonnement par LLM : problèmes, Vertex AI et Ollama (modules séparés)
 └── wardley/                       Exploration de cartes Wardley avec un LLM (module séparé)
 ```
@@ -155,6 +159,7 @@ exp/                               Expériences
 - [Négocier avec MCTS](docs/explanation/negociation.md) -- offres alternées et comparaison à l'équilibre exact
 - [Acheter à un vendeur dont on ignore le secret](docs/explanation/vendeur-inconnu.md) -- quelle offre faire, puis la suivante
 - [Deviner les habitudes d'un vendeur](docs/explanation/habitudes-vendeur.md) -- ce que ses négociations passées apprennent
+- [Ce que font les vrais vendeurs](docs/explanation/vraies-negociations.md) -- 28 millions de négociations eBay
 - [Implémenter un jeu](docs/how-to/implementer-un-jeu.md) -- guide pas à pas
 - [Implémenter un Evaluator](docs/how-to/implementer-evaluator.md) -- connecter un réseau de neurones
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications

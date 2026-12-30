@@ -136,7 +136,7 @@ Se tromper sur l'ancrage coûte 3 à 10 %. Se tromper sur la **susceptibilité**
 
 ## Limites
 
-- **Le vendeur est inventé.** Aucun de ses paramètres ne vient d'une donnée réelle, et la formule elle-même est une hypothèse. Si elle décrit mal les vrais vendeurs, les conseils seront mauvais sans que le programme le sache.
+- **Le vendeur est inventé, et il n'est pas réaliste.** Comparé à 28 millions de négociations eBay, il discute trop et croit trop à l'ancrage : voir [Ce que font les vrais vendeurs](vraies-negociations.md). Aucun de ses paramètres ne vient d'une donnée réelle, et la formule elle-même est une hypothèse. Si elle décrit mal les vrais vendeurs, les conseils seront mauvais sans que le programme le sache.
 - **Les habitudes sont supposées connues.** Seul le prix minimum est secret ici. [Deviner les habitudes d'un vendeur](habitudes-vendeur.md) lève cette limite, à partir de ses négociations passées.
 - **Les pas ne peuvent pas être très fins.** À 1 %, il y a 70 premières offres possibles. Même avec un million d'essais, MCTS conseille de commencer à 69 %, bien au-dessus de ce qu'il trouve avec des pas plus larges. La commande refuse donc les pas de moins de 2,5 %. Un réseau qui propose les bonnes offres à essayer pourrait lever cette limite : c'est le rôle de la policy dans [AlphaZero](de-mcts-a-alphazero.md).
 - **Un seul enjeu**, le prix. Voss conseille aussi de négocier le reste : délai, garantie, paiement.
