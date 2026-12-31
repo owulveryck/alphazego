@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). Four chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), and [chapter 4, "A growing tree"](chapitre4/index.html).
+This is a working outline, next to the [contents of the book](README.md). Five chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), and [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html).
 
 ## The idea
 
@@ -92,13 +92,15 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 ### Chapter 5. Writing the rules of tic-tac-toe
 
+[Read the draft of the chapter](chapitre5/index.html)
+
 **In this chapter, we will see how** to translate rules into Go: the board, the allowed moves, and the end of the game. One detail matters more than the others: playing a move creates a new board, without touching the old one. Otherwise, the branches of the tree would get mixed up.
 
 **At the end of the chapter, you will have** a tested tic-tac-toe that two people can play in a terminal.
 
 **Toward chapter 6.** The rules can say what is allowed, not what is good. That is the job of the algorithm from chapter 4.
 
-*Material: [tic-tac-toe step by step](../tutorials/morpion-pas-a-pas.md), to be simplified: here, the `State` interface does not exist yet.*
+*Material: [tic-tac-toe step by step](../tutorials/morpion-pas-a-pas.md), to be simplified: here, the `State` interface does not exist yet. The program is in `livre/chapitre05`.*
 
 ### Chapter 6. The program plays
 

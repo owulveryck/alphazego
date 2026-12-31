@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Writing the rules of tic-tac-toe | AlphaZeGo</title>
+<meta name="description" content="The rules of tic-tac-toe in the Go language: three questions, a board that is copied at each move, and a check that counts every possible game.">
+<link rel="alternate" hreflang="fr" href="https://owulveryck.github.io/alphazego/livre/chapitre5/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Deciding: from player to negotiator</a>. Part III, chapter 5 (draft) · <a href="../../../livre/chapitre5/" hreflang="fr" lang="fr">Français</a></p>
+<h1>Writing the rules of tic-tac-toe</h1>
+<div class="goals">
+<p><b>In this chapter, we will see how</b> to translate the rules of tic-tac-toe into the Go language: the board, the allowed moves and the end of the game. One detail matters more than the others: playing a move creates a new board, without touching the old one.</p>
+<p><b>At the end of the chapter, you will have</b> a checked tic-tac-toe that two people can play in a terminal. In chapter 6, MCTS will come and play it too.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 210" role="img" aria-label="A game of tic-tac-toe, one sheet per move: each move gives a new sheet with one more mark, up to the winning diagonal of the crosses"></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#questions">Three questions</a><a href="#plateau">The board</a><a href="#regles">The rules</a><a href="#feuille">One sheet per move</a><a href="#compter">Checking</a><a href="#deux">Two players</a><a href="#suite">What comes next</a><a href="#tester">Try it</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="questions">Three questions, three answers</h2>
+<p>In <a href="../chapitre4/">chapter 4</a>, our program explored a small house. For tic-tac-toe, it would have needed a list of 549,945 lines, written in advance. So we considered another idea: write the <strong>rules</strong>, and let the program work out the rest.</p>
+<h3>What is this chapter for?</h3>
+<p>This chapter is only about tic-tac-toe, and the <strong>MCTS</strong> of chapter 4 does not appear in it. It comes back in the very next chapter. Here is the path:</p>
+<ul><li><strong>in chapter 4</strong>, we saw MCTS: four actions to choose a move. It explored a house written in advance;</li><li><strong>here</strong>, we write the rules of tic-tac-toe. They say what is allowed, without giving an opinion;</li><li><strong>in chapter 6</strong>, MCTS explores tic-tac-toe by questioning these rules, and the program plays against you;</li><li><strong>in chapter 8</strong>, we separate MCTS from tic-tac-toe, so that it can be used for other problems, such as buying the bike.</li></ul>
+<p>So tic-tac-toe is not the goal, it is a first trial. MCTS does not need to know that there are nine squares, or what a diagonal is. It only needs someone to answer a few questions, for example: "which moves are allowed?" Choosing which details to show and which to hide means finding the right <strong>level of abstraction</strong>. If we find the right questions here, we will be able to ask them elsewhere without changing MCTS.</p>
+<h3>The rules of tic-tac-toe</h3>
+<p>Two players take turns putting a mark in an empty square: crosses for one, circles for the other. The first to line up three marks wins. If the board is full before that, it is a draw.</p>
+<p>To explore this game, MCTS will mostly ask three questions. Play for both players, and watch the answers change:</p>
+<figure class="panel" id="sim"><div class="duoj"><div><p id="tour" class="say" style="min-height:1.4em" aria-live="polite"></p><div id="jeu" class="jeu"></div></div>
+<div><h3>What the rules answer</h3><table class="qr"><tbody>
+<tr><td>Which moves are allowed?</td><td id="r1"></td></tr><tr><td>Is the game over?</td><td id="r2"></td></tr><tr><td>Who has won?</td><td id="r3"></td></tr></tbody></table>
+<h3 style="margin-top:22px">The sheets of the game</h3><div id="pile" class="pile"></div></div></div>
+<div class="ctl"><button id="neuf" type="button">New game</button></div>
+<figcaption>Each move adds a sheet. Click an older sheet to go back to it, then play something else: it has not changed. We will see below why this is essential.</figcaption></figure>
+<p>In this chapter, we will write, in the Go language, one function for each of these three questions:</p>
+<ul><li>Which moves are allowed?</li><li>Is the game over?</li><li>Who has won?</li></ul>
+<p>In chapter 6, we will connect these functions to MCTS, and pick up the story where chapter 4 left it.</p>
+
+<h2 id="plateau">The board, in the Go language</h2>
+<p>Before answering questions about a board, we have to know how to write it down. Take a sheet of paper with a game in progress. What must be copied so that another person can carry on? Two things: <strong>what is in the nine squares</strong>, and <strong>whose turn it is</strong>.</p>
+<p>In a square, there is a cross, a circle, or nothing. A computer prefers numbers, so we choose a code: 0 for nothing, 1 for a cross, 2 for a circle. And we put the nine squares one after the other, the way we read a text: from left to right, then from top to bottom.</p>
+<figure><svg id="code" class="fig" viewBox="0 0 720 250" role="img" aria-label="On the left, a board: crosses in 1, 3 and 5, circles in 2 and 9, the other squares empty. On the right, the same nine squares one after the other: 1, 2, 1, 0, 1, 0, 0, 0, 2."></svg>
+<figcaption>The same board, for you and for the program. Empty: squares 4, 6, 7 and 8. There are three crosses and two circles: so it is the circles' turn.</figcaption></figure>
+<div class="src" data-go><pre><code>// A player, or nobody.
+type Player int
+
+const (
+	Nobody Player = 0 // an empty square, or a game without a winner
+	Cross  Player = 1 // the crosses, who start
+	Circle Player = 2 // the circles
+)
+
+// A board: the nine squares, and whose turn it is.
+type Board struct {
+	cells [9]Player
+	next  Player
+}</code></pre></div>
+<p><code>Player</code> is a player: <code>Cross</code> for the crosses, <code>Circle</code> for the circles, and <code>Nobody</code> to say "nobody". <code>Board</code> is the sheet of paper. <code>cells</code> holds the nine squares, and <code>next</code> the player whose turn it is.</p>
+<p>A word about the numbers. In the drawing, the squares go from 1 to 9, because that is how we count. Go counts from 0: the first square is written <code>cells[0]</code>, and the last one <code>cells[8]</code>. The program will convert when it displays the board.</p>
+
+<h2 id="regles">The rules, one function per question</h2>
+<h3>Who has won?</h3>
+<p>You win by lining up three marks. How many ways are there to do it? Three rows, three columns and two diagonals: <strong>eight lines</strong>, not one more. We may as well write them all.</p>
+<figure><svg id="huit" class="fig" viewBox="0 32 720 146" role="img" aria-label="The eight winning lines: three rows, three columns and two diagonals"></svg>
+<figcaption>The eight lines, in the order of the program. The first one, at the top, is made of squares 1, 2 and 3. In the code, they are written 0, 1 and 2.</figcaption></figure>
+<div class="src" data-go><pre><code>var lines = [8][3]int{
+	{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, // the rows
+	{0, 3, 6}, {1, 4, 7}, {2, 5, 8}, // the columns
+	{0, 4, 8}, {2, 4, 6}, // the diagonals
+}
+
+func (b Board) Winner() Player {
+	for _, l := range lines {
+		p := b.cells[l[0]] // what is in the first square of the line
+		if p != Nobody && p == b.cells[l[1]] && p == b.cells[l[2]] {
+			return p
+		}
+	}
+	return Nobody
+}</code></pre></div>
+<p>For each line <code>l</code>, we look at its three squares. If the first one is not empty, and the other two contain the same thing, that player has won. If none of the eight lines fits, the answer is <code>Nobody</code>.</p>
+<h3>Is the game over?</h3>
+<p>It is in two cases: someone has won, or no empty square is left.</p>
+<div class="src" data-go><pre><code>func (b Board) Over() bool {
+	return b.Winner() != Nobody || !slices.Contains(b.cells[:], Nobody)
+}</code></pre></div>
+<p>The sign <code>||</code> reads "or", and the exclamation mark "not". <code>slices.Contains</code> is a function that comes with Go: it says whether a list contains a value. So the line reads: there is a winner, <em>or</em> the squares no longer contain an empty one.</p>
+<h3>Which moves are allowed?</h3>
+<p>All the empty squares. But beware: once the game is won, nobody plays any more, even if there is room left. It is the easiest thing to forget.</p>
+<div class="src" data-go><pre><code>func (b Board) Moves() []int {
+	var moves []int
+	if b.Over() {
+		return moves // no move: the game is over
+	}
+	for cell, p := range b.cells {
+		if p == Nobody {
+			moves = append(moves, cell)
+		}
+	}
+	return moves
+}</code></pre></div>
+<p><code>moves</code> is the list of allowed moves. It starts empty, and <code>append</code> adds to it each square where there is nobody. For the board in the drawing, it contains squares 4, 6, 7 and 8.</p>
+<p>That is all. <strong>These three functions replace the list of 549,945 lines</strong>: each time they are asked, they compute the answer by looking at the board.</p>
+
+<h2 id="feuille">One move, one new sheet</h2>
+<p>We still have to play a move. On paper, you add a mark, and the game moves on. But our program does not play a single game: it imagines thousands of them. "What if the circle went in 2?" Then it goes back: "and what if it went in 5 instead?"</p>
+<p>If it only has one sheet, the two trials are written on top of each other:</p>
+<figure><svg id="copies" class="fig" viewBox="0 0 720 470" role="img" aria-label="At the top, a single sheet: after trying the circle in 2, then the circle in 5, the sheet contains two circles. At the bottom, one sheet per move: the starting sheet does not change, and each trial has its own, with a single circle."></svg>
+<figcaption>At the top, the second trial starts from a sheet already dirtied by the first: there are two circles for a single cross. At the bottom, the starting sheet serves as a model, and each trial has its copy.</figcaption></figure>
+<p>So the rule is: <strong>we never write on a sheet. We copy it, and we write on the copy.</strong></p>
+<div class="src" data-go><pre><code>func (b Board) Play(cell int) Board {
+	b.cells[cell] = b.next     // the player puts down their mark
+	b.next = b.next.opponent() // it is the other player's turn
+	return b                   // the new sheet
+}</code></pre></div>
+<p>Where is the copy? We do not see it, because Go makes it for us. When a function is written <code>func (b Board)</code>, it does not receive your board: it receives a <strong>photocopy</strong> of it, which it calls <code>b</code>. It can write on it, the original does not move. For example:</p>
+<div class="src"><pre><code>before := NewBoard().Play(0) // a cross in square 1
+after := before.Play(4)      // then a circle in square 5</code></pre></div>
+<p>At the end, <code>before</code> still contains a single cross. Both boards exist, and we can start again from either. (<code>NewBoard()</code> gives an empty sheet, and <code>opponent()</code> the other player.)</p>
+<h3>The trap of the two brackets</h3>
+<p>Go does not photocopy everything. <code>[9]Player</code>, with a number between the brackets, is an <strong>array</strong>: the nine squares are on the sheet, and the copy takes them along. <code>[]Player</code>, without a number, is a <strong>slice</strong>: on the sheet, there is only the address of another piece of paper, where the squares are<sup><a href="#n1" id="r1n">1</a></sup>. Photocopy an address, and you have the same address twice: both sheets point to the same squares. We are back to the drawing at the top.</p>
+<p>So very little separates a correct program from a wrong one. And nothing tells you: both compile, and both let two people play normally. We need another way to notice it.</p>
+
+<h2 id="compter">Checking the rules by counting</h2>
+<p>How do we know whether our rules are correct? We can try a few boards by hand. But there is something better, and chapter 4 gave it to us without saying so. It announced 549,945 lines. And for the first four moves, a simple multiplication was enough: 9, then 9 × 8 = 72, then 504, then 3,024. <strong>Let's ask our rules to follow every possible game, and to count.</strong> If they are correct, we must find these numbers again.</p>
+<div class="src"><pre><code>func visit(b Board, depth int) {
+	paths[depth]++ // one more path, depth moves long
+	for _, cell := range b.Moves() {
+		visit(b.Play(cell), depth+1)
+	}
+}</code></pre></div>
+<p><code>visit</code> counts the board it is given, then tries each allowed move, and starts again on the board that follows. <code>depth</code> is the number of moves already played. Here is what the program answers:</p>
+<div class="src out"><pre><code>move     paths
+   1         9
+   2        72
+   3       504
+   4      3024
+   5     15120
+   6     54720
+   7    148176
+   8    200448
+   9    127872
+all     549945
+
+Finished games: 255168
+  won by X: 131184
+  won by O:  77904
+  draws:     46080</code></pre></div>
+<p>The count is right, move by move and in total: <strong>549,945</strong>. With a mistake in a winning line, or a game that goes on after a win, this number would be different.</p>
+<p>With <code>[]Player</code> instead of <code>[9]Player</code>, the program answers <strong>42</strong>. The first trial plays a whole game on the shared sheet, and all the following ones find a game that is already over.</p>
+<p>Chess programmers do exactly this test before anything else. They call it <em>perft</em><sup><a href="#n2" id="r2n">2</a></sup>, and compare their numbers with those of others.</p>
+<h3>What the count tells us about the game</h3>
+<p>There are 255,168 different games. Who wins them?</p>
+<figure><div class="bar"><span class="a" style="width:51.4%;background:var(--rose)">51%</span><span class="a" style="width:30.5%">31%</span><span class="s" style="width:18.1%">18%</span></div>
+<figcaption>Pink: the crosses win. Purple: the circles win. Yellow: a draw. The crosses start, and it shows.</figcaption></figure>
+<p>Be careful not to conclude too much. These are all the <em>possible</em> games, including the most absurd ones, where nobody sees that the other is about to win. This does not say what happens between two good players. We will know in chapter 7.</p>
+
+<h2 id="deux">Playing with two people</h2>
+<p>With the rules, a game takes a few lines. As long as it is not over, we show the board, we ask for a square, and we play if the move is allowed:</p>
+<div class="src"><pre><code>b := NewBoard()
+for !b.Over() {
+	fmt.Print(b, b.next, " to play. Which square? ")
+	cell := ask()
+	if slices.Contains(b.Moves(), cell) {
+		b = b.Play(cell)
+	}
+}</code></pre></div>
+<p><code>ask</code> reads the answer typed on the keyboard. (The full program, below, also explains why a move is refused.) Notice that we added nothing to forbid playing in a taken square: <code>Moves</code> already knows it. Here are the first moves of a game:</p>
+<div class="src out"><pre><code> 1 2 3
+ 4 5 6
+ 7 8 9
+X to play. Which square? 1
+ X 2 3
+ 4 5 6
+ 7 8 9
+O to play. Which square? 5
+ X 2 3
+ 4 O 6
+ 7 8 9
+X to play. Which square?</code></pre></div>
+
+<h2 id="suite">Toward chapter 6: what is allowed, what is good</h2>
+<p>Our rules can say which moves are allowed. They cannot say which one is <strong>good</strong>. Ask them where to play on an empty board, and they answer: anywhere.</p>
+<p>That is normal, and it is even good news. The rules describe the game, without giving an opinion. For the opinion, we already have what we need: the four actions of MCTS, seen in chapter 4. Where they read the list of the house, they will now call our functions:</p>
+<table class="stack"><thead><tr><th>The question of MCTS</th><th>In the house</th><th>In tic-tac-toe</th></tr></thead><tbody>
+<tr><td>What are the choices?</td><td><code>place.doors</code></td><td><code>board.Moves()</code></td></tr>
+<tr><td>Where does this choice lead?</td><td>the place written behind</td><td><code>board.Play(cell)</code></td></tr>
+<tr><td>Who has won?</td><td><code>place.reward</code></td><td><code>board.Winner()</code></td></tr></tbody></table>
+<p>The left column speaks neither of doors nor of squares. This is the level of abstraction we were looking for: the questions stay, and only the answers change from one problem to another. Chapter 8 will turn it into code. But first, in chapter 6, the program plays against you.</p>
+
+<h2 id="tester">Try it</h2>
+<h3>Running the program</h3>
+<p>You need <a href="https://go.dev/dl/">Go</a> 1.22 or later, and nothing else. Copy the program into a file named <code>main.go</code>, then run it.</p>
+<details><summary>The full program (190 lines)</summary><div class="src"><pre><code>// The program of chapter 5: the rules of tic-tac-toe. Two people can play in a
+// terminal, and the -count option checks the rules by counting every possible
+// game.
+//
+// It only uses the standard library: you can copy this file alone,
+// then run "go run main.go".
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strings"
+)
+
+// Player is a player, or nobody.
+type Player int
+
+const (
+	Nobody Player = 0 // nobody: an empty square, or a game without a winner
+	Cross  Player = 1 // the crosses, who start
+	Circle Player = 2 // the circles
+)
+
+// String gives the mark of the player, as written on the board.
+func (p Player) String() string {
+	return [...]string{".", "X", "O"}[p]
+}
+
+// opponent returns the other player.
+func (p Player) opponent() Player {
+	if p == Cross {
+		return Circle
+	}
+	return Cross
+}
+
+// Board is a sheet of paper: the nine squares, and whose turn it is. The squares
+// go from 0 to 8, from left to right, then from top to bottom.
+type Board struct {
+	cells [9]Player
+	next  Player
+}
+
+// NewBoard returns an empty sheet. The crosses start.
+func NewBoard() Board {
+	return Board{next: Cross}
+}
+
+// lines gives the eight ways to line up three marks.
+var lines = [8][3]int{
+	{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, // the rows
+	{0, 3, 6}, {1, 4, 7}, {2, 5, 8}, // the columns
+	{0, 4, 8}, {2, 4, 6}, // the diagonals
+}
+
+// Winner answers "who has won?": the player who lined up three marks, or nobody.
+func (b Board) Winner() Player {
+	for _, l := range lines {
+		p := b.cells[l[0]]
+		if p != Nobody &amp;&amp; p == b.cells[l[1]] &amp;&amp; p == b.cells[l[2]] {
+			return p
+		}
+	}
+	return Nobody
+}
+
+// Over answers "is the game over?": yes if someone has won, or if no empty square
+// is left.
+func (b Board) Over() bool {
+	return b.Winner() != Nobody || !slices.Contains(b.cells[:], Nobody)
+}
+
+// Moves answers "which moves are allowed?": the empty squares, or none if the game
+// is over.
+func (b Board) Moves() []int {
+	var moves []int
+	if b.Over() {
+		return moves
+	}
+	for cell, p := range b.cells {
+		if p == Nobody {
+			moves = append(moves, cell)
+		}
+	}
+	return moves
+}
+
+// Play plays in a square, and returns the board that follows. Go passes b as a
+// copy: the original board does not change.
+func (b Board) Play(cell int) Board {
+	b.cells[cell] = b.next
+	b.next = b.next.opponent()
+	return b
+}
+
+// String draws the board. An empty square shows its number, from 1 to 9.
+func (b Board) String() string {
+	var s strings.Builder
+	for cell, p := range b.cells {
+		if p == Nobody {
+			fmt.Fprintf(&amp;s, " %d", cell+1)
+		} else {
+			fmt.Fprintf(&amp;s, " %s", p)
+		}
+		if cell%3 == 2 {
+			fmt.Fprintln(&amp;s)
+		}
+	}
+	return s.String()
+}
+
+// Count is the tally of every possible game from a board.
+type Count struct {
+	paths [10]int        // paths[n]: the number of paths of n moves
+	games map[Player]int // the finished games, by winner
+}
+
+// CountAll follows every possible game, move after move.
+func CountAll(b Board) Count {
+	count := Count{games: map[Player]int{}}
+	var visit func(b Board, depth int)
+	visit = func(b Board, depth int) {
+		count.paths[depth]++
+		if b.Over() {
+			count.games[b.Winner()]++
+		}
+		for _, cell := range b.Moves() {
+			visit(b.Play(cell), depth+1)
+		}
+	}
+	visit(b, 0)
+	return count
+}
+
+// Report presents the tally.
+func (c Count) Report() string {
+	var s strings.Builder
+	total := 0
+	fmt.Fprintln(&amp;s, "move     paths")
+	for depth, n := range c.paths[1:] {
+		fmt.Fprintf(&amp;s, "%4d  %8d\n", depth+1, n)
+		total += n
+	}
+	fmt.Fprintf(&amp;s, "all   %8d\n\n", total)
+	fmt.Fprintf(&amp;s, "Finished games: %d\n", c.games[Cross]+c.games[Circle]+c.games[Nobody])
+	fmt.Fprintf(&amp;s, "  won by X: %6d\n", c.games[Cross])
+	fmt.Fprintf(&amp;s, "  won by O: %6d\n", c.games[Circle])
+	fmt.Fprintf(&amp;s, "  draws:    %6d\n", c.games[Nobody])
+	return s.String()
+}
+
+// Match lets two people play, each in turn, until the end.
+func Match(in io.Reader) error {
+	b := NewBoard()
+	for !b.Over() {
+		fmt.Printf("%s%s to play. Which square? ", b, b.next)
+		var answer string
+		if _, err := fmt.Fscan(in, &amp;answer); err != nil {
+			return fmt.Errorf("game interrupted: %w", err)
+		}
+		cell := strings.Index("123456789", answer)
+		if len(answer) != 1 || !slices.Contains(b.Moves(), cell) {
+			fmt.Println("Impossible move: type the number of an empty square.")
+			continue
+		}
+		b = b.Play(cell)
+	}
+	if winner := b.Winner(); winner != Nobody {
+		fmt.Printf("%s%s has won.\n", b, winner)
+	} else {
+		fmt.Printf("%sDraw.\n", b)
+	}
+	return nil
+}
+
+func main() {
+	count := flag.Bool("count", false, "count every possible game")
+	flag.Parse()
+	if *count {
+		fmt.Print(CountAll(NewBoard()).Report())
+		return
+	}
+	if err := Match(os.Stdin); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go          # play with two people
+go run main.go -count   # count every game</code></pre></div>
+<h3>Guess, then check</h3>
+<p>Before each experiment, bet on the result, then run <code>go run main.go -count</code>.</p>
+<table class="stack"><thead><tr><th>The question</th><th>What to change</th><th>The answer</th></tr></thead><tbody>
+<tr><td>What if there is no photocopy?</td><td>In <code>Board</code>, write <code>cells []Player</code>. In <code>NewBoard</code>, write <code>Board{cells: make([]Player, 9), next: Cross}</code></td><td>42 paths instead of 549,945. It is 9 + 8 + 7 + 6 + 5 + 4 + 3: the first trial goes all the way to the end, and nothing is possible afterwards.</td></tr>
+<tr><td>What if we forget the diagonals?</td><td>In <code>lines</code>, remove the last line, and write <code>[6][3]int</code></td><td>672,345 paths: games that should have stopped go on. And there are almost three times as many draws.</td></tr>
+<tr><td>What if the circles start?</td><td>In <code>NewBoard</code>, write <code>next: Circle</code></td><td>The total does not change, but the circles now win 131,184 games. The advantage goes to whoever starts.</td></tr></tbody></table>
+<h3>To read in the documentation</h3>
+<ul><li><a href="../../tutorials/morpion-pas-a-pas.html">Tic-tac-toe step by step</a>, the complete version of the project, ready for any game</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/tictactoe">The <code>tictactoe</code> package</a> of the project: you will find the eight lines there</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">Andrew Gerrand explains it with drawings in <a href="https://go.dev/blog/slices-intro">"Go Slices: usage and internals"</a>, on the Go blog. <a href="#r1n" aria-label="Back to the text, note 1">Back</a></li>
+<li id="n2">Short for <em>performance test</em>. In chess, for example, there are 20 first moves, then 400 paths of two moves, then 8,902 of three. See <a href="https://www.chessprogramming.org/Perft">Perft</a>, on the Chess Programming Wiki. <a href="#r2n" aria-label="Back to the text, note 2">Back</a></li>
+</ol>
+<nav class="suite" aria-label="Nearby pages"><p>Previous<br><a href="../partie3/">Part III: The game</a></p><p>Next<br><a href="../chapitre6/">Chapter 6. The program plays</a></p></nav>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('en-US'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['nobody','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Square ${i+1}: ${c[i]?NOM[c[i]]:'empty'}`);b.onclick=()=>click(i)})};
+// en haut : une partie, une feuille par coup
+{const G=[4,1,0,8,2,5,6];let c=from('.........'),s=`<path d="M0 194h1200v16H0z" fill="${PL}"/>`;
+for(let i=0;i<8;i++){const x=22+i*147,r=[-3,2,-2,3,-2,2,-3,0][i];s+=`<g transform="rotate(${r} ${x+62} 110)"><rect x="${x+5}" y="41" width="126" height="148" fill="${PL}" opacity=".22"/><rect x="${x}" y="36" width="126" height="148" fill="#fff"/>${plate(x+15,60,96,c,{win:1,w:2})}<text x="${x+63}" y="53" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="600" font-size="14" fill="${PL}">${i?'move '+i:'start'}</text></g>`;if(i<7)c=play(c,G[i])}
+$('haut').innerHTML=s}
+// le même plateau, pour vous et pour le programme
+{const c=from('XOX.X...O');let s=plate(20,40,190,c,{num:1})+T(115,24,'For you',mid)+T(480,24,'For the program',mid);
+c.forEach((v,i)=>{const x=264+i*49;s+=`<rect x="${x}" y="84" width="49" height="56" fill="#fffdf3" stroke="${PL}" stroke-width="2.5"/><text class="b" x="${x+24.5}" y="120" text-anchor="middle" style="fill:${v==1?RO:v==2?VI:PL};font-size:26px">${v}</text><text class="k" x="${x+24.5}" y="72" text-anchor="middle" style="font-size:17px;opacity:.75">${i+1}</text>`});
+$('code').innerHTML=s+T(264,184,'0: empty')+T(400,184,'1: cross')+T(540,184,'2: circle')+T(264,216,'next: 2, the circles to play')}
+// les huit lignes
+{let s='';LINES.forEach((l,i)=>{const x=8+i*90;s+=plate(x,i<6?40:40,74,from('.........'),{w:2,hi:Object.fromEntries(l.map(k=>[k,'#ffd02e']))});const p=k=>[x+(k%3+.5)*74/3,40+((k/3|0)+.5)*74/3],a=p(l[0]),b=p(l[2]);s+=`<path d="M${a}L${b}" stroke="${RO}" stroke-width="6" stroke-linecap="round"/>`});
+$('huit').innerHTML=s+[['3 rows',0,2],['3 columns',3,5],['2 diagonals',6,7]].map(([t,a,b])=>`<path d="M${10+a*90} 130v10H${80+b*90}v-10" fill="none" stroke="currentColor" stroke-width="2.5"/>`+T((90+(a+b)*90)/2,168,t,mid)).join('')}
+// une seule feuille, ou une feuille par coup
+{const a=from('X........'),n={num:1,w:2.5};let s=`<text class="b" x="10" y="24">A single sheet: wrong</text>`;
+s+=plate(20,42,126,a,n)+arrow(166,105,268,105)+T(217,90,'circle in 2',mid)+plate(290,42,126,from('XO.......'),n)+arrow(436,105,538,105)+T(487,90,'circle in 5',mid)+plate(560,42,126,from('XO..O....'),n)+`<rect x="552" y="34" width="142" height="142" rx="6" fill="none" stroke="var(--rose)" stroke-width="4" stroke-dasharray="7 6"/>`+T(487,132,'same sheet',mid);
+s+=`<text class="b" x="10" y="230">One sheet per move: right</text>`+plate(20,284,126,a,n)+arrow(166,325,398,296)+T(272,286,'circle in 2',mid)+plate(420,214,118,from('XO.......'),n)+arrow(166,370,398,398)+T(272,420,'circle in 5',mid)+plate(420,344,118,from('X...O....'),n)+T(560,279,'trial 1')+T(560,409,'trial 2');
+$('copies').innerHTML=s}
+// jouer pour les deux, feuille par feuille
+{let P=[from('.........')],k=0;const show=()=>{const c=P[k],w=winner(c),m=moves(c);grid($('jeu'),c,i=>over(c)?'':i+1,i=>{P=P.slice(0,k+1);P.push(play(P[k],i));k++;show()});
+$('tour').textContent=w?`${NOM[w]} has won.`:over(c)?'Draw.':`${NOM[turn(c)]} to play. Click a square.`;
+$('r1').textContent=m.length?m.map(i=>i+1).join(', '):'none';$('r2').textContent=over(c)?'yes':'no';$('r3').textContent=NOM[w];
+$('pile').innerHTML=P.map((q,i)=>`<button type="button" ${i==k?'aria-current="true"':''} aria-label="${i?'Sheet after move '+i:'Starting sheet'}"><svg viewBox="-2 -2 104 104">${plate(0,0,100,q,{win:1,w:4})}</svg></button>`).join('');
+[...$('pile').children].forEach((b,i)=>b.onclick=()=>{k=i;show()});$('pile').scrollLeft=9999};
+$('neuf').onclick=()=>{P=[from('.........')];k=0;show()};
+for(const i of [4,0,1,7])P.push(play(P[k++],i));show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',()=>{getSelection().selectAllChildren(e);b.textContent='Selected'});c.append(b)}
+}
+</script></body></html>

@@ -24,6 +24,14 @@ Une suite d'étapes à suivre pour arriver à un résultat. **Par exemple**, une
 
 Une façon de réunir sous un seul nom des informations qui vont ensemble. En langage Go, c'est un `struct`. **Par exemple**, `Situation` réunit l'endroit où l'on en est, celui qui doit agir, ses choix et le gain. [Le chapitre 1 du livre](../livre/chapitre1/index.html#code), [Wikipédia](https://fr.wikipedia.org/wiki/Structure_de_donn%C3%A9es).
 
+### Tableau et slice
+
+Deux façons de ranger des valeurs à la suite, dans le langage Go. Copier un tableau copie les valeurs. Copier une *slice* ne copie que leur adresse : les deux copies désignent les mêmes valeurs. **Par exemple**, `[9]Player` est un tableau de neuf cases, et `[]Player` une slice. [Le chapitre 5 du livre](../livre/chapitre5/index.html#feuille), [le blog de Go](https://go.dev/blog/slices-intro) (en anglais).
+
+### Niveau d'abstraction
+
+Le choix des détails que l'on montre, et de ceux que l'on cache. **Par exemple**, pour explorer un jeu, MCTS demande « quels coups sont permis ? », sans savoir que le plateau a neuf cases. La même question peut alors servir pour un autre problème. [Le chapitre 5 du livre](../livre/chapitre5/index.html#questions).
+
 ## La recherche
 
 ### MCTS
@@ -82,6 +90,10 @@ Un plateau que l'on peut rencontrer dans un jeu. Compter les positions donne une
 ### Fonction récursive
 
 Une fonction qui s'appelle elle-même. **Par exemple**, pour noter une situation, le minimax demande la note des situations suivantes, qui posent la même question aux leurs, jusqu'aux fins. [Le chapitre 2 du livre](../livre/chapitre2/index.html#code), [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_r%C3%A9cursif).
+
+### Perft
+
+Un test des règles d'un jeu, venu des programmes d'échecs : on compte toutes les suites de coups possibles, et l'on compare avec le nombre attendu. **Par exemple**, au morpion, il y a 9 premiers coups, 72 suites de deux coups, et 549 945 suites en tout. [Le chapitre 5 du livre](../livre/chapitre5/index.html#compter), [Chess Programming Wiki](https://www.chessprogramming.org/Perft) (en anglais).
 
 ## Le réseau de neurones
 
