@@ -2,6 +2,28 @@
 
 Chaque mot technique de cette documentation, en quelques lignes, avec un exemple. Les liens mènent à des explications plus complètes. « Dans le code » mène à la documentation Go de ce qui y correspond.
 
+## Décrire une décision
+
+### Situation
+
+Tout ce qu'il faut savoir pour continuer, à un moment donné. On dit aussi un **état**. **Par exemple**, dans l'achat d'un vélo : le prix affiché, votre offre et la réponse du vendeur, mais pas la couleur du vélo. [Le chapitre 1 du livre](../livre/chapitre1/index.html#questions). Dans le code : [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State).
+
+### Acteur
+
+Celui qui doit agir dans une situation. **Par exemple**, vous, puis le vendeur, chacun son tour. Le hasard peut aussi être un acteur, comme un dé. Dans le code : [`decision.ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID).
+
+### Arbre de décision
+
+Le dessin de tout ce qui peut arriver : une branche par choix, puis une branche par réponse, jusqu'aux fins. **Par exemple**, l'achat d'un vélo avec trois prix possibles donne [un arbre de onze fins](../livre/chapitre1/index.html#arbre). À ne pas confondre avec la méthode d'apprentissage du même nom. [Wikipédia](https://fr.wikipedia.org/wiki/Arbre_de_d%C3%A9cision).
+
+### Algorithme
+
+Une suite d'étapes à suivre pour arriver à un résultat. **Par exemple**, une recette de cuisine, ou la façon de poser une addition. [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme).
+
+### Structure de données
+
+Une façon de réunir sous un seul nom des informations qui vont ensemble. En langage Go, c'est un `struct`. **Par exemple**, `Situation` réunit l'endroit où l'on en est, celui qui doit agir, ses choix et le gain. [Le chapitre 1 du livre](../livre/chapitre1/index.html#code), [Wikipédia](https://fr.wikipedia.org/wiki/Structure_de_donn%C3%A9es).
+
 ## La recherche
 
 ### MCTS
@@ -153,6 +175,10 @@ Une petite pénalité sur les grands poids. Elle évite que le réseau s'accroch
 Le nombre de départ d'un générateur de hasard. Avec la même graine, on obtient le même hasard. **Par exemple**, « trois graines » veut dire que l'expérience a été refaite trois fois, pour vérifier que le résultat ne tient pas à la chance.
 
 ## La négociation
+
+### Négociation et contre-proposition
+
+Une conversation où chacun propose à son tour, jusqu'à un accord ou jusqu'au départ de l'un des deux. Répondre par un autre prix, c'est faire une **contre-proposition**. **Par exemple**, vous offrez 700 €, le vendeur contre-propose 850 €, et c'est de nouveau à vous. [Le chapitre 1 du livre](../livre/chapitre1/index.html).
 
 ### Offres alternées
 

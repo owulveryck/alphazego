@@ -2,7 +2,7 @@
 
 **Building a learning machine, brick by brick, with the principles of AlphaZero.**
 
-> **In progress.** The book is being written. Two chapters out of twenty-five are ready to read, as drafts: [chapter 3, "Trying in order to know"](chapitre3/index.html), and [chapter 4, "A growing tree"](chapitre4/index.html). The other pages say what each chapter will contain, and [the working outline](plan.md) what remains to be done.
+> **In progress.** The book is being written. Three chapters out of twenty-five are ready to read, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), and [chapter 4, "A growing tree"](chapitre4/index.html). The other pages say what each chapter will contain, and [the working outline](plan.md) what remains to be done.
 
 A bike is listed at €1,000. What price should you offer? The book asks this question on the first page and answers it on the last. In between, the reader builds everything needed to answer it, starting from an empty folder.
 
@@ -16,7 +16,7 @@ A bike is listed at €1,000. What price should you offer? The book asks this qu
 
 What is a decision?
 
-- [Chapter 1. What is a decision?](chapitre1/README.md) -- *In progress*
+- [Chapter 1. What is a decision?](chapitre1/index.html) -- *Ready to read, as a draft*
 - [Chapter 2. Computing everything, and why it is not enough](chapitre2/README.md) -- *In progress*
 
 ## [Part II: MCTS](partie2/README.md)

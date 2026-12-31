@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>What is a decision? | AlphaZeGo</title>
+<meta name="description" content="A bike to negotiate, five questions to describe a decision, and the tree of everything that can happen, with three problems to play and a Go program.">
+<link rel="alternate" hreflang="fr" href="https://owulveryck.github.io/alphazego/livre/chapitre1/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+.bulle{max-width:88%;width:fit-content;border-radius:16px;padding:9px 15px;margin:0 0 10px!important;font-size:17px;line-height:1.4}.bulle small{display:block;font:600 14px/1.3 var(--title);opacity:.85}
+.lui{background:var(--bg);border:2px solid var(--line)}.moi{background:var(--sun);color:var(--plum);margin-left:auto!important}
+.choix{display:grid;gap:8px;margin-top:18px}.choix button{text-align:left;padding-block:10px;line-height:1.25}
+.cinq th{width:42%;border-bottom:1px solid var(--line);font-size:16px}.cinq td{height:3.9em}
+.tq button{font:800 34px/1 var(--title);color:var(--plum);background:var(--sun)}.tq .trou{background:#2a1638!important}
+.champs{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:12px 24px;align-items:start}.champs label{font:600 18px/1.3 var(--title);padding-top:8px}.champs small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+textarea{width:100%;font:17px/1.45 Figtree,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 13px;resize:vertical;field-sizing:content;min-height:4em}
+.grille td:first-child{font-weight:700}#etat{font:600 16px/1.3 var(--title)}
+.zeros{font:600 17px/1.5 var(--code);overflow-wrap:anywhere;margin:4px 0 0!important}.jx{border-top:1px solid var(--line);padding-block:14px}.jx h3{margin:0;font-size:20px}.jx p{margin:0!important}.jx b{font-family:var(--title)}
+#vit{width:min(100%,420px);accent-color:var(--rose)}
+@media(max-width:600px){.grille td[data-l]::before{content:attr(data-l) ': ';font-weight:700;color:var(--mute)}.champs{grid-template-columns:1fr;gap:6px}.champs textarea{margin-bottom:12px}.cinq th{width:36%}}
+.ctl.mode legend{font:600 16px/1.3 var(--title);padding:0;margin-bottom:8px}
+.large{overflow-x:auto}.glisse{display:none}#dessin,#velos{max-width:none}
+@media(max-width:600px){.large svg{width:640px}.large .k{font-size:19px}.glisse{display:block;font:600 15px/1.4 var(--title);margin:8px 0 0}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Deciding: from player to negotiator</a>. Part I, chapter 1 (draft) · <a href="../../../livre/chapitre1/" hreflang="fr" lang="fr">Français</a></p>
+<h1>What is a decision?</h1>
+<div class="goals">
+<p><b>In this chapter, we will see how</b> to describe a decision with five questions: where are we, who has to act, what can they do, is it over, and what was gained?</p>
+<p><b>At the end of the chapter, you will have</b> a grid filled in for three problems, and a fourth for a problem of your own. You will also know how to draw the tree of a decision.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 270" role="img" aria-label="A bike with a €1,000 price tag. Three paths start from the tag, 500, 700 and 850 euros, and split in turn"></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#velo">The bike</a><a href="#questions">Five questions</a><a href="#trois">Three problems</a><a href="#arbre">The tree</a><a href="#ensuite">And then?</a><a href="#vous">Your grid</a><a href="#code">The code</a><a href="#suite">What comes next</a><a href="#tester">Try it</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="velo">A bike at €1,000</h2>
+<p>A second-hand bike is listed at €1,000. You like it, and you would like to pay less. You write to the seller: a negotiation begins.</p>
+<p>A <strong>negotiation</strong> is a conversation in which each side makes an offer in turn. You name a price, the seller names another, you reply, and so on. It can end in two ways. Either you agree, and the bike changes hands. Or you find that you will not agree, and each goes their own way. This second ending is not necessarily a failure: sometimes it is better to walk home than to pay too much.</p>
+<p>What price do you offer to begin with? The first idea is to look for <em>the right price</em>, as if it existed somewhere. But your message only opens the conversation. Three things can happen:</p>
+<ul><li>the seller accepts, and it is over;</li><li>they stop replying, and it is over too;</li><li>they enter the negotiation without accepting your offer: they make a <strong>counter-offer</strong>, meaning that they name another price in turn, for example €850. They then give you <strong>a new chance to offer something</strong>.</li></ul>
+<p>So offering €700 is not choosing a price. It is choosing <strong>which situation you will be in after the reply</strong>.</p>
+<p>A negotiation is therefore a series of decisions, in which each choice prepares others. Can we hand it over to a program?</p>
+<p>We could write every reply for it in advance: "if the seller counter-offers €850, offer €800". But then you would have decided, not the program. And at the first reply you had not foreseen, it would no longer know what to do. The question of this book is more ambitious:</p>
+<p class="keep">Can a program decide by learning and by reacting, without anyone having told it what to do?</p>
+<p>To answer, we are going to build one, brick by brick. And first of all, what do we have to tell it? At the start, a program knows nothing. It does not know that there is a seller, that it is its turn to speak, that it is allowed to refuse, or even that paying less is better.</p>
+<p>Before it can choose a price, we therefore have to describe the context to it: what has already happened, what it can do now, what it is trying to obtain, and so <strong>what a good decision will be</strong>.</p>
+<p>To write this description, it is enough to answer five questions. They do not change from one problem to another: they are the same for negotiating a bike, choosing which move to play in a game, or knowing which piece to move in a puzzle.</p>
+<p>This grid of five questions will be our <strong>guiding thread</strong>. The idea comes from game theory, and artificial intelligence textbooks describe a game with the same elements<sup><a href="#n1" id="r1">1</a></sup>.</p>
+<p>It does not suit everything. It assumes, for example, that each side acts in turn, and that the choices can be listed. It also says nothing about what the other side hides from you, such as the lowest price the seller would accept.</p>
+<p>It will still let us set up the skeleton of our decision <strong>algorithm</strong>, meaning the series of steps the program will follow to choose. We will then enrich it, in two stages:</p>
+<ul><li>around chapter 15, we will complete the algorithm with a <strong>neural network</strong>: a large calculation with thousands of adjustable numbers, which corrects itself with each example. It is what will let the program learn;</li><li>around chapter 20, we will extend the context to participants who have secrets. And we will see how the program can help us work them out, reply after reply.</li></ul>
+
+<h2 id="questions">Five questions to describe a decision</h2>
+<p>Let's ask them at one precise moment: you have offered €700, and the seller counter-offers €850.</p>
+<h3>1. Where are we?</h3>
+<p>This is everything you need to know to continue. Here: the listed price, your offer and the reply. The colour of the bike is not included, because it no longer changes what follows. A good test: if you had to hand your phone to someone so that they could finish in your place, what would you need to tell them? We call this a <strong>situation</strong>.</p>
+<h3>2. Who has to act?</h3>
+<p>You. Just before, it was the seller. It is easy to go wrong here, because we think of our own choices, and forget that the other side chooses too. The one who has to act is called an <strong>actor</strong>.</p>
+<h3>3. What can they do?</h3>
+<p>Accept €850, offer another price, or leave. We need a list that can be counted. But there are many possible prices: €799, €800, €801… We will keep only a few, different enough for the choice to mean something. It is a simplification, and we are the ones who decide on it.</p>
+<h3>4. Is it over?</h3>
+<p>Not yet. It will be over when one of the two accepts, or when one of the two leaves. Without this question, a description can go round in circles: the negotiation would never end.</p>
+<h3>5. What was gained?</h3>
+<p>We only answer at the end. For the bike, let's count <strong>what you save on the listed price</strong>. If you pay €850, the gain is €150. And if you leave without a bike? You have saved nothing: 0.</p>
+<p>This choice is yours, and it changes everything. If you need a bike tomorrow morning to get to work, leaving empty-handed is not neutral, and it should be given a negative value. Before looking for the best decision, you have to say <em>best for what</em>.</p>
+
+<h2 id="trois">Three problems, the same questions</h2>
+<p>A bike, a game of tic-tac-toe and a puzzle do not look alike. Yet the five questions suit all three. Play, and watch the answers change with every move:</p>
+<figure class="panel" id="sim"><fieldset class="ctl mode" style="margin:0 0 18px"><legend>The problem</legend><label><input type="radio" name="pb" id="pb0" value="0" checked>The bike</label><label><input type="radio" name="pb" id="pb1" value="1">Tic-tac-toe</label><label><input type="radio" name="pb" id="pb2" value="2">The sliding puzzle</label></fieldset>
+<div class="duoj"><div><p id="dit" class="say" style="min-height:1.4em"></p><div id="scene"></div></div>
+<table class="qr cinq"><tbody id="cinq" aria-live="polite"></tbody></table></div>
+<div class="ctl"><button id="ret" type="button">Take back a move</button><button id="neuf" type="button">Start again</button></div>
+<figcaption>For the bike and tic-tac-toe, choose for the other side too: the aim is to see what they could do. The seller's replies are invented for the example. In the sliding puzzle, you slide a tile into the gap, to put the numbers back in order.</figcaption></figure>
+<p>Here is the grid, filled in for all three:</p>
+<table class="stack grille"><thead><tr><th>The question</th><th>The bike</th><th>Tic-tac-toe</th><th>The sliding puzzle</th></tr></thead><tbody>
+<tr><td>Where are we?</td><td data-l="The bike">The listed price, the offers and the replies</td><td data-l="Tic-tac-toe">The marks placed on the nine squares</td><td data-l="The sliding puzzle">Where each number is, and the moves already made</td></tr>
+<tr><td>Who has to act?</td><td data-l="The bike">You, then the seller, in turn</td><td data-l="Tic-tac-toe">Crosses, then circles, in turn</td><td data-l="The sliding puzzle">You, always</td></tr>
+<tr><td>What can they do?</td><td data-l="The bike">Accept, offer a price, leave</td><td data-l="Tic-tac-toe">Play in an empty square</td><td data-l="The sliding puzzle">Slide a tile next to the gap</td></tr>
+<tr><td>Is it over?</td><td data-l="The bike">When one side accepts or walks away</td><td data-l="Tic-tac-toe">Three marks in a row, or no space left</td><td data-l="The sliding puzzle">Everything is in order, or 10 moves have been made</td></tr>
+<tr><td>What was gained?</td><td data-l="The bike">What you save</td><td data-l="Tic-tac-toe">Win, draw or loss</td><td data-l="The sliding puzzle">The puzzle is in order, or not</td></tr></tbody></table>
+<p>Two remarks. In the sliding puzzle, there is no opponent: a decision is not always a duel. And its limit of 10 moves is not written on any box. We added it, because you can slide tiles for hours without putting anything in order. It is the fourth question that made us think of it.</p>
+
+<h2 id="arbre">Drawing the tree</h2>
+<p>A situation, some choices, and behind each choice a new situation, with its own choices. Let's draw all of this at once. We start on the left, and follow three rules:</p>
+<ol><li>at each situation, we draw <strong>one branch per possible choice</strong>;</li><li>at the end of each branch, we ask who has to act, and start again with <em>their</em> choices;</li><li>when it is over, we stop, and write down the gain.</li></ol>
+<figure><div class="large" tabindex="0" role="group" aria-label="The tree of the bike, to scroll"><svg id="dessin" class="fig" viewBox="0 0 890 560" role="img" aria-label="The tree of the bike. You offer 500, 700 or 850 euros. After 500, the seller says nothing, gain 0, or counter-offers 950, and you accept, gain 50, or leave, gain 0. After 700, they accept, gain 300, or counter-offer 850; you accept, gain 150, offer 800, which they accept, gain 200, or refuse, gain 0, or you leave, gain 0. After 850, they accept, gain 150, or counter-offer 900, and you accept, gain 100, or leave, gain 0."></svg></div><p class="glisse">Slide the tree to see the rest.</p>
+<figcaption>The purchase of the bike, in full. Pink dot: it is your turn to choose ("I offer"). Purple dot: it is the seller's ("they counter-offer"). At the end of each branch, the gain: what you save on the €1,000 listed. For example, at the top, if you accept to pay €950, you gain 1,000 - 950 = €50. Without a bike, the gain is €0.</figcaption></figure>
+<p>This figure is called a <strong>tree</strong><sup><a href="#n2" id="r2">2</a></sup>, here lying on its side. It has 11 endings. A negotiation is one path from left to right, and only one. For example: I offer €700, they counter-offer €850, I offer €800, they accept. You pay €800, and you save €200.</p>
+<p>See how the two colours alternate. <strong>You only choose one branch out of two.</strong> For the others, you can only foresee, or prepare yourself.</p>
+
+<h2 id="ensuite">A decision is judged by what it makes possible</h2>
+<p>What is the best first offer? It is tempting to answer: the lowest, since we want to pay as little as possible. Let's look at what each one still makes possible, in our example:</p>
+<figure><svg id="plages" class="fig" viewBox="0 0 720 214" role="img" aria-label="Gains still possible after each offer: €500, from 0 to 50; €700, from 0 to 300; €850, from 0 to 150."></svg>
+<figcaption>For each first offer, the gains that can still be reached. One dot per ending of the tree.</figcaption></figure>
+<p>After €500, the best you can hope for is to save €50. The offer that is the most ambitious on paper is the one that brings the least. The seller takes offence, and the good paths close. <strong>The price you offer is not the price you pay.</strong></p>
+<p>The seller in the example is invented, but the idea does not depend on them. A decision is worth nothing on its own. It is worth the situations it leads to.</p>
+<p>The sliding puzzle from earlier shows the same thing. The 5 is already in its place. Yet, if you do not want to waste moves, you have to begin by moving it<sup><a href="#n3" id="r3">3</a></sup>. The puzzle looks more jumbled than before, and we have moved forward: we have made room for what follows.</p>
+<p class="keep">Do not ask "is this choice good?", but "where does it take me, and what will I be able to do next?".</p>
+
+<h2 id="vous">Your grid</h2>
+<p>Your turn. Take a decision that is made in several steps, and answer the five questions. If you are short of ideas, start from an example.</p>
+<figure class="panel" id="grille"><div class="ctl" style="margin:0 0 14px"><button id="ex0" type="button">Example: a job offer</button><button id="ex1" type="button">Example: a trip to the station</button><button id="efface" type="button">Clear everything</button><button id="rendre" type="button" hidden>Bring back my text</button></div>
+<div class="champs"><label for="q0">Where are we?<small>What you need to know to continue, and nothing more</small></label><textarea id="q0" rows="2"></textarea>
+<label for="q1">Who has to act?<small>You, someone else, or chance</small></label><textarea id="q1" rows="2"></textarea>
+<label for="q2">What can they do?<small>A list that can be counted</small></label><textarea id="q2" rows="2"></textarea>
+<label for="q3">Is it over?<small>What stops everything, for certain</small></label><textarea id="q3" rows="2"></textarea>
+<label for="q4">What was gained?<small>A number, or at least an order of preference</small></label><textarea id="q4" rows="2"></textarea></div>
+<div class="ctl"><button id="copier" type="button" class="main">Copy my grid</button><span id="etat" role="status"></span></div>
+<figcaption>What you write stays in this page: nothing is sent. Copy the grid if you want to keep it.</figcaption></figure>
+<p>If a question resists you, that is good news: you have just found what makes your problem hard. Look at the fifth one in particular: saying what you really want is rarely easy.</p>
+<p>In the station example, one of the actors is the traffic. It wants nothing, and does not really choose: it is <strong>chance</strong>. We still give it its place in the tree, with one branch per possible surprise.</p>
+
+<h2 id="code">The five questions, in the Go language</h2>
+<p>The description is ready: we can now give it to a program. Here is our grid, written in the <a href="https://go.dev/">Go language</a>. It is a programming language, the one used by every program in this book. It has nothing to do with the game of Go, which we will also meet. The extracts show the essentials; the complete program is further down.</p>
+<div class="src" data-go><pre><code>type Situation struct {
+	where   string   // where are we?
+	actor   string   // who has to act?
+	choices []Choice // what can they do? No choice: it is over
+	gain    int      // if it is over, what was gained?
+}
+
+type Choice struct {
+	action string     // for example "offer €700"
+	next   *Situation // the situation this choice leads to
+}</code></pre></div>
+<p>The <strong>data structure</strong> <code>Situation</code> represents our grid. A data structure (<code>struct</code>, in the Go language) gathers under one name pieces of information that belong together. This one is made of four elements:</p>
+<ul><li><code>where</code>, a text (<code>string</code>), answers the question "where are we?". For example: "they counter-offer €850";</li>
+<li><code>actor</code>, also a text, answers "who has to act?". For example: "you";</li>
+<li><code>choices</code>, a list of choices (<code>[]Choice</code>), answers "what can they do?". For example: accept, offer €800 or leave;</li>
+<li><code>gain</code>, a whole number (<code>int</code>), answers "what was gained?". It is only used at the end. For example: 150, if you paid €850.</li></ul>
+<p>One question is missing: "is it over?". It does not need its own element, because the list <code>choices</code> already answers it. If the list is empty, there is nothing left to choose: it is over.</p>
+<p>The structure <code>Choice</code> represents a choice, meaning one branch of the tree. It is made of two elements: <code>action</code>, a text that says what is done, and <code>next</code>, the situation this choice leads to. (The star in <code>*Situation</code> means "a link to a situation".)</p>
+<p>The whole tree rests on this link. A situation contains choices, each choice leads to a situation, which in turn contains choices. Here is the bottom of the tree, the €850 offer:</p>
+<div class="src"><pre><code>{"offer €850", &amp;Situation{where: "you offer €850", actor: "the seller", choices: []Choice{
+	{"accept", end("paid €850", 150)},
+	{"counter-offer €900", &amp;Situation{where: "they counter-offer €900", actor: "you", choices: []Choice{
+		{"accept", end("paid €900", 100)},
+		{"leave", end("no bike", 0)},
+	}}},
+}}}</code></pre></div>
+<p><code>end</code> writes an ending, with its gain. Read from top to bottom: you offer €850, the seller accepts or counter-offers €900, and in that case you accept or you leave. These are the branches of the drawing, in the same order.</p>
+
+<h2 id="suite">Toward chapter 2: choosing the best offer</h2>
+<p>We know how to describe a decision, and how to draw everything that can happen. But the tree does not yet say <strong>what to do</strong>. What is the best first offer: 500, 700 or €850?</p>
+<p>The answer seems easy. We look for the largest gain in the tree, €300, and follow the branches that lead to it: we have to offer €700. But to gain those €300, the seller must accept straight away, and that is not for you to decide. If they counter-offer €850, that gain is no longer possible.</p>
+<p>In <a href="../chapitre2/">chapter 2</a>, we will learn to choose <strong>while taking the other side into account</strong>, in three steps:</p>
+<ol><li>we will look by hand for the best move in a game of tic-tac-toe that is nearly over. We will start from the endings of the tree, and work back to the first choice, assuming that the other side always plays as well as possible;</li><li>we will hand this calculation to a program, and use it for the bike too;</li><li>we will see its limit: it has to look at every ending, and most problems have far too many.</li></ol>
+
+<h2 id="tester">Try it</h2>
+<h3>Run the program</h3>
+<p>You need <a href="https://go.dev/dl/">Go</a> 1.22 or later, and nothing else. Copy the program into a file named <code>main.go</code>, then run it.</p>
+<details><summary>The complete program (116 lines)</summary><div class="src"><pre><code>// The program of chapter 1: describing a decision with five questions, then
+// drawing its tree. The example is the purchase of a bike; change Bike to describe
+// a decision of your own.
+//
+// It only uses the standard library: you can copy this file alone,
+// then run "go run main.go".
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Situation is one moment of the decision. Its fields answer the five questions.
+type Situation struct {
+	where   string   // where are we?
+	actor   string   // who has to act?
+	choices []Choice // what can they do? No choice: it is over
+	gain    int      // if it is over, what was gained? Here, euros
+}
+
+// Choice is one possible choice, and the situation it leads to.
+type Choice struct {
+	action string
+	next   *Situation
+}
+
+// Over answers "is it over?": yes, if there is nothing left to choose.
+func (s *Situation) Over() bool {
+	return len(s.choices) == 0
+}
+
+// end is an ending: nobody acts any more, and we count what was gained.
+func end(where string, gain int) *Situation {
+	return &amp;Situation{where: where, gain: gain}
+}
+
+// Bike is the purchase of the bike, listed at €1,000. The gain is what you save on
+// that price, and 0 if you leave without a bike. The seller's replies are invented.
+var Bike = &amp;Situation{where: "the bike is listed at €1,000", actor: "you", choices: []Choice{
+	{"offer €500", &amp;Situation{where: "you offer €500", actor: "the seller", choices: []Choice{
+		{"stop replying", end("no bike", 0)},
+		{"counter-offer €950", &amp;Situation{where: "they counter-offer €950", actor: "you", choices: []Choice{
+			{"accept", end("paid €950", 50)},
+			{"leave", end("no bike", 0)},
+		}}},
+	}}},
+	{"offer €700", &amp;Situation{where: "you offer €700", actor: "the seller", choices: []Choice{
+		{"accept", end("paid €700", 300)},
+		{"counter-offer €850", &amp;Situation{where: "they counter-offer €850", actor: "you", choices: []Choice{
+			{"accept", end("paid €850", 150)},
+			{"offer €800", &amp;Situation{where: "you offer €800", actor: "the seller", choices: []Choice{
+				{"accept", end("paid €800", 200)},
+				{"refuse", end("no bike", 0)},
+			}}},
+			{"leave", end("no bike", 0)},
+		}}},
+	}}},
+	{"offer €850", &amp;Situation{where: "you offer €850", actor: "the seller", choices: []Choice{
+		{"accept", end("paid €850", 150)},
+		{"counter-offer €900", &amp;Situation{where: "they counter-offer €900", actor: "you", choices: []Choice{
+			{"accept", end("paid €900", 100)},
+			{"leave", end("no bike", 0)},
+		}}},
+	}}},
+}}
+
+// Draw draws the tree: one line per choice, shifted at each level.
+func (s *Situation) Draw() string {
+	var out strings.Builder
+	fmt.Fprintln(&amp;out, s.where)
+	var draw func(s *Situation, depth int)
+	draw = func(s *Situation, depth int) {
+		for _, c := range s.choices {
+			fmt.Fprintf(&amp;out, "%s%s: %s", strings.Repeat("   ", depth), s.actor, c.action)
+			if c.next.Over() {
+				fmt.Fprintf(&amp;out, " -&gt; %s, gain %d", c.next.where, c.next.gain)
+			}
+			fmt.Fprintln(&amp;out)
+			draw(c.next, depth+1)
+		}
+	}
+	draw(s, 1)
+	return out.String()
+}
+
+// Ends returns the gains of all the endings that can still be reached.
+func (s *Situation) Ends() []int {
+	if s.Over() {
+		return []int{s.gain}
+	}
+	var gains []int
+	for _, c := range s.choices {
+		gains = append(gains, c.next.Ends()...)
+	}
+	return gains
+}
+
+// Summary says, for each first choice, where it can still lead.
+func (s *Situation) Summary() string {
+	var out strings.Builder
+	for _, c := range s.choices {
+		gains := c.next.Ends()
+		low, high := gains[0], gains[0]
+		for _, g := range gains {
+			low, high = min(low, g), max(high, g)
+		}
+		fmt.Fprintf(&amp;out, "%s: %d endings, gain from %d to %d\n", c.action, len(gains), low, high)
+	}
+	return out.String()
+}
+
+func main() {
+	fmt.Println(Bike.Draw())
+	fmt.Print(Bike.Summary())
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go</code></pre></div>
+<p>It draws the tree of the bike. Each level is shifted to the right:</p>
+<div class="src out"><pre><code>the bike is listed at €1,000
+   you: offer €500
+      the seller: stop replying -&gt; no bike, gain 0
+      the seller: counter-offer €950
+         you: accept -&gt; paid €950, gain 50
+         you: leave -&gt; no bike, gain 0
+   you: offer €700
+      the seller: accept -&gt; paid €700, gain 300
+      the seller: counter-offer €850
+         you: accept -&gt; paid €850, gain 150
+         you: offer €800
+            the seller: accept -&gt; paid €800, gain 200
+            the seller: refuse -&gt; no bike, gain 0
+         you: leave -&gt; no bike, gain 0
+   you: offer €850
+      the seller: accept -&gt; paid €850, gain 150
+      the seller: counter-offer €900
+         you: accept -&gt; paid €900, gain 100
+         you: leave -&gt; no bike, gain 0
+
+offer €500: 3 endings, gain from 0 to 50
+offer €700: 5 endings, gain from 0 to 300
+offer €850: 3 endings, gain from 0 to 150</code></pre></div>
+<h3>Your turn to change the tree</h3>
+<table class="stack"><thead><tr><th>The question</th><th>What to do</th><th>What you see</th></tr></thead><tbody>
+<tr><td>What if the seller were in a hurry?</td><td>After "offer €500", add the choice <code>{"accept", end("paid €500", 500)}</code></td><td>The €500 offer can now bring €500. It is still risky: its other three endings have not moved.</td></tr>
+<tr><td>What if you could not do without the bike?</td><td>Replace <code>end("no bike", 0)</code> with <code>end("no bike", -200)</code>, everywhere</td><td>All three offers can now end at -200. The tree is the same, but you no longer read it in the same way.</td></tr>
+<tr><td>And your own decision?</td><td>Replace the content of <code>Bike</code> with your grid</td><td>If the tree becomes too large to be written, you have found the subject of chapter 2.</td></tr></tbody></table>
+<h3>To read in the documentation</h3>
+<ul><li><a href="../../explanation/framework-generique.html">A generic decision framework</a>: the same questions, asked by the real engine of the project</li><li><a href="../../how-to/modeliser-le-hasard.html">Modeling chance</a>, when one of the actors is a die or the weather</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">Game theory studies the decisions that several people make together. It describes a game with a tree that says who plays at each step, what their choices are, and what each one gains at the end. John von Neumann did so in 1928, then Harold Kuhn, more generally, in 1953: see <a href="https://en.wikipedia.org/wiki/Extensive-form_game">Extensive-form game</a>. The textbook by Stuart Russell and Peter Norvig, <a href="https://aima.cs.berkeley.edu/"><cite>Artificial Intelligence: A Modern Approach</cite></a>, is even closer to our questions. It describes a game by its state, then <code>TO-MOVE</code> (whose turn is it?), <code>ACTIONS</code> (what can they do?), <code>IS-TERMINAL</code> (is it over?) and <code>UTILITY</code> (what was gained?). These names can be found in <a href="https://github.com/aimacode/aima-pseudocode/blob/master/md/Minimax-Decision.md">one of its algorithms</a>. <a href="#r1" aria-label="Back to the text, note 1">Back</a></li>
+<li id="n2">It has long been used to help with decisions, in companies or in medicine. See <a href="https://en.wikipedia.org/wiki/Decision_tree">Decision tree</a>, on Wikipedia. Beware, the same name is also given to a machine learning method, which is not the one in this book. <a href="#r2" aria-label="Back to the text, note 2">Back</a></li>
+<li id="n3">The shortest solution takes six moves: slide the 5, the 2, the 4, the 1, the 2, then the 5. We checked it with a complete calculation, because a 3 by 2 sliding puzzle has only 360 possible arrangements starting from this one. <a href="#r3" aria-label="Back to the text, note 3">Back</a></li>
+</ol>
+<nav class="suite" aria-label="Nearby pages"><p>Previous<br><a href="../partie1/">Part I: Deciding</a></p><p>Next<br><a href="../chapitre2/">Chapter 2. Computing everything, and why it is not enough</a></p></nav>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('en-US'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['nobody','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Square ${i+1}: ${c[i]?NOM[c[i]]:'empty'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// l'arbre du vélo. a : qui choisit (0 vous, 1 le vendeur), k : ses choix [message, étiquette, suite], g : le gain à la fin
+const fin=(g,w)=>({g,w}),RIEN='you leave without a bike';
+const VELO={a:0,w:'',k:[
+['I offer you €500.','€500',{a:1,w:'you offer €500',k:[['(no reply)','silence',fin(0,RIEN)],['I can come down to €950.','€950',{a:0,w:'they counter-offer €950',k:[['All right for €950.','oui',fin(50,'you pay €950')],['No thank you, goodbye.','partir',fin(0,RIEN)]]}]]}],
+['I offer you €700.','€700',{a:1,w:'you offer €700',k:[['All right for €700.','oui',fin(300,'you pay €700')],['I can come down to €850.','€850',{a:0,w:'they counter-offer €850',k:[['All right for €850.','oui',fin(150,'you pay €850')],['What about €800?','€800',{a:1,w:'you offer €800',k:[['All right for €800.','oui',fin(200,'you pay €800')],['No, sorry.','non',fin(0,RIEN)]]}],['No thank you, goodbye.','partir',fin(0,RIEN)]]}]]}],
+['I offer you €850.','€850',{a:1,w:'you offer €850',k:[['All right for €850.','oui',fin(150,'you pay €850')],['I can come down to €900.','€900',{a:0,w:'they counter-offer €900',k:[['All right for €900.','oui',fin(100,'you pay €900')],['No thank you, goodbye.','partir',fin(0,RIEN)]]}]]}]]};
+const val=n=>n.k?Math[n.a?'min':'max'](...n.k.map(k=>val(k[2]))):n.g;
+// le dessin de l'arbre ; avec o.v, chaque point porte sa valeur, et le chemin retenu est épais
+const arbreVelo=o=>{const X=[30,210,438,624,780],DIT=[{oui:'I accept',partir:'I leave'},{oui:'they accept',non:'they refuse',silence:'they say nothing'}],H=49;let row=0,s='',t='';
+const go=(n,d,on)=>{const x=X[d];if(!n.k){const y=26+H*row++;t+=`<rect x="${x-6}" y="${y-18}" width="112" height="36" rx="9" fill="${n.g?'#ffd02e':'#fffdf3'}" stroke="#ffd02e" stroke-width="2"/>`+gab(x+50,y+7,`gain €${n.g}`,20,n.g?800:600,PL,'middle');return y}
+const v=val(n);let pris=false;const ys=n.k.map(([,l,c])=>{const ok=o.v&&on&&!pris&&val(c)==v;pris||=ok;return[go(c,d+1,ok),l,ok]}),y=(ys[0][0]+ys.at(-1)[0])/2;
+for(const[a,l,ok]of ys){const x2=X[d+1]-8;s+=`<path d="M${x} ${y}C${x+34} ${y} ${x2-[148,194,148,116][d]} ${a} ${x2-[122,168,122,92][d]} ${a}H${x2}" fill="none" stroke="${n.a?'var(--avg)':'var(--rose)'}" stroke-width="${ok?8:3}" stroke-linecap="round"/>`;const z=x2-(o.v&&n.k.find(k=>k[1]==l)[2].k?24:8),e='text-anchor="end"';t+=T(z,a-9,DIT[n.a][l]||(n.a?'they counter-offer':'I offer'),e)+(DIT[n.a][l]?'':T(z,a+23,l,e))}
+t+=o.v?`<circle cx="${x}" cy="${y}" r="25" fill="${n.a?VI:RO}" stroke="var(--bg)" stroke-width="3"/>`+gab(x,y+6,v,19,800,'#fff','middle'):`<circle cx="${x}" cy="${y}" r="13" fill="${n.a?VI:RO}" stroke="var(--bg)" stroke-width="3"/>`;return y};go(VELO,0,true);return s+t};
+// en haut : le vélo, son étiquette, et les chemins qui en partent
+{const L=(d,w=9,c=PL)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,R=(x)=>{let s='';for(let i=0;i<12;i++){const a=i*Math.PI/6;s+=`M${x} 188l${(52*Math.cos(a)).toFixed(1)} ${(52*Math.sin(a)).toFixed(1)}`}return L(s,1.5)+`<circle cx="${x}" cy="188" r="55" fill="none" stroke="${PL}" stroke-width="8"/><circle cx="${x}" cy="188" r="7" fill="${PL}"/>`};
+let s=R(140)+R(352)+L('M140 188H232L206 96zM232 188L322 102L210 106',9,RO)+L('M314 74L352 188',9,RO)+L('M206 96L202 80M182 78H226',9)+L('M314 74L308 58H338Q356 60 350 76',8)+`<circle cx="232" cy="188" r="17" fill="#ffd02e" stroke="${PL}" stroke-width="6"/>`+L('M232 188L246 218M236 219H258',6);
+s+=L('M346 62Q392 40 428 84',3)+`<g transform="rotate(7 500 120)"><path d="M428 84L452 66H610V150H452L428 128z" fill="#fff" stroke="${PL}" stroke-width="4" stroke-linejoin="round"/><circle cx="447" cy="107" r="6" fill="${PL}"/>${gab(532,121,'€1,000',38,800,PL,'middle')}</g>`;
+const Y=[46,124,202],P=['€500','€700','€850'];Y.forEach((y,i)=>{s+=L(`M646 134C700 134 700 ${y} 770 ${y}H862`,6,RO);[-19,19].forEach((d,j)=>{const x=970+j*0,z=y+d;s+=L(`M862 ${y}C912 ${y} 912 ${z} ${x} ${z}`,5,VI);if(j){for(const e of[-9,10])s+=L(`M${x} ${z}C1020 ${z} 1030 ${z+e} 1080 ${z+e}`,4,RO)+`<circle cx="1084" cy="${z+e}" r="7" fill="#fff" stroke="${PL}" stroke-width="3"/>`}else s+=`<circle cx="${x+4}" cy="${z}" r="8" fill="#fff" stroke="${PL}" stroke-width="3"/>`;if(j)s+=`<circle cx="${x}" cy="${z}" r="9" fill="${RO}"/>`});
+s+=`<circle cx="862" cy="${y}" r="13" fill="${VI}"/><text class="c" x="810" y="${y-10}" text-anchor="middle" style="fill:${PL}">${P[i]}</text>`});
+$('haut').innerHTML=s+`<circle cx="646" cy="134" r="16" fill="${RO}"/><path d="M0 247h1200v23H0z" fill="${PL}"/>`}
+$('dessin').innerHTML=arbreVelo({});
+// les gains encore possibles
+{const x=g=>150+g*1.75,F=n=>n.k?n.k.flatMap(k=>F(k[2])):[n.g];let s='';for(const g of[0,100,200,300])s+=`<path d="M${x(g)} 14V172" stroke="var(--line)" stroke-width="2"/>`+T(x(g),202,'€'+g,mid);
+VELO.k.forEach(([,l,n],i)=>{const y=38+i*52,f=F(n),vus={};s+=`<text class="b" x="8" y="${y+7}">${l}</text><path d="M${x(0)} ${y}H${x(Math.max(...f))}" stroke="var(--sun)" stroke-width="20" stroke-linecap="round"/>`;f.forEach(g=>{const k=vus[g]=(vus[g]??-1)+1,m=f.filter(z=>z==g).length;s+=`<circle cx="${x(g)}" cy="${y+(k-(m-1)/2)*17}" r="7.5" fill="var(--rose)" stroke="var(--bg)" stroke-width="2"/>`})});$('plages').innerHTML=s}
+// les trois problèmes. H : pour chacun, l'histoire (indices de choix, ou plateaux)
+{let pb=0,H=[[],[Array(9).fill(0)],[[4,1,3,2,5,0]]];const Q=['Where are we?','Who has to act?','What can they do?','Is it over?','What was gained?'];
+const liste=a=>a.length>1?a.slice(0,-1).join(', ')+' or '+a.at(-1):a[0],attend='Not known yet',maj=t=>t[0].toUpperCase()+t.slice(1);
+const range=c=>c.join()=='1,2,3,4,5,0',voisins=c=>{const h=c.indexOf(0);return[0,1,2,3,4,5].filter(i=>Math.abs(i-h)==3||(Math.abs(i-h)==1&&(i/3|0)==(h/3|0)))};
+const vues=[()=>{let n=VELO,b='',w=['The bike is listed at €1,000'];for(const i of H[0]){const[m,,c]=n.k[i];b+=`<p class="bulle ${n.a?'lui':'moi'}"><small>${n.a?'The seller':'You'}</small>${m}</p>`;n=c;if(n.k)w.push(n.w)}
+$('scene').innerHTML='<p class="bulle lui"><small>The seller</small>For sale: bike, good condition, €1,000.</p>'+b+(n.k?`<div class="choix">${n.k.map((k,i)=>`<button type="button" data-i="${i}">${k[0]}</button>`).join('')}</div>`:'');
+$('scene').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{H[0].push(+e.dataset.i);show();($('scene').querySelector('[data-i]')||$('neuf')).focus({preventScroll:true})});
+return[n.k?(n.a?'The seller\'s turn. What do they reply?':'Your turn. What do you do?'):n.g?'It is a deal.':'No bike.',w.join(', '),n.k?(n.a?'The seller':'You'):'Nobody any more',n.k?maj(liste(n.k.map(k=>({oui:'accept',non:'refuse',partir:'leave',silence:'stop replying'})[k[1]]||(n.a?'counter-offer ':'offer ')+k[1]))):'Nothing more',n.k?'No':`Yes: ${n.w}`,n.k?attend:n.g?`€${n.g} saved`:'Nothing: €0']},
+()=>{const c=H[1].at(-1),j=turn(c),m=moves(c),g=winner(c);$('scene').innerHTML='<div class="jeu" role="group" aria-label="The tic-tac-toe board"></div>';grid($('scene').firstChild,c,i=>i+1,i=>{H[1].push(play(c,i));show();focus('.jeu button')});
+const n=c.filter(x=>x).length;return[over(c)?(g?`${g==1?'Crosses':'Circles'} win.`:'It is a draw.'):`${j==1?'Crosses':'Circles'} to play. In which square?`,n?`${n} square${n>1?'s':''} played out of 9: `+[1,2].map(p=>[p==1?'crosses':'circles',c.flatMap((x,i)=>x==p?[i+1]:[])]).filter(x=>x[1].length).map(([p,l])=>`${p} in ${l.join(', ')}`).join('; '):'The board is empty',over(c)?'Nobody any more':j==1?'Crosses':'Circles',m.length?`Play in ${liste(m.map(i=>i+1))}`:'Nothing more',over(c)?`Yes: ${g?'three marks in a row':'no space left'}`:'No',over(c)?(g?`A win for ${g==1?'crosses':'circles'}, a loss for ${g==1?'circles':'crosses'}`:'A draw'):attend]},
+()=>{const c=H[2].at(-1),k=H[2].length-1,ok=range(c),f=ok||k>=10,m=f?[]:voisins(c);$('scene').innerHTML='<div class="jeu tq" role="group" aria-label="The sliding puzzle"></div>';const g=$('scene').firstChild;
+c.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.textContent=v||'';b.disabled=!m.includes(i);b.className=v?'':'trou';b.setAttribute('aria-label',v?`Number ${v}`:'The gap');b.onclick=()=>{const d=c.slice(),h=d.indexOf(0);d[h]=v;d[i]=0;H[2].push(d);show();focus('.jeu button:not(:disabled)')};g.append(b)});
+return[ok?`In order after ${k} moves.`:f?'Ten moves, and not everything is in order.':'Slide a tile into the gap.',`${c.slice(0,3).map(v=>v||'gap').join(', ')}; ${c.slice(3).map(v=>v||'gap').join(', ')}. ${k} move${k==1?'':'s'} out of 10`,f?'Nobody any more':'You',f?'Nothing more':`Slide the ${liste(m.map(i=>c[i]))}`,f?`Yes: ${ok?'everything is in order':'ten moves made'}`:'No',f?(ok?'The puzzle is in order':'Nothing: it had to be put in order'):attend]}];
+const focus=q=>($('scene').querySelector(q+':not(:disabled)')||$('neuf')).focus({preventScroll:true});
+const show=()=>{const[d,...r]=vues[pb]();$('dit').textContent=d;$('cinq').innerHTML=r.map((x,i)=>`<tr><th scope="row">${Q[i]}</th><td>${x}.</td></tr>`).join('');$('ret').disabled=H[pb].length<=(pb?1:0)};
+document.querySelectorAll('[name=pb]').forEach(e=>e.onchange=()=>{pb=+e.value;show()});$('ret').onclick=()=>{H[pb].pop();show()};$('neuf').onclick=()=>{H[pb].length=pb?1:0;show()};
+// votre grille
+const E=[['The job, the salary offered, the replies already given, and the deadline.','You, then the employer, in turn.','Accept, ask for more, ask for more time, or refuse. The employer can say yes, say no, or meet you halfway.','When one side accepts or refuses for good, or when the deadline has passed.','What this job is worth to you, minus what your best other option is worth.'],
+['The time, where you are, and the time of the train.','You, then chance: the bus comes or not, the road is blocked or not.','Wait for the bus, walk, take a taxi.','When you reach the station, or when the train has left.','Train caught: 100, minus the price of the taxi. Train missed: 0.']];
+const q=i=>$('q'+i),lire=()=>[0,1,2,3,4].map(i=>q(i).value),ecrire=t=>t.forEach((v,i)=>{q(i).value=v});let avant=null;
+const dire=t=>{$('etat').textContent=t},met=t=>{const v=lire();if(v.some(x=>x)&&!E.some(e=>e.join()==v.join()))avant=v;ecrire(t);dire('');$('rendre').hidden=!avant};
+E.forEach((e,i)=>$('ex'+i).onclick=()=>met(e));$('efface').onclick=()=>met(['','','','','']);$('rendre').onclick=()=>{ecrire(avant);avant=null;$('rendre').hidden=true;dire('Your text is back.')};
+$('copier').onclick=()=>{const t=lire().map((v,i)=>`${Q[i]}\n${v||'(to fill in)'}`).join('\n\n');navigator.clipboard.writeText(t).then(()=>dire('Grid copied.'),()=>dire('Copying is blocked here: select the text by hand.'))};
+$('pb'+pb).checked=true;show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',()=>{getSelection().selectAllChildren(e);b.textContent='Selected'});c.append(b)}
+}
+</script></body></html>

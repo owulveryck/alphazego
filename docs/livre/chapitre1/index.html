@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Qu'est-ce qu'une décision ? | AlphaZeGo</title>
+<meta name="description" content="Un vélo à négocier, cinq questions pour décrire une décision, et l'arbre de tout ce qui peut arriver, avec trois problèmes à jouer et un programme en Go.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre1/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+.bulle{max-width:88%;width:fit-content;border-radius:16px;padding:9px 15px;margin:0 0 10px!important;font-size:17px;line-height:1.4}.bulle small{display:block;font:600 14px/1.3 var(--title);opacity:.85}
+.lui{background:var(--bg);border:2px solid var(--line)}.moi{background:var(--sun);color:var(--plum);margin-left:auto!important}
+.choix{display:grid;gap:8px;margin-top:18px}.choix button{text-align:left;padding-block:10px;line-height:1.25}
+.cinq th{width:42%;border-bottom:1px solid var(--line);font-size:16px}.cinq td{height:3.9em}
+.tq button{font:800 34px/1 var(--title);color:var(--plum);background:var(--sun)}.tq .trou{background:#2a1638!important}
+.champs{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:12px 24px;align-items:start}.champs label{font:600 18px/1.3 var(--title);padding-top:8px}.champs small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+textarea{width:100%;font:17px/1.45 Figtree,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 13px;resize:vertical;field-sizing:content;min-height:4em}
+.grille td:first-child{font-weight:700}#etat{font:600 16px/1.3 var(--title)}
+.zeros{font:600 17px/1.5 var(--code);overflow-wrap:anywhere;margin:4px 0 0!important}.jx{border-top:1px solid var(--line);padding-block:14px}.jx h3{margin:0;font-size:20px}.jx p{margin:0!important}.jx b{font-family:var(--title)}
+#vit{width:min(100%,420px);accent-color:var(--rose)}
+@media(max-width:600px){.grille td[data-l]::before{content:attr(data-l) ' : ';font-weight:700;color:var(--mute)}.champs{grid-template-columns:1fr;gap:6px}.champs textarea{margin-bottom:12px}.cinq th{width:36%}}
+.ctl.mode legend{font:600 16px/1.3 var(--title);padding:0;margin-bottom:8px}
+.large{overflow-x:auto}.glisse{display:none}#dessin,#velos{max-width:none}
+@media(max-width:600px){.large svg{width:640px}.large .k{font-size:19px}.glisse{display:block;font:600 15px/1.4 var(--title);margin:8px 0 0}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie I, chapitre 1 (brouillon) · <a href="../../en/livre/chapitre1/" hreflang="en" lang="en">English</a></p>
+<h1>Qu'est-ce qu'une décision ?</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> décrire une décision avec cinq questions : où en est-on, qui doit agir, que peut-il faire, est-ce fini, et qu'a-t-on gagné ?</p>
+<p><b>À la fin du chapitre, vous aurez</b> une grille remplie pour trois problèmes, et une quatrième pour un problème à vous. Vous saurez aussi dessiner l'arbre d'une décision.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 270" role="img" aria-label="Un vélo avec une étiquette de 1 000 €. De l'étiquette partent trois chemins, 500, 700 et 850 €, qui se divisent à leur tour"></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#velo">Le vélo</a><a href="#questions">Cinq questions</a><a href="#trois">Trois problèmes</a><a href="#arbre">L'arbre</a><a href="#ensuite">Et ensuite ?</a><a href="#vous">Votre grille</a><a href="#code">Le code</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="velo">Un vélo à 1 000 €</h2>
+<p>Un vélo d'occasion est affiché 1 000 €. Il vous plaît, et vous aimeriez le payer moins cher. Vous écrivez au vendeur : une négociation commence.</p>
+<p>Une <strong>négociation</strong>, c'est une conversation où chacun propose à son tour. Vous dites un prix, le vendeur en dit un autre, vous répondez, et ainsi de suite. Elle peut finir de deux façons. Soit vous tombez d'accord, et le vélo change de mains. Soit vous constatez que vous ne serez pas d'accord, et chacun repart de son côté. Cette seconde fin n'est pas forcément un échec : mieux vaut parfois rentrer à pied que payer trop cher.</p>
+<p>Quel prix proposez-vous pour commencer ? La première idée est de chercher <em>le bon prix</em>, comme s'il existait quelque part. Mais votre message ne fait qu'ouvrir la conversation. Trois choses peuvent arriver :</p>
+<ul><li>le vendeur accepte, et c'est fini ;</li><li>il ne vous répond plus, et c'est fini aussi ;</li><li>il entre dans la négociation sans accepter votre offre : il fait une <strong>contre-proposition</strong>, c'est-à-dire qu'il propose à son tour un autre prix, par exemple 850 €. Il vous donne alors <strong>une nouvelle occasion de proposer quelque chose</strong>.</li></ul>
+<p>Proposer 700 €, ce n'est donc pas choisir un prix. C'est choisir <strong>dans quelle situation vous serez après sa réponse</strong>.</p>
+<p>Une négociation est donc une suite de décisions, où chaque choix en prépare d'autres. Peut-on la confier à un programme ?</p>
+<p>On pourrait lui écrire toutes les réponses à l'avance : « si le vendeur contre-propose 850 €, propose 800 € ». Mais alors, c'est vous qui auriez décidé, pas lui. Et à la première réponse que vous n'aviez pas prévue, il ne saurait plus quoi faire. La question de ce livre est plus ambitieuse :</p>
+<p class="keep">Un programme peut-il décider en apprenant et en réagissant, sans que personne lui ait dicté quoi faire ?</p>
+<p>Pour y répondre, nous allons en construire un, brique par brique. Et d'abord, que faut-il lui dire ? Au départ, un programme ne sait rien. Il ignore qu'il y a un vendeur, que c'est à son tour de parler, qu'il a le droit de refuser, et même qu'il vaut mieux payer moins cher.</p>
+<p>Avant qu'il puisse choisir un prix, il faut donc lui décrire le contexte : ce qui s'est déjà passé, ce qu'il peut faire maintenant, ce qu'il cherche à obtenir, et donc <strong>ce que sera une bonne décision</strong>.</p>
+<p>Pour écrire cette description, il suffit de répondre à cinq questions. Elles ne changent pas d'un problème à l'autre : ce sont les mêmes pour négocier un vélo, choisir quel coup jouer dans un jeu, ou savoir quelle pièce déplacer dans un puzzle.</p>
+
+<p>Cette grille de cinq questions va être notre <strong>fil directeur</strong>. L'idée vient de la théorie des jeux, et les manuels d'intelligence artificielle décrivent un jeu avec les mêmes éléments<sup><a href="#n1" id="r1">1</a></sup>.</p>
+<p>Elle ne convient pas à tout. Elle suppose, par exemple, que chacun agit à son tour, et que l'on peut faire la liste des choix. Elle ne dit rien non plus de ce que l'autre vous cache, comme le prix le plus bas que le vendeur accepterait.</p>
+<p>Elle nous permettra pourtant de poser le squelette de notre <strong>algorithme</strong> de décision, c'est-à-dire la suite d'étapes que le programme suivra pour choisir. Nous l'enrichirons ensuite, en deux temps :</p>
+<ul><li>vers le chapitre 15, nous compléterons l'algorithme avec un <strong>réseau de neurones</strong> : un grand calcul aux milliers de nombres réglables, qui se corrige à chaque exemple. C'est lui qui permettra au programme d'apprendre ;</li><li>vers le chapitre 20, nous étendrons le contexte à des participants qui ont des secrets. Et nous verrons comment le programme peut nous aider à les percer, réponse après réponse.</li></ul>
+
+<h2 id="questions">Cinq questions pour décrire une décision</h2>
+<p>Posons-les sur un moment précis : vous avez proposé 700 €, et le vendeur contre-propose 850 €.</p>
+<h3>1. Où en est-on ?</h3>
+<p>C'est tout ce qu'il faut savoir pour continuer. Ici : le prix affiché, votre offre et sa réponse. La couleur du vélo n'y est pas, car elle ne change plus rien à la suite. Un bon test : si vous deviez passer votre téléphone à quelqu'un pour qu'il termine à votre place, que devriez-vous lui dire ? Nous appelons cela une <strong>situation</strong>.</p>
+<h3>2. Qui doit agir ?</h3>
+<p>Vous. Juste avant, c'était le vendeur. On se trompe facilement ici, car on pense à ses propres choix, et l'on oublie que l'autre choisit aussi. Celui qui doit agir s'appelle un <strong>acteur</strong>.</p>
+<h3>3. Que peut-il faire ?</h3>
+<p>Accepter 850 €, proposer un autre prix, ou partir. Il faut une liste que l'on peut compter. Or il y a beaucoup de prix possibles : 799 €, 800 €, 801 €… Nous n'en garderons que quelques-uns, assez différents pour que le choix ait un sens. C'est une simplification, et c'est nous qui la décidons.</p>
+<h3>4. Est-ce fini ?</h3>
+<p>Pas encore. Ce sera fini quand l'un des deux acceptera, ou quand l'un des deux partira. Sans cette question, une description peut tourner en rond : on négocierait sans fin.</p>
+<h3>5. Qu'a-t-on gagné ?</h3>
+<p>On ne répond qu'à la fin. Pour le vélo, comptons <strong>ce que vous économisez sur le prix affiché</strong>. Payé 850 €, le gain est de 150 €. Et si vous repartez sans vélo ? Vous n'avez rien économisé : 0.</p>
+<p>Ce choix vous appartient, et il change tout. Si vous avez besoin d'un vélo demain matin pour aller travailler, repartir sans rien n'est pas neutre, et il faudrait lui donner une valeur négative. Avant de chercher la meilleure décision, il faut dire <em>meilleure pour quoi</em>.</p>
+
+<h2 id="trois">Trois problèmes, les mêmes questions</h2>
+<p>Un vélo, une partie de morpion et un puzzle ne se ressemblent pas. Pourtant, les cinq questions leur vont à tous les trois. Jouez, et regardez les réponses changer à chaque coup :</p>
+<figure class="panel" id="sim"><fieldset class="ctl mode" style="margin:0 0 18px"><legend>Le problème</legend><label><input type="radio" name="pb" id="pb0" value="0" checked>Le vélo</label><label><input type="radio" name="pb" id="pb1" value="1">Le morpion</label><label><input type="radio" name="pb" id="pb2" value="2">Le taquin</label></fieldset>
+<div class="duoj"><div><p id="dit" class="say" style="min-height:1.4em"></p><div id="scene"></div></div>
+<table class="qr cinq"><tbody id="cinq" aria-live="polite"></tbody></table></div>
+<div class="ctl"><button id="ret" type="button">Reprendre un coup</button><button id="neuf" type="button">Recommencer</button></div>
+<figcaption>Au vélo et au morpion, choisissez aussi à la place de l'autre : le but est de voir ce qu'il pourrait faire. Les réponses du vendeur sont inventées pour l'exemple. Le taquin est un puzzle : on glisse une case dans le trou, pour remettre les nombres dans l'ordre.</figcaption></figure>
+<p>Voici la grille, remplie pour les trois :</p>
+<table class="stack grille"><thead><tr><th>La question</th><th>Le vélo</th><th>Le morpion</th><th>Le taquin</th></tr></thead><tbody>
+<tr><td>Où en est-on ?</td><td data-l="Le vélo">Le prix affiché, les offres et les réponses</td><td data-l="Le morpion">Les signes posés sur les neuf cases</td><td data-l="Le taquin">La place de chaque nombre, et les coups déjà joués</td></tr>
+<tr><td>Qui doit agir ?</td><td data-l="Le vélo">Vous, puis le vendeur, chacun son tour</td><td data-l="Le morpion">Les croix, puis les ronds, chacun son tour</td><td data-l="Le taquin">Vous, toujours</td></tr>
+<tr><td>Que peut-il faire ?</td><td data-l="Le vélo">Accepter, proposer un prix, partir</td><td data-l="Le morpion">Jouer dans une case vide</td><td data-l="Le taquin">Glisser une case voisine du trou</td></tr>
+<tr><td>Est-ce fini ?</td><td data-l="Le vélo">Quand l'un accepte ou s'en va</td><td data-l="Le morpion">Trois signes alignés, ou plus de place</td><td data-l="Le taquin">Tout est rangé, ou l'on a joué 10 coups</td></tr>
+<tr><td>Qu'a-t-on gagné ?</td><td data-l="Le vélo">Ce que l'on économise</td><td data-l="Le morpion">Victoire, match nul ou défaite</td><td data-l="Le taquin">Le puzzle est rangé, ou non</td></tr></tbody></table>
+<p>Deux remarques. Au taquin, il n'y a pas d'adversaire : une décision n'est pas toujours un duel. Et sa limite de 10 coups n'est écrite sur aucune boîte. Nous l'avons ajoutée, parce qu'on peut glisser des cases pendant des heures sans rien ranger. C'est la quatrième question qui nous y a fait penser.</p>
+
+<h2 id="arbre">Dessiner l'arbre</h2>
+<p>Une situation, des choix, et derrière chaque choix une nouvelle situation, avec ses propres choix. Dessinons tout cela d'un seul coup. On part à gauche, et l'on suit trois règles :</p>
+<ol><li>à chaque situation, on trace <strong>une branche par choix possible</strong> ;</li><li>au bout de chaque branche, on se demande qui doit agir, et l'on recommence avec <em>ses</em> choix ;</li><li>quand c'est fini, on s'arrête, et l'on écrit le gain.</li></ol>
+<figure><div class="large" tabindex="0" role="group" aria-label="L'arbre du vélo, à faire défiler"><svg id="dessin" class="fig" viewBox="0 0 890 560" role="img" aria-label="L'arbre du vélo. Vous proposez 500, 700 ou 850 €. Après 500, le vendeur se tait, gain 0, ou contre-propose 950, et vous acceptez, gain 50, ou partez, gain 0. Après 700, il accepte, gain 300, ou contre-propose 850 ; vous acceptez, gain 150, proposez 800, qu'il accepte, gain 200, ou refuse, gain 0, ou vous partez, gain 0. Après 850, il accepte, gain 150, ou contre-propose 900, et vous acceptez, gain 100, ou partez, gain 0."></svg></div><p class="glisse">Faites glisser l'arbre pour voir la suite.</p>
+<figcaption>L'achat du vélo, en entier. Point rose : c'est à vous de choisir (« je propose »). Point violet : c'est au vendeur (« il contre-propose »). Au bout de chaque branche, le gain : ce que vous économisez sur les 1 000 € affichés. Par exemple, en haut, si vous acceptez de payer 950 €, vous gagnez 1 000 - 950 = 50 €. Sans vélo, le gain est de 0 €.</figcaption></figure>
+<p>Cette figure s'appelle un <strong>arbre</strong><sup><a href="#n2" id="r2">2</a></sup>, ici couché sur le côté. Il a 11 fins. Une négociation, c'est un chemin de la gauche vers la droite, et un seul. Par exemple : je propose 700 €, il contre-propose 850 €, je propose 800 €, il accepte. Vous payez 800 €, et vous en économisez 200.</p>
+<p>Voyez comme les deux couleurs alternent. <strong>Vous ne choisissez qu'une branche sur deux.</strong> Pour les autres, vous pouvez seulement prévoir, ou vous préparer.</p>
+
+<h2 id="ensuite">Une décision se juge à ce qu'elle rend possible</h2>
+<p>Quelle est la meilleure première offre ? On a envie de répondre : la plus basse, puisqu'on veut payer le moins possible. Regardons ce que chacune rend encore possible, dans notre exemple :</p>
+<figure><svg id="plages" class="fig" viewBox="0 0 720 214" role="img" aria-label="Gains encore possibles après chaque offre : 500 €, de 0 à 50 ; 700 €, de 0 à 300 ; 850 €, de 0 à 150."></svg>
+<figcaption>Pour chaque première offre, les gains que l'on peut encore atteindre. Un point par fin de l'arbre.</figcaption></figure>
+<p>Après 500 €, le mieux que vous puissiez espérer est d'économiser 50 €. L'offre la plus ambitieuse sur le papier est celle qui rapporte le moins. Le vendeur se vexe, et les bons chemins se ferment. <strong>Le prix que vous proposez n'est pas le prix que vous payez.</strong></p>
+<p>Le vendeur de l'exemple est inventé, mais l'idée ne dépend pas de lui. Une décision ne vaut rien toute seule. Elle vaut par les situations où elle mène.</p>
+<p>Le taquin du début montre la même chose. Le 5 y est déjà à sa place. Pourtant, si vous ne voulez pas gaspiller de coups, il faut commencer par le déplacer<sup><a href="#n3" id="r3">3</a></sup>. Le puzzle a l'air plus en désordre qu'avant, et l'on a avancé : on a fait de la place pour la suite.</p>
+<p class="keep">Ne demandez pas « ce choix est-il bon ? », mais « où m'emmène-t-il, et que pourrai-je faire ensuite ? ».</p>
+
+<h2 id="vous">Votre grille</h2>
+<p>À vous. Prenez une décision qui se fait en plusieurs fois, et répondez aux cinq questions. Si vous manquez d'idées, partez d'un exemple.</p>
+<figure class="panel" id="grille"><div class="ctl" style="margin:0 0 14px"><button id="ex0" type="button">Exemple : une offre d'emploi</button><button id="ex1" type="button">Exemple : un trajet pour la gare</button><button id="efface" type="button">Tout effacer</button><button id="rendre" type="button" hidden>Reprendre mon texte</button></div>
+<div class="champs"><label for="q0">Où en est-on ?<small>Ce qu'il faut savoir pour continuer, et rien de plus</small></label><textarea id="q0" rows="2"></textarea>
+<label for="q1">Qui doit agir ?<small>Vous, quelqu'un d'autre, ou le hasard</small></label><textarea id="q1" rows="2"></textarea>
+<label for="q2">Que peut-il faire ?<small>Une liste que l'on peut compter</small></label><textarea id="q2" rows="2"></textarea>
+<label for="q3">Est-ce fini ?<small>Ce qui arrête tout, à coup sûr</small></label><textarea id="q3" rows="2"></textarea>
+<label for="q4">Qu'a-t-on gagné ?<small>Un nombre, ou au moins un ordre de préférence</small></label><textarea id="q4" rows="2"></textarea></div>
+<div class="ctl"><button id="copier" type="button" class="main">Copier ma grille</button><span id="etat" role="status"></span></div>
+<figcaption>Ce que vous écrivez reste dans cette page : rien n'est envoyé. Copiez la grille si vous voulez la garder.</figcaption></figure>
+<p>Si une question vous résiste, c'est une bonne nouvelle : vous venez de trouver ce qui rend votre problème difficile. Regardez surtout la cinquième : dire ce que l'on veut vraiment est rarement facile.</p>
+<p>Dans l'exemple de la gare, un des acteurs est la circulation. Elle ne veut rien, et ne choisit pas vraiment : c'est le <strong>hasard</strong>. Nous lui laissons pourtant sa place dans l'arbre, avec une branche par surprise possible.</p>
+
+<h2 id="code">Les cinq questions, en langage Go</h2>
+<p>La description est prête : on peut maintenant la donner à un programme. Voici notre grille, écrite en <a href="https://go.dev/">langage Go</a>. C'est un langage de programmation, celui de tous les programmes de ce livre. Il n'a rien à voir avec le jeu de go, que nous croiserons aussi. Les extraits montrent l'essentiel ; le programme complet est plus bas.</p>
+<div class="src" data-go><pre><code>type Situation struct {
+	where   string   // où en est-on ?
+	actor   string   // qui doit agir ?
+	choices []Choice // que peut-il faire ? Aucun choix : c'est fini
+	gain    int      // si c'est fini, qu'a-t-on gagné ?
+}
+
+type Choice struct {
+	action string     // par exemple « proposer 700 € »
+	next   *Situation // la situation où ce choix mène
+}</code></pre></div>
+<p>La <strong>structure de données</strong> <code>Situation</code> représente notre grille. Une structure de données (<code>struct</code>, en langage Go) réunit sous un même nom des informations qui vont ensemble. Celle-ci est composée de quatre éléments :</p>
+<ul><li><code>where</code>, un texte (<code>string</code>), répond à la question « où en est-on ? ». Par exemple : « il contre-propose 850 € » ;</li>
+<li><code>actor</code>, un texte aussi, répond à « qui doit agir ? ». Par exemple : « vous » ;</li>
+<li><code>choices</code>, une liste de choix (<code>[]Choice</code>), répond à « que peut-il faire ? ». Par exemple : accepter, proposer 800 € ou partir ;</li>
+<li><code>gain</code>, un nombre entier (<code>int</code>), répond à « qu'a-t-on gagné ? ». Il ne sert qu'à la fin. Par exemple : 150, si vous avez payé 850 €.</li></ul>
+<p>Il manque une question : « est-ce fini ? ». Elle n'a pas besoin de son propre élément, car la liste <code>choices</code> y répond déjà. Si elle est vide, il n'y a plus rien à choisir : c'est fini.</p>
+<p>La structure <code>Choice</code> représente un choix, c'est-à-dire une branche de l'arbre. Elle est composée de deux éléments : <code>action</code>, un texte qui dit ce que l'on fait, et <code>next</code>, la situation où ce choix mène. (L'étoile de <code>*Situation</code> veut dire « un lien vers une situation ».)</p>
+<p>Tout l'arbre tient dans ce lien. Une situation contient des choix, chaque choix mène à une situation, qui contient à son tour des choix. Voici le bas de l'arbre, l'offre à 850 € :</p>
+<div class="src"><pre><code>{"proposer 850 €", &amp;Situation{where: "vous proposez 850 €", actor: "le vendeur", choices: []Choice{
+	{"accepter", end("payé 850 €", 150)},
+	{"contre-proposer 900 €", &amp;Situation{where: "il contre-propose 900 €", actor: "vous", choices: []Choice{
+		{"accepter", end("payé 900 €", 100)},
+		{"partir", end("pas de vélo", 0)},
+	}}},
+}}}</code></pre></div>
+<p><code>end</code> écrit une fin, avec son gain. Lisez de haut en bas : vous proposez 850 €, le vendeur accepte ou contre-propose 900 €, et dans ce cas vous acceptez ou vous partez. Ce sont les branches du dessin, dans le même ordre.</p>
+
+<h2 id="suite">Vers le chapitre 2 : choisir la meilleure offre</h2>
+<p>Nous savons décrire une décision, et dessiner tout ce qui peut arriver. Mais l'arbre ne dit pas encore <strong>quoi faire</strong>. Quelle est la meilleure première offre : 500, 700 ou 850 € ?</p>
+<p>La réponse semble facile. On cherche le plus grand gain de l'arbre, 300 €, et l'on suit les branches qui y mènent : il faut proposer 700 €. Mais pour gagner ces 300 €, le vendeur doit accepter tout de suite, et ce n'est pas vous qui en décidez. S'il contre-propose 850 €, ce gain n'est plus possible.</p>
+<p>Au <a href="../chapitre2/">chapitre 2</a>, nous allons apprendre à choisir <strong>en tenant compte de l'autre</strong>, en trois étapes :</p>
+<ol><li>nous chercherons à la main le meilleur coup d'une partie de morpion presque finie. Nous partirons des fins de l'arbre, et nous remonterons jusqu'au premier choix, en supposant que l'autre joue toujours au mieux ;</li><li>nous confierons ce calcul à un programme, et nous l'utiliserons aussi pour le vélo ;</li><li>nous verrons sa limite : il doit regarder toutes les fins, et la plupart des problèmes en ont beaucoup trop.</li></ol>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://go.dev/dl/">Go</a> 1.22 ou plus, et rien d'autre. Copiez le programme dans un fichier <code>main.go</code>, puis lancez-le.</p>
+<details><summary>Le programme complet (116 lignes)</summary><div class="src"><pre><code>// Le programme du chapitre 1 : décrire une décision avec cinq questions, puis
+// dessiner son arbre. L'exemple est l'achat d'un vélo ; changez Bike pour décrire
+// une décision à vous.
+//
+// Il n'utilise que la bibliothèque standard : on peut copier ce fichier seul,
+// puis lancer « go run main.go ».
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Situation est un moment de la décision. Ses champs répondent aux cinq questions.
+type Situation struct {
+	where   string   // où en est-on ?
+	actor   string   // qui doit agir ?
+	choices []Choice // que peut-il faire ? Aucun choix : c'est fini
+	gain    int      // si c'est fini, qu'a-t-on gagné ? Ici, des euros
+}
+
+// Choice est un choix possible, et la situation où il mène.
+type Choice struct {
+	action string
+	next   *Situation
+}
+
+// Over répond à « est-ce fini ? » : oui, s'il n'y a plus rien à choisir.
+func (s *Situation) Over() bool {
+	return len(s.choices) == 0
+}
+
+// end est une fin : plus personne n'agit, et l'on compte ce que l'on a gagné.
+func end(where string, gain int) *Situation {
+	return &amp;Situation{where: where, gain: gain}
+}
+
+// Bike est l'achat du vélo, affiché 1 000 €. Le gain est ce que l'on économise sur
+// ce prix, et 0 si l'on repart sans vélo. Les réponses du vendeur sont inventées.
+var Bike = &amp;Situation{where: "le vélo est affiché 1 000 €", actor: "vous", choices: []Choice{
+	{"proposer 500 €", &amp;Situation{where: "vous proposez 500 €", actor: "le vendeur", choices: []Choice{
+		{"ne plus répondre", end("pas de vélo", 0)},
+		{"contre-proposer 950 €", &amp;Situation{where: "il contre-propose 950 €", actor: "vous", choices: []Choice{
+			{"accepter", end("payé 950 €", 50)},
+			{"partir", end("pas de vélo", 0)},
+		}}},
+	}}},
+	{"proposer 700 €", &amp;Situation{where: "vous proposez 700 €", actor: "le vendeur", choices: []Choice{
+		{"accepter", end("payé 700 €", 300)},
+		{"contre-proposer 850 €", &amp;Situation{where: "il contre-propose 850 €", actor: "vous", choices: []Choice{
+			{"accepter", end("payé 850 €", 150)},
+			{"proposer 800 €", &amp;Situation{where: "vous proposez 800 €", actor: "le vendeur", choices: []Choice{
+				{"accepter", end("payé 800 €", 200)},
+				{"refuser", end("pas de vélo", 0)},
+			}}},
+			{"partir", end("pas de vélo", 0)},
+		}}},
+	}}},
+	{"proposer 850 €", &amp;Situation{where: "vous proposez 850 €", actor: "le vendeur", choices: []Choice{
+		{"accepter", end("payé 850 €", 150)},
+		{"contre-proposer 900 €", &amp;Situation{where: "il contre-propose 900 €", actor: "vous", choices: []Choice{
+			{"accepter", end("payé 900 €", 100)},
+			{"partir", end("pas de vélo", 0)},
+		}}},
+	}}},
+}}
+
+// Draw dessine l'arbre : une ligne par choix, décalée à chaque étage.
+func (s *Situation) Draw() string {
+	var out strings.Builder
+	fmt.Fprintln(&amp;out, s.where)
+	var draw func(s *Situation, depth int)
+	draw = func(s *Situation, depth int) {
+		for _, c := range s.choices {
+			fmt.Fprintf(&amp;out, "%s%s : %s", strings.Repeat("   ", depth), s.actor, c.action)
+			if c.next.Over() {
+				fmt.Fprintf(&amp;out, " -&gt; %s, gain %d", c.next.where, c.next.gain)
+			}
+			fmt.Fprintln(&amp;out)
+			draw(c.next, depth+1)
+		}
+	}
+	draw(s, 1)
+	return out.String()
+}
+
+// Ends retourne les gains de toutes les fins que l'on peut encore atteindre.
+func (s *Situation) Ends() []int {
+	if s.Over() {
+		return []int{s.gain}
+	}
+	var gains []int
+	for _, c := range s.choices {
+		gains = append(gains, c.next.Ends()...)
+	}
+	return gains
+}
+
+// Summary dit, pour chaque premier choix, où il peut encore mener.
+func (s *Situation) Summary() string {
+	var out strings.Builder
+	for _, c := range s.choices {
+		gains := c.next.Ends()
+		low, high := gains[0], gains[0]
+		for _, g := range gains {
+			low, high = min(low, g), max(high, g)
+		}
+		fmt.Fprintf(&amp;out, "%s : %d fins, gain de %d à %d\n", c.action, len(gains), low, high)
+	}
+	return out.String()
+}
+
+func main() {
+	fmt.Println(Bike.Draw())
+	fmt.Print(Bike.Summary())
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go</code></pre></div>
+<p>Il dessine l'arbre du vélo. Chaque étage est décalé vers la droite :</p>
+<div class="src out"><pre><code>le vélo est affiché 1 000 €
+   vous : proposer 500 €
+      le vendeur : ne plus répondre -&gt; pas de vélo, gain 0
+      le vendeur : contre-proposer 950 €
+         vous : accepter -&gt; payé 950 €, gain 50
+         vous : partir -&gt; pas de vélo, gain 0
+   vous : proposer 700 €
+      le vendeur : accepter -&gt; payé 700 €, gain 300
+      le vendeur : contre-proposer 850 €
+         vous : accepter -&gt; payé 850 €, gain 150
+         vous : proposer 800 €
+            le vendeur : accepter -&gt; payé 800 €, gain 200
+            le vendeur : refuser -&gt; pas de vélo, gain 0
+         vous : partir -&gt; pas de vélo, gain 0
+   vous : proposer 850 €
+      le vendeur : accepter -&gt; payé 850 €, gain 150
+      le vendeur : contre-proposer 900 €
+         vous : accepter -&gt; payé 900 €, gain 100
+         vous : partir -&gt; pas de vélo, gain 0
+
+proposer 500 € : 3 fins, gain de 0 à 50
+proposer 700 € : 5 fins, gain de 0 à 300
+proposer 850 € : 3 fins, gain de 0 à 150</code></pre></div>
+<h3>À vous de changer l'arbre</h3>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut faire</th><th>Ce que l'on voit</th></tr></thead><tbody>
+<tr><td>Et si le vendeur était pressé ?</td><td>Après « proposer 500 € », ajoutez le choix <code>{"accepter", end("payé 500 €", 500)}</code></td><td>L'offre à 500 € peut maintenant rapporter 500 €. Elle reste risquée : ses trois autres fins n'ont pas bougé.</td></tr>
+<tr><td>Et si le vélo vous était indispensable ?</td><td>Remplacez <code>end("pas de vélo", 0)</code> par <code>end("pas de vélo", -200)</code>, partout</td><td>Les trois offres peuvent désormais finir à -200. L'arbre est le même, mais vous ne le lisez plus de la même façon.</td></tr>
+<tr><td>Et votre décision à vous ?</td><td>Remplacez le contenu de <code>Bike</code> par votre grille</td><td>Si l'arbre devient trop grand pour être écrit, vous avez trouvé le sujet du chapitre 2.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../explanation/framework-generique.html">Un framework générique de décision</a> : les mêmes questions, posées par le vrai moteur du projet</li><li><a href="../../how-to/modeliser-le-hasard.html">Modéliser le hasard</a>, quand un des acteurs est un dé ou la météo</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">La théorie des jeux étudie les décisions que l'on prend à plusieurs. Elle décrit un jeu par un arbre qui dit qui joue à chaque étape, quels sont ses choix, et ce que chacun gagne à la fin. John von Neumann l'a fait en 1928, puis Harold Kuhn, de façon plus générale, en 1953 : voir <a href="https://en.wikipedia.org/wiki/Extensive-form_game"><span lang="en">Extensive-form game</span></a> (en anglais). Le manuel de Stuart Russell et Peter Norvig, <a href="https://aima.cs.berkeley.edu/"><cite lang="en">Artificial Intelligence: A Modern Approach</cite></a>, est encore plus proche de nos questions. Il décrit un jeu par son état, puis <code>TO-MOVE</code> (à qui de jouer ?), <code>ACTIONS</code> (que peut-il faire ?), <code>IS-TERMINAL</code> (est-ce fini ?) et <code>UTILITY</code> (qu'a-t-on gagné ?). On retrouve ces noms dans <a href="https://github.com/aimacode/aima-pseudocode/blob/master/md/Minimax-Decision.md">un de ses algorithmes</a>. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2">On l'utilise depuis longtemps pour aider à décider, dans les entreprises ou en médecine. Voir <a href="https://fr.wikipedia.org/wiki/Arbre_de_d%C3%A9cision">Arbre de décision</a>, sur Wikipédia. Attention, le même nom désigne aussi une méthode d'apprentissage automatique, qui n'est pas celle de ce livre. <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+<li id="n3">La solution la plus courte prend six coups : glisser le 5, le 2, le 4, le 1, le 2, puis le 5. Nous avons vérifié par un calcul complet, car un taquin de 3 sur 2 n'a que 360 dispositions possibles à partir de celle-ci. <a href="#r3" aria-label="Retour au texte, note 3">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../partie1/">Partie I : Décider</a></p><p>Ensuite<br><a href="../chapitre2/">Chapitre 2. Tout calculer, et pourquoi cela ne suffit pas</a></p></nav>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// l'arbre du vélo. a : qui choisit (0 vous, 1 le vendeur), k : ses choix [message, étiquette, suite], g : le gain à la fin
+const fin=(g,w)=>({g,w}),RIEN='vous repartez sans vélo';
+const VELO={a:0,w:'',k:[
+['Je vous propose 500 €.','500 €',{a:1,w:'vous proposez 500 €',k:[['(pas de réponse)','silence',fin(0,RIEN)],['Je peux descendre à 950 €.','950 €',{a:0,w:'il contre-propose 950 €',k:[['D\'accord pour 950 €.','oui',fin(50,'vous payez 950 €')],['Non merci, au revoir.','partir',fin(0,RIEN)]]}]]}],
+['Je vous propose 700 €.','700 €',{a:1,w:'vous proposez 700 €',k:[['D\'accord pour 700 €.','oui',fin(300,'vous payez 700 €')],['Je peux descendre à 850 €.','850 €',{a:0,w:'il contre-propose 850 €',k:[['D\'accord pour 850 €.','oui',fin(150,'vous payez 850 €')],['Et si l\'on disait 800 € ?','800 €',{a:1,w:'vous proposez 800 €',k:[['D\'accord pour 800 €.','oui',fin(200,'vous payez 800 €')],['Non, désolé.','non',fin(0,RIEN)]]}],['Non merci, au revoir.','partir',fin(0,RIEN)]]}]]}],
+['Je vous propose 850 €.','850 €',{a:1,w:'vous proposez 850 €',k:[['D\'accord pour 850 €.','oui',fin(150,'vous payez 850 €')],['Je peux descendre à 900 €.','900 €',{a:0,w:'il contre-propose 900 €',k:[['D\'accord pour 900 €.','oui',fin(100,'vous payez 900 €')],['Non merci, au revoir.','partir',fin(0,RIEN)]]}]]}]]};
+const val=n=>n.k?Math[n.a?'min':'max'](...n.k.map(k=>val(k[2]))):n.g;
+// le dessin de l'arbre ; avec o.v, chaque point porte sa valeur, et le chemin retenu est épais
+const arbreVelo=o=>{const X=[30,210,438,624,780],DIT=[{oui:'j\'accepte',partir:'je pars'},{oui:'il accepte',non:'il refuse',silence:'il se tait'}],H=49;let row=0,s='',t='';
+const go=(n,d,on)=>{const x=X[d];if(!n.k){const y=26+H*row++;t+=`<rect x="${x-6}" y="${y-18}" width="112" height="36" rx="9" fill="${n.g?'#ffd02e':'#fffdf3'}" stroke="#ffd02e" stroke-width="2"/>`+gab(x+50,y+7,`gain ${n.g} €`,20,n.g?800:600,PL,'middle');return y}
+const v=val(n);let pris=false;const ys=n.k.map(([,l,c])=>{const ok=o.v&&on&&!pris&&val(c)==v;pris||=ok;return[go(c,d+1,ok),l,ok]}),y=(ys[0][0]+ys.at(-1)[0])/2;
+for(const[a,l,ok]of ys){const x2=X[d+1]-8;s+=`<path d="M${x} ${y}C${x+34} ${y} ${x2-[148,194,148,116][d]} ${a} ${x2-[122,168,122,92][d]} ${a}H${x2}" fill="none" stroke="${n.a?'var(--avg)':'var(--rose)'}" stroke-width="${ok?8:3}" stroke-linecap="round"/>`;const z=x2-(o.v&&n.k.find(k=>k[1]==l)[2].k?24:8),e='text-anchor="end"';t+=T(z,a-9,DIT[n.a][l]||(n.a?'il contre-propose':'je propose'),e)+(DIT[n.a][l]?'':T(z,a+23,l,e))}
+t+=o.v?`<circle cx="${x}" cy="${y}" r="25" fill="${n.a?VI:RO}" stroke="var(--bg)" stroke-width="3"/>`+gab(x,y+6,v,19,800,'#fff','middle'):`<circle cx="${x}" cy="${y}" r="13" fill="${n.a?VI:RO}" stroke="var(--bg)" stroke-width="3"/>`;return y};go(VELO,0,true);return s+t};
+// en haut : le vélo, son étiquette, et les chemins qui en partent
+{const L=(d,w=9,c=PL)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,R=(x)=>{let s='';for(let i=0;i<12;i++){const a=i*Math.PI/6;s+=`M${x} 188l${(52*Math.cos(a)).toFixed(1)} ${(52*Math.sin(a)).toFixed(1)}`}return L(s,1.5)+`<circle cx="${x}" cy="188" r="55" fill="none" stroke="${PL}" stroke-width="8"/><circle cx="${x}" cy="188" r="7" fill="${PL}"/>`};
+let s=R(140)+R(352)+L('M140 188H232L206 96zM232 188L322 102L210 106',9,RO)+L('M314 74L352 188',9,RO)+L('M206 96L202 80M182 78H226',9)+L('M314 74L308 58H338Q356 60 350 76',8)+`<circle cx="232" cy="188" r="17" fill="#ffd02e" stroke="${PL}" stroke-width="6"/>`+L('M232 188L246 218M236 219H258',6);
+s+=L('M346 62Q392 40 428 84',3)+`<g transform="rotate(7 500 120)"><path d="M428 84L452 66H610V150H452L428 128z" fill="#fff" stroke="${PL}" stroke-width="4" stroke-linejoin="round"/><circle cx="447" cy="107" r="6" fill="${PL}"/>${gab(532,121,'1 000 €',38,800,PL,'middle')}</g>`;
+const Y=[46,124,202],P=['500 €','700 €','850 €'];Y.forEach((y,i)=>{s+=L(`M646 134C700 134 700 ${y} 770 ${y}H862`,6,RO);[-19,19].forEach((d,j)=>{const x=970+j*0,z=y+d;s+=L(`M862 ${y}C912 ${y} 912 ${z} ${x} ${z}`,5,VI);if(j){for(const e of[-9,10])s+=L(`M${x} ${z}C1020 ${z} 1030 ${z+e} 1080 ${z+e}`,4,RO)+`<circle cx="1084" cy="${z+e}" r="7" fill="#fff" stroke="${PL}" stroke-width="3"/>`}else s+=`<circle cx="${x+4}" cy="${z}" r="8" fill="#fff" stroke="${PL}" stroke-width="3"/>`;if(j)s+=`<circle cx="${x}" cy="${z}" r="9" fill="${RO}"/>`});
+s+=`<circle cx="862" cy="${y}" r="13" fill="${VI}"/><text class="c" x="810" y="${y-10}" text-anchor="middle" style="fill:${PL}">${P[i]}</text>`});
+$('haut').innerHTML=s+`<circle cx="646" cy="134" r="16" fill="${RO}"/><path d="M0 247h1200v23H0z" fill="${PL}"/>`}
+$('dessin').innerHTML=arbreVelo({});
+// les gains encore possibles
+{const x=g=>150+g*1.75,F=n=>n.k?n.k.flatMap(k=>F(k[2])):[n.g];let s='';for(const g of[0,100,200,300])s+=`<path d="M${x(g)} 14V172" stroke="var(--line)" stroke-width="2"/>`+T(x(g),202,g+' €',mid);
+VELO.k.forEach(([,l,n],i)=>{const y=38+i*52,f=F(n),vus={};s+=`<text class="b" x="8" y="${y+7}">${l}</text><path d="M${x(0)} ${y}H${x(Math.max(...f))}" stroke="var(--sun)" stroke-width="20" stroke-linecap="round"/>`;f.forEach(g=>{const k=vus[g]=(vus[g]??-1)+1,m=f.filter(z=>z==g).length;s+=`<circle cx="${x(g)}" cy="${y+(k-(m-1)/2)*17}" r="7.5" fill="var(--rose)" stroke="var(--bg)" stroke-width="2"/>`})});$('plages').innerHTML=s}
+// les trois problèmes. H : pour chacun, l'histoire (indices de choix, ou plateaux)
+{let pb=0,H=[[],[Array(9).fill(0)],[[4,1,3,2,5,0]]];const Q=['Où en est-on ?','Qui doit agir ?','Que peut-il faire ?','Est-ce fini ?','Qu\'a-t-on gagné ?'];
+const liste=a=>a.length>1?a.slice(0,-1).join(', ')+' ou '+a.at(-1):a[0],attend='On ne le sait pas encore',maj=t=>t[0].toUpperCase()+t.slice(1);
+const range=c=>c.join()=='1,2,3,4,5,0',voisins=c=>{const h=c.indexOf(0);return[0,1,2,3,4,5].filter(i=>Math.abs(i-h)==3||(Math.abs(i-h)==1&&(i/3|0)==(h/3|0)))};
+const vues=[()=>{let n=VELO,b='',w=['Le vélo est affiché 1 000 €'];for(const i of H[0]){const[m,,c]=n.k[i];b+=`<p class="bulle ${n.a?'lui':'moi'}"><small>${n.a?'Le vendeur':'Vous'}</small>${m}</p>`;n=c;if(n.k)w.push(n.w)}
+$('scene').innerHTML='<p class="bulle lui"><small>Le vendeur</small>À vendre : vélo, bon état, 1 000 €.</p>'+b+(n.k?`<div class="choix">${n.k.map((k,i)=>`<button type="button" data-i="${i}">${k[0]}</button>`).join('')}</div>`:'');
+$('scene').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{H[0].push(+e.dataset.i);show();($('scene').querySelector('[data-i]')||$('neuf')).focus({preventScroll:true})});
+return[n.k?(n.a?'Au vendeur. Que répond-il ?':'À vous. Que faites-vous ?'):n.g?'Affaire conclue.':'Pas de vélo.',w.join(', '),n.k?(n.a?'Le vendeur':'Vous'):'Plus personne',n.k?maj(liste(n.k.map(k=>({oui:'accepter',non:'refuser',partir:'partir',silence:'ne plus répondre'})[k[1]]||(n.a?'contre-proposer ':'proposer ')+k[1]))):'Plus rien',n.k?'Non':`Oui : ${n.w}`,n.k?attend:n.g?`${n.g} € d'économie`:'Rien : 0 €']},
+()=>{const c=H[1].at(-1),j=turn(c),m=moves(c),g=winner(c);$('scene').innerHTML='<div class="jeu" role="group" aria-label="Le plateau de morpion"></div>';grid($('scene').firstChild,c,i=>i+1,i=>{H[1].push(play(c,i));show();focus('.jeu button')});
+const n=c.filter(x=>x).length;return[over(c)?(g?`Les ${g==1?'croix':'ronds'} gagnent.`:'Match nul.'):`Aux ${j==1?'croix':'ronds'}. Dans quelle case ?`,n?`${n} case${n>1?'s':''} jouée${n>1?'s':''} sur 9 : `+[1,2].map(p=>[p==1?'croix':'ronds',c.flatMap((x,i)=>x==p?[i+1]:[])]).filter(x=>x[1].length).map(([p,l])=>`${p} en ${l.join(', ')}`).join(' ; '):'Le plateau est vide',over(c)?'Plus personne':j==1?'Les croix':'Les ronds',m.length?`Jouer en ${liste(m.map(i=>i+1))}`:'Plus rien',over(c)?`Oui : ${g?'trois signes alignés':'plus de place'}`:'Non',over(c)?(g?`Victoire des ${g==1?'croix':'ronds'}, défaite des ${g==1?'ronds':'croix'}`:'Match nul'):attend]},
+()=>{const c=H[2].at(-1),k=H[2].length-1,ok=range(c),f=ok||k>=10,m=f?[]:voisins(c);$('scene').innerHTML='<div class="jeu tq" role="group" aria-label="Le taquin"></div>';const g=$('scene').firstChild;
+c.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.textContent=v||'';b.disabled=!m.includes(i);b.className=v?'':'trou';b.setAttribute('aria-label',v?`Nombre ${v}`:'Le trou');b.onclick=()=>{const d=c.slice(),h=d.indexOf(0);d[h]=v;d[i]=0;H[2].push(d);show();focus('.jeu button:not(:disabled)')};g.append(b)});
+return[ok?`Rangé en ${k} coups.`:f?'Dix coups, et tout n\'est pas rangé.':'Glissez une case dans le trou.',`${c.slice(0,3).map(v=>v||'trou').join(', ')} ; ${c.slice(3).map(v=>v||'trou').join(', ')}. ${k} coup${k>1?'s':''} sur 10`,f?'Plus personne':'Vous',f?'Plus rien':`Glisser le ${liste(m.map(i=>c[i]))}`,f?`Oui : ${ok?'tout est rangé':'dix coups joués'}`:'Non',f?(ok?'Le puzzle est rangé':'Rien : il fallait le ranger'):attend]}];
+const focus=q=>($('scene').querySelector(q+':not(:disabled)')||$('neuf')).focus({preventScroll:true});
+const show=()=>{const[d,...r]=vues[pb]();$('dit').textContent=d;$('cinq').innerHTML=r.map((x,i)=>`<tr><th scope="row">${Q[i]}</th><td>${x}.</td></tr>`).join('');$('ret').disabled=H[pb].length<=(pb?1:0)};
+document.querySelectorAll('[name=pb]').forEach(e=>e.onchange=()=>{pb=+e.value;show()});$('ret').onclick=()=>{H[pb].pop();show()};$('neuf').onclick=()=>{H[pb].length=pb?1:0;show()};
+// votre grille
+const E=[['Le poste, le salaire proposé, les réponses déjà données, et la date limite.','Vous, puis l\'employeur, chacun son tour.','Accepter, demander plus, demander un délai, ou refuser. L\'employeur peut dire oui, dire non, ou couper la poire en deux.','Quand l\'un accepte ou refuse pour de bon, ou quand la date limite est passée.','Ce que vaut ce poste pour vous, moins ce que vaut votre meilleure autre solution.'],
+['L\'heure, l\'endroit où l\'on est, et l\'heure du train.','Vous, puis le hasard : le bus arrive ou non, la rue est bouchée ou non.','Attendre le bus, marcher, prendre un taxi.','Quand on arrive à la gare, ou quand le train est parti.','Train attrapé : 100, moins le prix du taxi. Train raté : 0.']];
+const q=i=>$('q'+i),lire=()=>[0,1,2,3,4].map(i=>q(i).value),ecrire=t=>t.forEach((v,i)=>{q(i).value=v});let avant=null;
+const dire=t=>{$('etat').textContent=t},met=t=>{const v=lire();if(v.some(x=>x)&&!E.some(e=>e.join()==v.join()))avant=v;ecrire(t);dire('');$('rendre').hidden=!avant};
+E.forEach((e,i)=>$('ex'+i).onclick=()=>met(e));$('efface').onclick=()=>met(['','','','','']);$('rendre').onclick=()=>{ecrire(avant);avant=null;$('rendre').hidden=true;dire('Votre texte est revenu.')};
+$('copier').onclick=()=>{const t=lire().map((v,i)=>`${Q[i]}\n${v||'(à remplir)'}`).join('\n\n');navigator.clipboard.writeText(t).then(()=>dire('Grille copiée.'),()=>dire('La copie est bloquée ici : sélectionnez le texte à la main.'))};
+$('pb'+pb).checked=true;show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>
