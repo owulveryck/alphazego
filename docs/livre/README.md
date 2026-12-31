@@ -1,0 +1,91 @@
+# Décider : du joueur au négociateur
+
+**Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.**
+
+> **In progress.** Le livre est en cours d'écriture. Deux chapitres sur vingt-cinq sont à lire, en brouillon : [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), et [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html). Les autres pages disent ce que chaque chapitre contiendra, et [le plan de travail](plan.md) ce qui reste à faire.
+
+Un vélo est affiché 1 000 €. Quel prix proposer ? Le livre pose cette question à la première page et y répond à la dernière. Entre les deux, le lecteur construit tout ce qu'il faut pour y répondre, en partant d'un dossier vide.
+
+**Pour qui ?** Une personne qui sait lire du Go. Aucune connaissance en intelligence artificielle ou en économie n'est nécessaire : chaque mot technique est expliqué à sa première apparition, avec un exemple.
+
+## Introduction
+
+- [Un vélo à 1 000 €](introduction/README.md) -- *In progress*
+
+## [Partie I : Décider](partie1/README.md)
+
+Qu'est-ce qu'une décision ?
+
+- [Chapitre 1. Qu'est-ce qu'une décision ?](chapitre1/README.md) -- *In progress*
+- [Chapitre 2. Tout calculer, et pourquoi cela ne suffit pas](chapitre2/README.md) -- *In progress*
+
+## [Partie II : MCTS](partie2/README.md)
+
+Comment choisir sans tout calculer ?
+
+- [Chapitre 3. Essayer pour savoir](chapitre3/index.html) -- *À lire, en brouillon*
+- [Chapitre 4. Un arbre qui pousse](chapitre4/index.html) -- *À lire, en brouillon*
+
+## [Partie III : Le jeu](partie3/README.md)
+
+Est-ce que cela marche ?
+
+- [Chapitre 5. Écrire les règles du morpion](chapitre5/README.md) -- *In progress*
+- [Chapitre 6. Le programme joue](chapitre6/README.md) -- *In progress*
+- [Chapitre 7. Il joue, mais joue-t-il bien ?](chapitre7/README.md) -- *In progress*
+
+## [Partie IV : L'abstraction](partie4/README.md)
+
+Qu'est-ce que la recherche a besoin de savoir ?
+
+- [Chapitre 8. Cinq questions suffisent](chapitre8/README.md) -- *In progress*
+- [Chapitre 9. Qui décide ?](chapitre9/README.md) -- *In progress*
+
+## [Partie V : Premiers essais hors du morpion](partie5/README.md)
+
+Le même moteur sert-il ailleurs ?
+
+- [Chapitre 10. Seul face au puzzle](chapitre10/README.md) -- *In progress*
+- [Chapitre 11. Partager 1 000 €](chapitre11/README.md) -- *In progress*
+
+## [Partie VI : L'évaluateur](partie6/README.md)
+
+Comment donner un avis à la recherche ?
+
+- [Chapitre 12. Demander un avis](chapitre12/README.md) -- *In progress*
+- [Chapitre 13. Écouter l'instinct, puis vérifier](chapitre13/README.md) -- *In progress*
+
+## [Partie VII : Apprendre](partie7/README.md)
+
+Le programme peut-il trouver cet avis seul ?
+
+- [Chapitre 14. Jouer contre soi-même](chapitre14/README.md) -- *In progress*
+- [Chapitre 15. Un réseau de neurones, sans bibliothèque](chapitre15/README.md) -- *In progress*
+- [Chapitre 16. Apprendre n'est pas retenir](chapitre16/README.md) -- *In progress*
+- [Chapitre 17. Sans professeur](chapitre17/README.md) -- *In progress*
+
+## [Partie VIII : Négocier](partie8/README.md)
+
+Peut-il apprendre à négocier ?
+
+- [Chapitre 18. Deux négociateurs parfaits](chapitre18/README.md) -- *In progress*
+- [Chapitre 19. Le programme apprend à négocier](chapitre19/README.md) -- *In progress*
+- [Chapitre 20. L'autre a un secret](chapitre20/README.md) -- *In progress*
+- [Chapitre 21. Deviner les habitudes](chapitre21/README.md) -- *In progress*
+
+## [Partie IX : Le monde réel](partie9/README.md)
+
+Et face à de vrais vendeurs ?
+
+- [Chapitre 22. Ce que font les vrais vendeurs](chapitre22/README.md) -- *In progress*
+- [Chapitre 23. Un réseau qui répond comme eux](chapitre23/README.md) -- *In progress*
+- [Chapitre 24. Chercher dans un monde appris](chapitre24/README.md) -- *In progress*
+- [Chapitre 25. Et dans la vraie vie ?](chapitre25/README.md) -- *In progress*
+
+## Conclusion
+
+- [Retour au vélo](conclusion/README.md) -- *In progress*
+
+## Annexes
+
+- [Trois compléments](annexes/README.md) -- *In progress*

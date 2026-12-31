@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Un arbre qui pousse | AlphaZeGo</title>
+<meta name="description" content="Une maison pleine de portes, un adversaire, et l'algorithme MCTS expliqué geste par geste, avec une animation, une simulation et un programme en Go.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre4/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#garden{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.house{display:block;width:100%;height:auto;color:var(--ink)}.house .n{font:800 19px Gabarito,sans-serif;fill:#fff}.house .k{font:600 19px Gabarito,sans-serif;fill:currentColor}
+.house .c{font:700 31px Caveat,'Comic Sans MS',cursive;fill:#5b5668}.house .c.o{fill:currentColor}
+.house .w{font:600 18px Gabarito,sans-serif;fill:currentColor}
+#books,#floors,#plateau{max-width:46rem;margin-inline:auto}.house .h{font:800 19px Gabarito,sans-serif;fill:#fff}
+#map{max-width:46rem;margin-inline:auto}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 22px}.four h3{font-size:19px;margin:0 0 6px}.four svg{display:block;width:100%;height:auto;background:var(--soft);border-radius:14px;color:var(--ink)}
+.geste{font:600 18px/1.45 var(--title);min-height:5.8em;margin:0 0 6px!important}.geste b{display:block;font-weight:800;font-size:22px}
+#say{font-size:18px;min-height:1.4em;margin:8px 0 14px}
+#huit{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px);max-width:46rem;margin-inline:auto}#huit .geste{min-height:4.9em}#huit .ctl{display:flex;flex-wrap:wrap;gap:10px}#huit button:disabled{opacity:.4;cursor:default}#s8{margin-bottom:12px}
+#s8 [data-s]{opacity:0;transition:opacity .5s}#s8 [data-s].vu8{opacity:1}#s8 .bar8{opacity:1;transform:scaleY(0);transform-box:fill-box;transform-origin:50% 100%;transition:transform 1s}#s8 .bar8.vu8{transform:none}#s8 .leaf{opacity:1;transform-box:fill-box;transform-origin:0 50%;transition:transform 1.1s}#s8 .leaf.vu8{transform:scaleX(.2) skewY(8deg)}
+@media(prefers-reduced-motion:reduce){#s8 *{transition:none!important}}
+#sim .main,#huit .main{background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.trace td:nth-child(4),.trace td:nth-child(5){font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+@media(max-width:760px){.four{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.duo td:nth-child(2)::before{content:"La maison : "}.duo td:nth-child(3)::before{content:"Le morpion : "}.house .w{font-size:21px}.house .c{font-size:35px}.house .n{font-size:21px}.house .h{font-size:22px}.house .k{font-size:25px}.geste{font-size:17px;min-height:8.8em}#huit .geste{min-height:8em}.trace td:first-child::before{content:"Essai "}.trace td:nth-child(4),.trace td:nth-child(5){display:inline-block!important;margin-right:18px}.trace td:nth-child(4)::before{content:"A : ";font-weight:400}.trace td:nth-child(5)::before{content:"B : ";font-weight:400}.trace td:nth-child(5):empty{display:none}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie II, chapitre 4 (brouillon) · <a href="../../en/livre/chapitre4/" hreflang="en" lang="en">English</a></p>
+<h1>Un arbre qui pousse</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> choisir quand quelqu'un d'autre choisit après vous : répéter quatre gestes, descendre, ouvrir, finir au hasard et remonter.</p>
+<p><b>À la fin du chapitre, vous aurez</b> déroulé l'algorithme MCTS à la main. Vous saurez pourquoi il finit par trouver le bon coup, et pourquoi on peut l'arrêter à tout moment.</p>
+</div></div>
+<svg id="garden" viewBox="0 0 1200 230" role="img" aria-label="Le même arbre après 2, 5, 8, 14 et 1 000 essais : il gagne des branches, puis celle du bon choix grossit"></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#maison">La maison</a><a href="#piege">Le piège</a><a href="#carnets">Les carnets</a><a href="#gestes">Quatre gestes</a><a href="#main">À la main</a><a href="#simulation">À vous</a><a href="#pourquoi">Pourquoi</a><a href="#arret">S'arrêter</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="maison">Une maison, des récompenses, un adversaire</h2>
+<p>Au <a href="../chapitre3/">chapitre précédent</a>, nous avons appris à choisir un restaurant. On y entrait, la soirée était bonne ou ratée, et c'était fini. Dans un jeu, ce n'est pas fini : l'adversaire répond.</p>
+<p>Voici donc un jeu minuscule. Vous êtes au départ, devant deux portes, A et B. Vous en ouvrez une. Derrière, il y a d'autres portes, et c'est <strong>l'adversaire</strong> qui en ouvre une. S'il reste des portes, c'est de nouveau à vous. Quand il n'y en a plus, la partie est finie. Derrière certaines des dernières portes, il y a une <strong>récompense</strong>, et vous gagnez. Derrière les autres, il n'y a rien, et c'est l'adversaire qui gagne.</p>
+<p>Donnons un nom à chaque porte, comme on numérote les parties d'un livre : <strong>le nom d'une porte commence par le nom de la porte d'avant</strong>. Derrière B, il y a donc B.1 et B.2. Derrière B.2, il y a B.2.1 et B.2.2. S'il y avait encore des portes derrière B.2.1, la première s'appellerait B.2.1.1.</p>
+<p>Un nom raconte ainsi toute la lignée. Prenons B.2.1 : vous ouvrez B, l'adversaire ouvre la deuxième porte, B.2, puis vous ouvrez la première, B.2.1. Il y a une récompense derrière : vous avez gagné.</p>
+<figure><svg id="map" class="house" viewBox="0 0 720 540" role="img" aria-label="Plan de la maison. Derrière A, trois portes : une récompense en A.1 et en A.2, rien en A.3. Derrière B, deux portes, B.1 et B.2, et derrière chacune deux portes, dont une seule cache une récompense : B.1.2 et B.2.1."></svg>
+<figcaption>Le plan de la maison. Vous ouvrez les portes roses, l'adversaire les violettes. Une étoile sous une porte : il y a une récompense derrière. Vide : il n'y a rien. Le trait rose suit la lignée de B.2.1.</figcaption></figure>
+<p>Par quelle porte commencez-vous ? Prenez le temps de chercher.</p>
+<p>La porte A est tentante : deux de ses trois portes cachent une récompense. Mais c'est l'adversaire qui choisit, et il ouvrira A.3. <strong>Avec A, vous perdez toujours.</strong> Avec B, il peut ouvrir B.1 ou B.2, peu importe : dans les deux cas, une de vos deux portes cache une récompense. <strong>Avec B, vous gagnez toujours.</strong></p>
+<p>Vous venez de lire le plan à l'envers, de la fin vers le début, en supposant que chacun joue au mieux pour lui. Cette façon de jouer parfaite s'appelle le <strong>minimax</strong><sup><a href="#n1" id="r1">1</a></sup>.</p>
+<p>Alors, pourquoi chercher plus loin ? Parce que cette maison n'a que douze lieux, départ compris. Le morpion, si l'on suit toutes les parties possibles, en a 549 946. Pour les échecs ou le jeu de go, aucune machine ne peut dessiner le plan. Faisons donc comme si nous ne l'avions pas : notre programme devra découvrir la maison <strong>en ouvrant des portes</strong>.</p>
+
+<h2 id="piege">Le piège : croire que l'adversaire joue au hasard</h2>
+<p>Essayons d'abord avec ce que nous savons faire. La porte A est un restaurant, la porte B en est un autre. Une « soirée », c'est une partie finie au hasard : après votre première porte, on ouvre toutes les suivantes en fermant les yeux. Et UCB1, la formule du chapitre 3, choisit la porte à essayer.</p>
+<p>Au hasard, A mène à une récompense 2 fois sur 3. B n'y mène qu'une fois sur 2. UCB1 fait donc très bien son travail, et répond : A.</p>
+<p>Nous avons lancé cette recherche 1 000 fois, avec 1 000 essais à chaque fois. <strong>Elle n'a pas trouvé la bonne porte une seule fois.</strong> Avec seulement 10 essais, elle la trouvait encore 18 fois sur 100, par chance. Plus elle essaie, plus elle est sûre d'elle, et plus elle a tort.</p>
+<p>D'où vient l'erreur ? Un essai est une partie que l'on imagine. L'adversaire n'est pas là : il faut donc <strong>jouer à sa place</strong>. Jusqu'ici, nous ouvrons ses portes au hasard, comme s'il jouait les yeux fermés. Il ne tombe alors sur A.3 qu'une fois sur trois. Mais le vrai adversaire veut gagner, et il ouvrira A.3 à chaque fois.</p>
+<p>Il faut donc mieux jouer à sa place. Comment ? En notant aussi ce qui marche <em>pour lui</em>. Derrière A, il a trois portes : notons laquelle le fait gagner. Après quelques essais, le carnet répond : A.3. Dans les essais suivants, nous ouvrons donc A.3 à sa place, et nous découvrons que A est une mauvaise porte.</p>
+<p class="keep">Pour bien choisir, il faut imaginer un adversaire qui joue bien, pas un adversaire qui joue au hasard.</p>
+
+<h2 id="carnets">Un carnet à chaque carrefour</h2>
+<p>Au chapitre 3, un carnet nous disait, pour chaque restaurant, combien de fois nous y étions allés, et combien de soirées étaient bonnes. L'idée nouvelle tient en une phrase : <strong>tenir un tel carnet à chaque endroit où quelqu'un choisit</strong>, et laisser UCB1 y choisir à chaque fois.</p>
+<p>À chaque endroit où il reste des portes, il y a donc un carnet. Il a une ligne par porte, et il sert au joueur <strong>qui arrive là</strong> : il lui dit quelle porte l'a fait gagner le plus souvent jusqu'ici. Comme on joue chacun son tour, ce joueur est tantôt vous, tantôt l'adversaire.</p>
+<p>Sur chaque ligne, on écrit deux nombres : <strong>combien de fois cette porte a fait gagner</strong> ce joueur, et <strong>combien de fois on l'a essayée</strong>. Par exemple, « A : 3 sur 5 » veut dire que vous avez ouvert A dans 5 essais, et que vous en avez gagné 3. C'est le même compte qu'au chapitre 3 : les bonnes soirées, sur le nombre de visites.</p>
+<p>Voici les cinq carnets de notre maison, avant le premier essai. Seul l'exemple est écrit, au crayon :</p>
+<figure><svg id="floors" class="house" viewBox="0 0 720 836" role="img" aria-label="L'arbre en trois étages. Premier choix, vous : le carnet du départ, portes A et B, avec un exemple au crayon, A 3 victoires sur 5 essais. Deuxième choix, l'adversaire : le carnet derrière A, portes A.1, A.2 et A.3, et le carnet derrière B, portes B.1 et B.2. Troisième choix, vous : le carnet derrière B.1, portes B.1.1 et B.1.2, et le carnet derrière B.2, portes B.2.1 et B.2.2."></svg>
+<figcaption>À chaque choix, un carnet, et les portes qu'il concerne juste en dessous. Les pointillés sont à remplir : le nombre de victoires, puis le nombre d'essais. Une flèche mène d'une porte au carnet qui se trouve derrière.</figcaption></figure>
+<p>Attention à ne pas confondre : vous ouvrez A, mais le carnet derrière A sert à l'adversaire, car c'est lui qui choisit ensuite. Et derrière A.1, il n'y a pas de carnet : la partie est finie, plus personne n'a de choix à faire.</p>
+<h3>Pourquoi chercher à le faire gagner ?</h3>
+<p>Dans nos essais, c'est nous qui remplissons son carnet, et nous qui choisissons à sa place. Quelle porte choisir pour lui ? Celle qui le fait gagner, <em>lui</em>. C'est étrange, puisque nous voulons le battre. Mais un essai n'est pas la vraie partie : y perdre ne coûte rien. <strong>Un essai sert à savoir ce qui nous attend.</strong></p>
+<p>Imaginez que vous ouvrez A. Selon la façon dont vous jouez à sa place, vous n'apprenez pas la même chose :</p>
+<table class="stack"><thead><tr><th>À sa place, vous ouvrez</th><th>Dans vos essais</th><th>Ce que vous en concluez</th></tr></thead><tbody>
+<tr><td>la porte qui vous arrange : A.1</td><td>vous gagnez toujours</td><td>A paraît parfaite</td></tr>
+<tr><td>une porte au hasard</td><td>vous gagnez 2 fois sur 3</td><td>A paraît plutôt bonne</td></tr>
+<tr class="hot"><td>la porte qui l'arrange, lui : A.3</td><td>vous perdez toujours</td><td>A est mauvaise</td></tr></tbody></table>
+<p>Le jour de la vraie partie, il ouvrira A.3. Seule la dernière ligne vous avait prévenu. Les joueurs d'échecs font de même : avant de jouer, ils se demandent « et là, que ferait-il de mieux ? ». Ce n'est pas pour l'aider, c'est pour ne pas tomber dans son piège.</p>
+<h3>Comment compter ses victoires</h3>
+<p>UCB1 préfère les portes qui gagnent souvent. Pour que cette formule choisisse bien à la place de l'adversaire, son carnet doit donc compter ses victoires à lui. D'où la règle : <strong>chaque porte compte les victoires de celui qui l'ouvre</strong>.</p>
+<p>Par exemple, vous ouvrez A, il ouvre A.3, et vous perdez. Cette partie s'écrit dans deux carnets. Dans le vôtre, à la ligne A : un essai de plus, sans victoire. Dans le sien, à la ligne A.3 : un essai de plus, et une victoire de plus. Quand cela s'est produit deux fois, la ligne A.3 dit « 2 victoires sur 2 essais » : pour lui, c'est une porte parfaite.</p>
+<figure><svg id="books" class="house" viewBox="0 0 720 346" role="img" aria-label="Votre carnet, au départ : A 3 victoires sur 5 essais, B 1 sur 3. La ligne A mène au carnet de l'adversaire derrière A : A.1 0 sur 1, A.2 0 sur 1, A.3 2 sur 2. La ligne B mène à son carnet derrière B : B.1 1 sur 1, B.2 1 sur 1."></svg>
+<figcaption>Les carnets après huit essais. Première ligne : vous avez essayé la porte A 5 fois, et vous avez gagné 3 de ces 5 parties. En haut, ce sont vos victoires, comme au chapitre 3. En bas, celles de l'adversaire : sa meilleure porte est A.3. Les carnets derrière B.1 et B.2 sont encore vides.</figcaption></figure>
+<h3>Un arbre, et ses nœuds</h3>
+<p>Regardez la forme du dessin : un point de départ, des branches, et d'autres branches au bout. C'est un <strong>arbre</strong>, dessiné la tête en bas. Sur un vrai arbre, un nœud est l'endroit où pousse une branche. Ici, chaque ligne de carnet joue ce rôle : c'est d'elle que peut partir une flèche vers un autre carnet. On l'appelle donc un <strong>nœud</strong>.</p>
+<p>Deux autres mots suivent la même image. Le départ est la <strong>racine</strong> : personne ne l'ouvre, sa ligne compte seulement tous les essais. Et les portes derrière un nœud sont ses <strong>enfants</strong>. Par exemple, A.1, A.2 et A.3 sont les enfants de A.</p>
+<h3>En code</h3>
+<div class="src"><pre><code>// Un lieu de la maison. S'il a des portes, il faut en ouvrir une.
+// S'il n'en a pas, la partie est finie : il y a une récompense, ou non.
+type Place struct {
+	doors  []*Place // les lieux derrière chaque porte
+	reward bool     // vrai s'il y a une récompense
+}
+
+// Un nœud de l'arbre, donc une ligne d'un carnet :
+// ce que l'on a vécu en ouvrant une porte.
+type Node struct {
+	place    *Place
+	yours    bool    // vrai si c'est vous qui ouvrez cette porte
+	visits   float64 // nombre d'essais passés par ici, par exemple 5
+	wins     float64 // parmi eux, ceux que gagne celui qui l'ouvre
+	parent   *Node   // la ligne de la porte d'avant
+	children []*Node // le carnet de derrière : une ligne par porte essayée
+}</code></pre></div>
+<p><code>Place</code>, c'est la maison, telle qu'elle est. <code>Node</code>, « nœud » en anglais, c'est une ligne d'un carnet, telle que nous la remplissons. On y retrouve les deux compteurs du chapitre 3, <code>visits</code> et <code>wins</code>. <code>yours</code> dit de qui sont les victoires : les vôtres, ou celles de l'adversaire.</p>
+<p>La nouveauté est à la fin. <code>children</code>, c'est le carnet qui se trouve derrière cette porte. Dans le dessin, c'est la flèche qui descend. <code>parent</code> est le chemin inverse : de quelle porte vient-on ? (L'étoile, en Go, se lit « un lien vers ».)</p>
+<p>Nous ne dessinons jamais l'arbre entier. Il commence avec la racine seule, et <strong>chaque essai lui ajoute au plus une ligne</strong>. L'arbre pousse, et il pousse là où nous allons.</p>
+
+<h2 id="gestes">Quatre gestes, toujours les mêmes</h2>
+<p>Un essai est une partie imaginée, du départ jusqu'à la fin. Il se fait en quatre gestes. Prenons un vrai moment de la recherche : six essais ont eu lieu, voici le septième.</p>
+<p>Où en est l'arbre à ce moment ? Il ne contient que les portes déjà essayées. Derrière A, l'adversaire a essayé ses trois portes. Derrière B, il n'en a essayé qu'une, B.1, au quatrième essai. B.2 existe dans la maison, mais elle n'a pas encore de ligne dans son carnet : sur le premier dessin, elle est en pointillé.</p>
+<figure><div class="four" id="four"></div>
+<figcaption>Le septième essai. En rose, ce que fait chaque geste. Les chiffres sont les victoires de celui qui ouvre la porte, puis le nombre d'essais.</figcaption></figure>
+<ol>
+<li><strong>Descendre.</strong> On suit les meilleures notes, de carnet en carnet, jusqu'à trouver une porte jamais essayée. C'est toujours ainsi que ce geste se termine : descendre sert à choisir <em>où</em> l'arbre va pousser. (Si l'on arrive à la fin de la partie avant d'en trouver une, on s'arrête aussi.)<br>Ici, au départ, les deux portes sont connues, donc on compare leurs notes. A a gagné 3 fois sur 4, sa note est 1,70. B a gagné 1 fois sur 2, sa note est 1,84, car on la connaît moins bien. On prend B. Derrière B, il y a une porte jamais essayée, B.2. Inutile de comparer des notes : comme au chapitre 3, une porte neuve passe avant les autres. Le premier geste est fini : on sait où l'arbre va pousser.</li>
+<li><strong>Ouvrir.</strong> On ouvre cette porte neuve, B.2, et on lui crée une ligne, encore vide. L'arbre a poussé d'un nœud.</li>
+<li><strong>Finir au hasard.</strong> On ne sait rien de ce qu'il y a derrière B.2. Alors on ferme les yeux : une porte au hasard, ce sera B.2.2. Pas de récompense, c'est perdu. On ne garde aucune ligne de B.2.2, seulement le résultat. C'est pourquoi, dans les carnets, A compte un essai de plus que ses trois portes réunies : le tout premier s'était fini au hasard.</li>
+<li><strong>Remonter.</strong> On refait le chemin à l'envers, et chaque ligne compte un essai de plus. L'adversaire a gagné : B.2, sa porte, passe à 1 sur 1. B, la vôtre, passe à 1 sur 3.</li>
+</ol>
+<p>Puis on recommence. C'est tout l'algorithme.</p>
+<h3>Et s'il y a plusieurs portes neuves ?</h3>
+<p>Une porte neuve passe en premier par curiosité, et c'est la curiosité la plus forte possible. Au chapitre 3, une porte jamais essayée avait un bonus infini. Si deux portes sont neuves, elles ont toutes deux ce bonus infini : elles sont à égalité.</p>
+<p>Il faut pourtant en prendre une. Notre programme les prend <strong>dans l'ordre</strong> : A.1, puis A.2, puis A.3. On pourrait aussi tirer au sort. Il n'en ouvre qu'une par essai, et chacune a son tour avant que l'on compare les notes.</p>
+<p>Est-ce que l'ordre compte ? Au tout début, oui : A.3, la porte qui révèle le piège, arrive en dernier. Nous l'avons mesuré sur 4 000 recherches. Avec 10 essais, le programme trouve la bonne porte moins de 5 fois sur 100 dans l'ordre, et 37 fois sur 100 si l'on mélange les portes. Dès 20 essais, il n'y a plus de différence : 92 fois sur 100 dans les deux cas.</p>
+<p>Le hasard, lui, n'intervient qu'au troisième geste, quand on finit la partie. Au chapitre 13, le programme fera mieux que l'ordre et que le hasard : un conseiller lui dira par quelle porte commencer.</p>
+<h3>En code</h3>
+<p>En Go, un essai tient en quatre lignes :</p>
+<div class="src"><pre><code>n := descend(root)                // 1. suivre les meilleures notes
+n = expand(n)                     // 2. ouvrir une porte neuve
+last := simulate(n.place)         // 3. finir la partie au hasard
+backpropagate(n, last.reward)     // 4. remonter le résultat</code></pre></div>
+<p><code>root</code> est la ligne du départ. <code>descend</code> suit les meilleures notes et répond par la ligne où elle s'est arrêtée, <code>n</code>. <code>expand</code> ajoute la ligne d'une porte neuve. <code>simulate</code> joue au hasard et répond par le dernier lieu atteint, <code>last</code>. Et <code>last.reward</code> dit s'il cache une récompense (<em>reward</em> en anglais), donc si vous avez gagné.</p>
+<p>Le quatrième geste mérite d'être vu de près, à cause de la règle de tout à l'heure :</p>
+<div class="src"><pre><code>func backpropagate(n *Node, youWin bool) {
+	for ; n != nil; n = n.parent { // de ligne en ligne, jusqu'au départ
+		n.visits++
+		if n.yours == youWin {
+			n.wins++
+		}
+	}
+}</code></pre></div>
+<p>Le test <code>n.yours == youWin</code> demande : le gagnant est-il celui qui ouvre cette porte ? Si c'est votre porte et que vous gagnez, oui. Si c'est la porte de l'adversaire et que vous perdez, oui aussi. Dans les deux autres cas, non.</p>
+<p>Cet algorithme s'appelle <strong>MCTS</strong>, pour <em>Monte Carlo Tree Search</em>, la recherche dans un arbre par la méthode Monte Carlo<sup><a href="#n2" id="r2">2</a></sup>. Par convention, ses quatre gestes s'appellent sélection, expansion, simulation et rétropropagation.</p>
+
+<h2 id="main">Les huit premiers essais, à la main</h2>
+<p>Prenez une feuille, et suivez. Les parties finies au hasard ont été tirées par le programme de ce chapitre. Les colonnes A et B sont votre carnet après l'essai : 3/4 veut dire 3 victoires sur 4 essais.</p>
+<table class="stack wide trace"><thead><tr><th>Essai</th><th>Chemin</th><th>Fin</th><th>A</th><th>B</th><th>Ce qui se passe</th></tr></thead><tbody>
+<tr><td>1</td><td>A</td><td>puis A.1 au hasard : gagné</td><td>1/1</td><td>aucun</td><td>Aucune porte n'est connue. On commence par la première.</td></tr>
+<tr><td>2</td><td>B</td><td>puis B.1 et B.1.2 au hasard : gagné</td><td>1/1</td><td>1/1</td><td>B n'a jamais été essayée : c'est son tour.</td></tr>
+<tr><td>3</td><td>A.1</td><td>gagné</td><td>2/2</td><td>1/1</td><td>Égalité, on prend A. L'adversaire essaie sa première porte, et perd.</td></tr>
+<tr><td>4</td><td>B.1</td><td>puis B.1.1 au hasard : perdu</td><td>2/2</td><td>1/2</td><td>B passe devant, car elle est moins connue.</td></tr>
+<tr><td>5</td><td>A.2</td><td>gagné</td><td>3/3</td><td>1/2</td><td>Trois victoires sur trois : A paraît parfaite.</td></tr>
+<tr class="hot"><td>6</td><td>A.3</td><td>perdu</td><td>3/4</td><td>1/2</td><td><strong>L'adversaire découvre A.3.</strong></td></tr>
+<tr><td>7</td><td>B.2</td><td>puis B.2.2 au hasard : perdu</td><td>3/4</td><td>1/3</td><td>L'essai que nous venons de détailler.</td></tr>
+<tr><td>8</td><td>A.3</td><td>perdu</td><td>3/5</td><td>1/3</td><td>L'adversaire connaît ses trois portes, et retourne à la bonne.</td></tr>
+</tbody></table>
+<p>Arrêtons-nous sur le huitième essai. Vous ouvrez A, et derrière, les trois portes de l'adversaire ont déjà été essayées une fois. Plus de porte neuve : c'est la première fois que l'on compare ses notes. Voici le calcul, étape par étape. La note est celle du chapitre 3 : la moyenne, plus le bonus de curiosité.</p>
+<figure id="huit"><p id="h8" class="geste" aria-live="polite"></p>
+<svg id="s8" class="house" viewBox="0 0 720 440" role="img" aria-label="À gauche, le carnet de l'adversaire et le calcul du bonus : logarithme de 4, 1,39 ; divisé par 1 visite, 1,39 ; racine carrée, 1,18 ; fois 1,41, 1,67. À droite, la note de chaque porte : A.1 1,67, A.2 1,67, A.3 2,67. A.3 s'ouvre : vide."></svg>
+<div class="ctl"><button id="p8" class="main">Lancer l'animation</button><button id="n8">Étape suivante</button></div></figure>
+<p>Il ouvre A.3, et vous perdez. Personne n'a dit au programme que c'était la bonne porte pour l'adversaire. <strong>C'est le carnet qui le lui a appris</strong>, au sixième essai.</p>
+<p>Après huit essais, A est encore en tête, avec 3 sur 5. Voyons la suite.</p>
+
+<h2 id="simulation">À vous de faire pousser l'arbre</h2>
+<p>Voici la même recherche, au tout début. Avancez geste par geste : les huit premiers essais sont ceux du tableau. Ensuite, allez plus vite, et regardez où vont les essais.</p>
+<figure id="sim"><p id="geste" class="geste"></p>
+<svg id="tree" class="house" viewBox="0 0 720 562" role="img" aria-label="L'arbre de la recherche, avec les compteurs de chaque porte"></svg>
+<p id="say" aria-live="polite"></p>
+<div class="ctl"><button id="g1" class="main">Geste suivant</button><button id="t1">1 essai</button><button id="t10">10 essais</button><button id="t100">100 essais</button><button id="t0">Repartir de zéro</button>
+<label for="plan"><input type="checkbox" id="plan">Voir le plan de la maison</label></div>
+<figcaption>Rose : vos portes. Violet : celles de l'adversaire. En pointillé : pas encore dans l'arbre. Étoile : une récompense. Sous une porte : les victoires de celui qui l'ouvre, sur le nombre d'essais. Plus un trait est épais, plus on y passe.</figcaption></figure>
+<p>Trois choses à regarder :</p>
+<ol><li>Entre 9 et 20 essais, B rattrape A, puis la dépasse.</li><li>Ajoutez des centaines d'essais. L'adversaire n'ouvre presque plus que A.3, et vous n'allez presque plus chez A.</li><li>Derrière B, l'adversaire hésite toujours entre B.1 et B.2. C'est normal : il perd des deux côtés.</li></ol>
+
+<h2 id="pourquoi">Pourquoi l'arbre finit par avoir raison</h2>
+<p>Le hasard se trompait sur A. Qu'est-ce qui a changé ? Suivons les choses depuis le bas de l'arbre.</p>
+<p><strong>D'abord, les derniers carrefours deviennent justes.</strong> Derrière B.1, il ne reste que deux portes, et c'est à vous d'ouvrir. L'une gagne, l'autre perd. C'est exactement le problème des restaurants, et UCB1 sait le résoudre : vous ouvrez presque toujours B.1.2.</p>
+<p><strong>Ensuite, ceux du dessus.</strong> Puisque vous ouvrez presque toujours la bonne porte derrière B.1, passer par B.1 veut dire gagner. La moyenne de B.1 ne raconte plus des parties au hasard, elle raconte des parties bien jouées. De même, l'adversaire ouvre de plus en plus souvent A.3, et passer par A veut dire perdre.</p>
+<p><strong>Enfin, le départ.</strong> Vous comparez A et B sur des moyennes devenues justes, et vous choisissez B.</p>
+<table><thead><tr><th>Après</th><th>A : vos victoires</th><th>B : vos victoires</th><th>La porte la plus essayée</th></tr></thead><tbody>
+<tr><td>5 essais</td><td>3 sur 3</td><td>1 sur 2</td><td>A</td></tr>
+<tr><td>20 essais</td><td>3 sur 8</td><td>8 sur 12</td><td>B</td></tr>
+<tr><td>100 essais</td><td>5 sur 14</td><td>76 sur 86</td><td>B</td></tr>
+<tr><td>1 000 essais</td><td>7 sur 23</td><td>955 sur 977</td><td>B</td></tr></tbody></table>
+<p>La vérité part donc des fins de partie, et remonte de carrefour en carrefour. On a démontré que, si on lui laisse assez de temps, cette méthode finit par choisir le coup du minimax<sup><a href="#n3" id="r3">3</a></sup>. Vous l'aviez trouvé en lisant le plan ; elle le trouve sans plan.</p>
+<p>« Assez de temps » peut être long. Ici, le piège est juste derrière la porte. S'il était caché dix portes plus loin, il faudrait beaucoup plus d'essais pour que l'adversaire le découvre.</p>
+
+<h2 id="arret">On peut l'arrêter à tout moment</h2>
+<p>Après chaque essai, tous les carnets sont à jour. Il y a donc toujours une réponse prête : <strong>la porte la plus essayée</strong>. Dix essais ou dix millions, c'est vous qui fixez le temps. Plus vous en donnez, plus la réponse est sûre.</p>
+<p>Pourquoi la plus essayée, et pas celle qui a la meilleure moyenne ? Parce qu'une moyenne peut être un coup de chance. Après cinq essais, A avait gagné 3 fois sur 3, et cela ne prouvait rien. Une porte essayée des centaines de fois, elle, est revenue des centaines de fois en tête : c'est une réponse solide.</p>
+<p>Voici combien de recherches, sur 1 000, trouvent la bonne porte :</p>
+<figure><div class="res trio" id="res"></div><figcaption>« Sans arbre » est la méthode du chapitre 3 : seules A et B ont une ligne. Résultats du programme de ce chapitre.</figcaption></figure>
+<p>Avec 10 essais, l'arbre se trompe presque toujours, et même plus souvent que la méthode sans arbre : il est encore en train de découvrir la maison, et A.3, la porte du piège, passe en dernier. On peut l'arrêter quand on veut, mais pas trop tôt. <strong>Avec 30 essais, ses 1 000 recherches trouvent toutes la bonne porte.</strong> La méthode sans arbre, elle, ne s'en sort jamais : lui donner du temps ne fait que l'enfoncer.</p>
+<p>Entre les deux programmes, il n'y a qu'une différence : l'un a le droit de faire pousser l'arbre, l'autre non.</p>
+
+<h2 id="suite">Vers le chapitre 5 : il nous faut des règles</h2>
+<p>Voici le cœur du moteur du livre, dans <a href="https://github.com/owulveryck/alphazego/blob/main/mcts/mcts.go"><code>mcts/mcts.go</code></a>, allégé de ce qui ne sert qu'aux chapitres suivants. Vous savez déjà le lire :</p>
+<div class="src"><pre><code>node := root.descend()
+expandedNode := node.expand()
+result := expandedNode.simulate()
+expandedNode.backpropagate(result)</code></pre></div>
+<h3>Ce que nous ne savons pas encore faire</h3>
+<p>Notre petit programme peut-il explorer un vrai jeu, le morpion par exemple ? Oui, à une condition : lui écrire d'avance toutes les positions, c'est-à-dire tous les chemins possibles, porte après porte, jusqu'à la fin de chaque partie. Car à chaque carrefour, il se demande : « quelles portes y a-t-il ici ? » Pour la maison, il lit la réponse dans une liste que nous avons écrite avant de commencer. En voici le début :</p>
+<div class="src"><pre><code>{name: "A", doors: []*Place{
+	{name: "A.1", reward: true},
+	{name: "A.2", reward: true},
+	{name: "A.3"},
+}},</code></pre></div>
+<p>La maison n'a que onze portes, la liste est donc courte. Au morpion, une porte, c'est un coup. Au départ, il y a 9 cases vides, donc 9 portes. Derrière chacune, il reste 8 cases, donc 8 portes : cela fait déjà 72 chemins. Derrière chacun, 7 portes : 504 chemins. Et ainsi de suite, jusqu'à la fin de chaque partie. Chaque chemin finit sur une porte, et chaque porte demande une ligne, comme A.1 ou A.2 dans la liste de la maison :</p>
+<table><thead><tr><th>Coup</th><th>Cases vides</th><th>Lignes à écrire pour le morpion</th></tr></thead><tbody>
+<tr><td>1<sup>er</sup></td><td>9</td><td>9</td></tr>
+<tr><td>2<sup>e</sup></td><td>8</td><td>9 × 8 = 72</td></tr>
+<tr><td>3<sup>e</sup></td><td>7</td><td>72 × 7 = 504</td></tr>
+<tr><td>4<sup>e</sup></td><td>6</td><td>504 × 6 = 3 024</td></tr>
+<tr><td>du 5<sup>e</sup> au 9<sup>e</sup></td><td>de 5 à 1</td><td>546 336</td></tr>
+<tr class="hot"><td>En tout</td><td></td><td><strong>549 945</strong></td></tr></tbody></table>
+<p>Une machine pourrait encore stocker cette liste. Mais prenons le <strong>jeu de go</strong>, celui qui se joue avec des pierres noires et blanches. Son plateau a 361 places. Le premier coup a donc 361 portes, et derrière chacune il y en a 360. Après deux coups, cela fait 129 960 chemins. Après trois coups, plus de 46 millions. Après quatre, plus de 16 milliards. Or une partie dure souvent plus de 200 coups. La liste complète aurait plus de lignes qu'il n'y a d'atomes dans l'univers observable : personne ne pourra jamais l'écrire.</p>
+<p><strong>Voilà la limite : notre programme ne sait explorer qu'un jeu dont on lui a déjà tout écrit.</strong></p>
+<p>Vous jouez pourtant au morpion sans cette liste. Vous regardez le plateau, et vous <em>déduisez</em> la réponse, parce que vous connaissez les règles :</p>
+<table class="stack duo"><thead><tr><th>Ce que le programme demande</th><th>La maison : il lit la liste</th><th>Le morpion : une règle répond</th></tr></thead><tbody>
+<tr><td>Quelles portes y a-t-il ici ?</td><td>celles qui sont écrites derrière</td><td>les cases vides</td></tr>
+<tr><td>La partie est-elle finie ?</td><td>oui, si rien n'est écrit derrière</td><td>oui, si trois pions sont alignés, ou si le plateau est plein</td></tr>
+<tr><td>Qui a gagné ?</td><td>vous, s'il y a une récompense</td><td>celui qui a aligné ses trois pions, sinon personne</td></tr></tbody></table>
+<p>Prenons la première question sur un exemple. Voici une partie de morpion en cours, avec les cases numérotées de 1 à 9 :</p>
+<figure><svg id="plateau" class="house" viewBox="0 0 720 214" role="img" aria-label="Un plateau de morpion où les cases 3, 6 et 7 sont vides. La règle « on joue dans une case vide » donne trois portes : 3, 6 et 7."></svg>
+<figcaption>Trois cases sont vides, donc trois coups sont permis : pour le programme, ce sont trois portes. Personne ne les avait écrites d'avance.</figcaption></figure>
+<p><strong>Écrire les règles du morpion, c'est donc écrire trois petites fonctions en Go, une par question.</strong> On leur montre un plateau, elles répondent : voici les coups permis, la partie est finie ou non, voici qui a gagné. C'est l'objet du chapitre 5.</p>
+<p>Ensuite, au chapitre 6, les quatre gestes poseront leurs questions à ces fonctions, au lieu de lire la liste de la maison. Et le programme jouera au morpion.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://go.dev/dl/">Go</a> 1.22 ou plus, et rien d'autre. Copiez le programme dans un fichier <code>main.go</code>, puis lancez-le.</p>
+<details><summary>Le programme complet (190 lignes)</summary><div class="src"><pre><code>// Le programme du chapitre 4 : dans une maison où deux joueurs ouvrent des portes
+// chacun leur tour, laquelle ouvrir en premier ? Il compare la méthode du
+// chapitre 3 et MCTS, qui tient un carnet à chaque carrefour.
+//
+// Il n'utilise que la bibliothèque standard : on peut copier ce fichier seul,
+// puis lancer « go run main.go ».
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math"
+	"math/rand"
+	"strings"
+)
+
+// Place est un lieu de la maison. S'il a des portes, il faut en ouvrir une. S'il
+// n'en a pas, la partie est finie : il cache une récompense, ou rien.
+type Place struct {
+	name   string
+	doors  []*Place
+	reward bool // vrai s'il y a une récompense : vous gagnez
+}
+
+// House est la maison du chapitre. Vous ouvrez la première porte, l'adversaire la
+// deuxième, et vous la troisième. Vous gagnez si vous arrivez à une récompense.
+//
+// Le nom d'une porte commence par celui de la porte d'avant : on arrive à B.2.1 en
+// ouvrant B, puis B.2, puis B.2.1.
+var House = &amp;Place{name: "départ", doors: []*Place{
+	{name: "A", doors: []*Place{
+		{name: "A.1", reward: true},
+		{name: "A.2", reward: true},
+		{name: "A.3"},
+	}},
+	{name: "B", doors: []*Place{
+		{name: "B.1", doors: []*Place{{name: "B.1.1"}, {name: "B.1.2", reward: true}}},
+		{name: "B.2", doors: []*Place{{name: "B.2.1", reward: true}, {name: "B.2.2"}}},
+	}},
+}}
+
+// Node est un nœud de l'arbre, donc une ligne d'un carnet : ce que l'on a vécu en
+// ouvrant une porte. Chaque lieu qui a des portes a son carnet, qui sert au joueur
+// dont c'est le tour.
+type Node struct {
+	place    *Place
+	yours    bool    // vrai si c'est vous qui ouvrez la porte menant ici
+	visits   float64 // nombre d'essais passés par ici, par exemple 10
+	wins     float64 // parmi eux, ceux que gagne le joueur qui ouvre cette porte
+	parent   *Node   // la ligne de la porte d'avant
+	children []*Node // le carnet de derrière : une ligne par porte essayée
+}
+
+// ucb1 est la note du chapitre 3 : la moyenne, plus un bonus pour le doute.
+func ucb1(n *Node, curiosity float64) float64 {
+	return n.wins/n.visits + curiosity*math.Sqrt(math.Log(n.parent.visits)/n.visits)
+}
+
+// descend suit les meilleures notes, tant que toutes les portes du lieu ont déjà
+// été essayées. Il s'arrête à un lieu où il reste une porte neuve, ou à la fin.
+func descend(n *Node, curiosity float64) *Node {
+	for len(n.place.doors) &gt; 0 &amp;&amp; len(n.children) == len(n.place.doors) {
+		best := n.children[0]
+		for _, child := range n.children {
+			if ucb1(child, curiosity) &gt; ucb1(best, curiosity) {
+				best = child
+			}
+		}
+		n = best
+	}
+	return n
+}
+
+// expand ouvre la première porte jamais essayée, et lui ajoute une ligne au carnet.
+// Si la partie est finie, il n'y a rien à ajouter.
+func expand(n *Node) *Node {
+	if len(n.place.doors) == 0 {
+		return n
+	}
+	child := &amp;Node{place: n.place.doors[len(n.children)], yours: !n.yours, parent: n}
+	n.children = append(n.children, child)
+	return child
+}
+
+// simulate finit la partie au hasard, sans rien noter, et retourne le dernier lieu.
+func simulate(p *Place, rng *rand.Rand) *Place {
+	for len(p.doors) &gt; 0 {
+		p = p.doors[rng.Intn(len(p.doors))]
+	}
+	return p
+}
+
+// backpropagate remonte jusqu'au départ. Chaque ligne compte un essai de plus, et
+// une victoire de plus si le joueur qui a ouvert cette porte a gagné.
+func backpropagate(n *Node, youWin bool) {
+	for ; n != nil; n = n.parent {
+		n.visits++
+		if n.yours == youWin {
+			n.wins++
+		}
+	}
+}
+
+// Trial est un essai complet, dans l'ordre : descendre, ouvrir, finir au hasard,
+// remonter. Si grow est faux, l'arbre ne pousse pas au-delà des premières portes :
+// c'est la méthode du chapitre 3.
+func Trial(root *Node, grow bool, curiosity float64, rng *rand.Rand) (n *Node, last *Place) {
+	n = descend(root, curiosity)
+	if grow || n == root {
+		n = expand(n)
+	}
+	last = simulate(n.place, rng)
+	backpropagate(n, last.reward)
+	return n, last
+}
+
+// Search fait des essais, puis répond par la première porte la plus essayée.
+func Search(house *Place, trials int, grow bool, curiosity float64, rng *rand.Rand) *Node {
+	root := &amp;Node{place: house}
+	for range trials {
+		Trial(root, grow, curiosity, rng)
+	}
+	return favorite(root)
+}
+
+// favorite retourne la porte la plus essayée. À égalité, la première.
+func favorite(n *Node) *Node {
+	best := n.children[0]
+	for _, child := range n.children {
+		if child.visits &gt; best.visits {
+			best = child
+		}
+	}
+	return best
+}
+
+// Trace déroule les premiers essais, un par ligne, avec les compteurs de A et de B.
+func Trace(trials int, curiosity float64, seed int64) string {
+	var table strings.Builder
+	fmt.Fprintln(&amp;table, "essai  chemin  fin au hasard  résultat     A      B")
+	root, rng := &amp;Node{place: House}, rand.New(rand.NewSource(seed))
+	for i := range trials {
+		n, last := Trial(root, true, curiosity, rng)
+		result, end := "perdu", "-"
+		if last.reward {
+			result = "gagné"
+		}
+		if last != n.place {
+			end = last.name
+		}
+		fmt.Fprintf(&amp;table, "%5d  %-6s  %-13s  %-8s", i+1, n.place.name, end, result)
+		for _, child := range root.children {
+			fmt.Fprintf(&amp;table, "  %5s", fmt.Sprintf("%g/%g", child.wins, child.visits))
+		}
+		fmt.Fprintln(&amp;table)
+	}
+	return table.String()
+}
+
+// Report compare les deux méthodes : sur 1 000 recherches, combien répondent B, la
+// bonne porte, selon le nombre d'essais.
+func Report(curiosity float64, seed int64) string {
+	const searches = 1000
+	var table strings.Builder
+	fmt.Fprintln(&amp;table, "essais   sans arbre   avec l'arbre")
+	for _, trials := range []int{10, 30, 100, 300, 1000} {
+		fmt.Fprintf(&amp;table, "%6d", trials)
+		for _, grow := range []bool{false, true} {
+			rng, right := rand.New(rand.NewSource(seed)), 0
+			for range searches {
+				if Search(House, trials, grow, curiosity, rng).place.name == "B" {
+					right++
+				}
+			}
+			fmt.Fprintf(&amp;table, "  %9.1f %%", 100*float64(right)/searches)
+		}
+		fmt.Fprintln(&amp;table)
+	}
+	return table.String()
+}
+
+func main() {
+	show := flag.Int("show", 8, "nombre d'essais à dérouler")
+	curiosity := flag.Float64("c", math.Sqrt2, "curiosité d'UCB1")
+	seed := flag.Int64("seed", 5, "graine du hasard")
+	flag.Parse()
+	fmt.Println(Trace(*show, *curiosity, *seed))
+	fmt.Println("Recherches qui répondent B, la bonne porte :")
+	fmt.Print(Report(*curiosity, *seed))
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go</code></pre></div>
+<p>Vous devez retrouver les huit essais faits à la main, puis la comparaison :</p>
+<div class="src out"><pre><code>essai  chemin  fin au hasard  résultat     A      B
+    1  A       A.1            gagné       1/1
+    2  B       B.1.2          gagné       1/1    1/1
+    3  A.1     -              gagné       2/2    1/1
+    4  B.1     B.1.1          perdu       2/2    1/2
+    5  A.2     -              gagné       3/3    1/2
+    6  A.3     -              perdu       3/4    1/2
+    7  B.2     B.2.2          perdu       3/4    1/3
+    8  A.3     -              perdu       3/5    1/3
+
+Recherches qui répondent B, la bonne porte :
+essais   sans arbre   avec l&#x27;arbre
+    10       17.7 %        3.4 %
+    30       17.2 %      100.0 %
+   100        3.4 %      100.0 %
+   300        0.3 %      100.0 %
+  1000        0.0 %      100.0 %</code></pre></div>
+<h3>Deviner, puis vérifier</h3>
+<p>Avant chaque expérience, pariez sur le résultat.</p>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut faire</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Quand B dépasse-t-elle A ?</td><td><code>go run main.go -show 30</code></td><td>Au 14<sup>e</sup> essai, il y a égalité : 3 sur 7 des deux côtés. Au 17<sup>e</sup>, B devient la plus essayée.</td></tr>
+<tr><td>Et sans curiosité ?</td><td><code>go run main.go -c 0</code></td><td>L'arbre ne trouve B qu'une fois sur deux, même avec 1 000 essais. Une porte qui a mal commencé n'a plus sa chance.</td></tr>
+<tr><td>Et avec beaucoup trop ?</td><td><code>go run main.go -c 5</code></td><td>Il lui faut plus de temps : 24 % de bonnes réponses avec 30 essais, mais 100 % avec 100.</td></tr>
+<tr><td>Et sans piège ?</td><td>Dans <code>House</code>, écrivez <code>{name: "A.3", reward: true}</code></td><td>Plus rien ne fait perdre derrière A. Aucune recherche ne répond plus B.</td></tr></tbody></table>
+<p>Pour aller plus loin, dessinez votre propre maison, cherchez la bonne porte à la main, puis changez <code>House</code> et comparez.</p>
+<h3>Jouer contre le vrai moteur</h3>
+<p>Le programme ci-dessus ne connaît que notre petite maison. Le <strong>vrai moteur</strong>, c'est celui du projet qui accompagne ce livre : les mêmes quatre gestes, mais avec les règles du morpion déjà écrites. Vous pouvez donc jouer contre lui dès maintenant, et lui tendre un piège. Ces trois lignes téléchargent le projet, puis lancent une partie :</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./decision/board/samples/tictactoe/cmd</code></pre></div>
+<p>Vous jouez les croix. Attention, ici les cases sont numérotées de 0 à 8. Tapez <code>0</code>, puis Entrée : le moteur répond, le plus souvent au centre. Tapez ensuite <code>1</code>. Vous avez deux croix côte à côte, et il ne vous manque que la case 2 :</p>
+<figure><svg class="house" style="max-width:46rem;margin-inline:auto" viewBox="0 0 720 214" role="img" aria-label="Un plateau de morpion : vos croix en 0 et en 1, le rond du moteur au centre. La case 2, en jaune, vous ferait gagner."><rect x="20" y="12" width="62" height="62" fill="#fffdf3" stroke="#2a1638" stroke-width="2.5"/><path d="M36 28l30 30m0-30l-30 30" stroke="#c8174f" stroke-width="7" stroke-linecap="round"/><rect x="82" y="12" width="62" height="62" fill="#fffdf3" stroke="#2a1638" stroke-width="2.5"/><path d="M98 28l30 30m0-30l-30 30" stroke="#c8174f" stroke-width="7" stroke-linecap="round"/><rect x="144" y="12" width="62" height="62" fill="#ffd02e" stroke="#2a1638" stroke-width="2.5"/><text class="k" x="175" y="50" text-anchor="middle" style="fill:#2a1638">2</text><rect x="20" y="74" width="62" height="62" fill="#fffdf3" stroke="#2a1638" stroke-width="2.5"/><text class="k" x="51" y="112" text-anchor="middle" style="fill:#2a1638">3</text><rect x="82" y="74" width="62" height="62" fill="#fffdf3" stroke="#2a1638" stroke-width="2.5"/><circle cx="113" cy="105" r="16" fill="none" stroke="#6b4a86" stroke-width="7"/><rect x="144" y="74" width="62" height="62" fill="#fffdf3" stroke="#2a1638" stroke-width="2.5"/><text class="k" x="175" y="112" text-anchor="middle" style="fill:#2a1638">5</text><rect x="20" y="136" width="62" height="62" fill="#fffdf3" stroke="#2a1638" stroke-width="2.5"/><text class="k" x="51" y="174" text-anchor="middle" style="fill:#2a1638">6</text><rect x="82" y="136" width="62" height="62" fill="#fffdf3" stroke="#2a1638" stroke-width="2.5"/><text class="k" x="113" y="174" text-anchor="middle" style="fill:#2a1638">7</text><rect x="144" y="136" width="62" height="62" fill="#fffdf3" stroke="#2a1638" stroke-width="2.5"/><text class="k" x="175" y="174" text-anchor="middle" style="fill:#2a1638">8</text><path d="M222 43h40m-40 0l12-9m-12 9l12 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text class="k" x="276" y="38">En jouant ici,</text><text class="k" x="276" y="64">vous gagnez.</text><text class="k" x="276" y="110">Le moteur doit donc</text><text class="k" x="276" y="136">y jouer avant vous.</text></svg>
+<figcaption>À lui de jouer. S'il ne prend pas la case jaune, il perd au coup suivant.</figcaption></figure>
+<p>Il joue en 2. Personne ne lui a dit de bloquer. Il a imaginé 1 000 parties, et a joué à votre place dans chacune : quand il laissait la case 2 libre, il perdait bien plus souvent. C'est la porte A.3 de notre maison, vue de l'autre côté. Nous avons rejoué ce début de partie des centaines de fois : il a toujours bloqué.</p>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../explanation/mcts.html">L'algorithme MCTS</a>, avec les quatre gestes dans le code du projet</li><li><a href="../../reference/formules.html#application-aux-arbres-uct">UCB1 appliqué aux arbres</a></li><li><a href="../../reference/glossaire.html#nœud-racine-enfant">Nœud, racine, enfant</a>, dans les mots du projet</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">Le mot vient de ce que chacun <em>maximise</em> ses chances, en sachant que l'autre cherche à les <em>minimiser</em>. Pour une introduction : <a href="https://fr.wikipedia.org/wiki/Algorithme_minimax">Algorithme minimax</a>, sur Wikipédia. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2">Rémi Coulom, <a href="https://doi.org/10.1007/978-3-540-75538-8_7">« Efficient Selectivity and Backup Operators in Monte-Carlo Tree Search »</a>, <em>Computers and Games</em>, 2006. L'article qui a donné son nom à la méthode, pour le jeu de go. Pour un tour d'horizon : Cameron Browne et neuf coauteurs, <a href="https://doi.org/10.1109/TCIAIG.2012.2186810">« A Survey of Monte Carlo Tree Search Methods »</a>, 2012. <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+<li id="n3">Levente Kocsis et Csaba Szepesvári, <a href="https://doi.org/10.1007/11871842_29">« Bandit Based Monte-Carlo Planning »</a>, <em>ECML</em>, 2006. Ils appliquent UCB1 à chaque carrefour, sous le nom d'<em>UCT</em>, et montrent que la probabilité de se tromper tend vers zéro. <a href="#r3" aria-label="Retour au texte, note 3">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre3/">Chapitre 3. Essayer pour savoir</a></p><p>Ensuite<br><a href="../partie3/">Partie III : Le jeu</a></p></nav>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),f=x=>x.toFixed(2).replace('.',','),nb=x=>x.toLocaleString('fr-FR');
+// la maison : lieu -> portes ; les lieux à récompense
+const D={'':['A','B'],A:['A.1','A.2','A.3'],B:['B.1','B.2'],'B.1':['B.1.1','B.1.2'],'B.2':['B.2.1','B.2.2']},T=new Set(['A.1','A.2','B.1.2','B.2.1']);
+// B.2.1 : trois portes ouvertes, la précédente est B.2
+const deep=n=>n?n.split('.').length:0,up=n=>n.split('.').slice(0,-1).join('.'),yours=n=>deep(n)%2==1,ALL=['A','B','A.1','A.2','A.3','B.1','B.2','B.1.1','B.1.2','B.2.1','B.2.2'];
+const X={'':333,A:150,B:517,'A.1':55,'A.2':150,'A.3':245,'B.1':415,'B.2':620,'B.1.1':368,'B.1.2':463,'B.2.1':572,'B.2.2':667},Y=[22,118,284,450],y=n=>Y[deep(n)];
+// une porte : encadrement, battant, deux panneaux et poignée. x : milieu, t : haut
+const DH=94,door=(x,t,c,n,o={})=>(o.off?`<rect x="${x-29}" y="${t+3}" width="58" height="${DH-3}" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="4 5"/>`
+:`<rect x="${x-35}" y="${t}" width="70" height="${DH}" rx="2" fill="${o.on?'var(--sun)':'#cdb9dc'}"/><rect x="${x-28}" y="${t+7}" width="56" height="${DH-7}" fill="${c}"/><path d="M${x-20} ${t+60}h16v26h-16zM${x+4} ${t+60}h16v26h-16z" fill="none" stroke="#fff" stroke-width="2.5" opacity=".5"/><path d="M${x+21} ${t+49}h-10" stroke="#ffd02e" stroke-width="5" stroke-linecap="round"/>`)
++`<path d="M${x-41} ${t+DH}h82" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><text class="n" x="${x}" y="${t+35}" text-anchor="middle" ${o.off?'style="fill:currentColor"':''}>${n}</text>`;
+// une étoile : la récompense
+const star=(x,y)=>`<path d="M${[...Array(10)].map((_,i)=>{const r=i%2?7.5:17,a=Math.PI*(i/5-.5);return(x+r*Math.cos(a)).toFixed(1)+' '+(y+r*Math.sin(a)).toFixed(1)}).join('L')}z" fill="#ffd02e" stroke="#2a1638" stroke-width="2" stroke-linejoin="round"/>`;
+// dessine la maison. o.t : l'arbre ; o.on : lieux en évidence ; o.all : montrer le plan ; o.ghost : porte ouverte au hasard
+const house=o=>{let e='',d='';const t=o.t,N=t?t['']?.[0]||0:0;
+for(const n of ALL){const p=up(n),known=!t||n in t,on=o.on?.includes(n),g=o.ghost?.includes(n);
+const w=!t?3:known?2+10*(t[n][0]/Math.max(N,1)):1.5;
+e+=`<path d="M${X[p]} ${p?y(p)+(t?78:50):36}L${X[n]} ${y(n)-47}" stroke="${on||g?'var(--rose)':'currentColor'}" stroke-width="${on||g?Math.max(w,5):w}" stroke-linecap="round" opacity="${known||g?(on||g?1:.55):.28}" ${known&&!g?'':'stroke-dasharray="2 9"'}/>`;
+const show=known||g||o.all,c=yours(n)?'#c8174f':'#6b4a86',end=!D[n],see=end&&show;
+d+=`<g opacity="${known||g?1:o.all?.6:.45}">${door(X[n],y(n)-47,c,n,{on:on||g,off:!show})}`;
+const u=y(n)+(t&&known?78:56);
+if(see)d+=T.has(n)?star(X[n],u+15):`<text class="w" x="${X[n]}" y="${u+20}" text-anchor="middle">vide</text>`;
+d+='</g>'+(t&&known?`<text class="k" x="${X[n]}" y="${y(n)+70}" text-anchor="middle">${t[n][1]}/${t[n][0]}</text>`:'')}
+return e+`<circle cx="333" cy="22" r="15" fill="var(--sun)" stroke="#2a1638" stroke-width="2.5"/><text class="k" x="360" y="28">départ${N?` : ${nb(N)} essai${N>1?'s':''}`:''}</text>`+d};
+$('map').innerHTML=house({all:1,on:['B','B.2','B.2.1']});
+// un carnet à spirale : une ligne par porte, vide (deux pointillés) ou remplie
+const RO='#c8174f',VI='#6b4a86',carnet=(x,y,w,c,title,rows,best)=>{const h=80+30*(rows.length-1),I='style="fill:#2a1638"';let o=`<rect x="${x+6}" y="${y+6}" width="${w}" height="${h}" rx="7" fill="${c}" opacity=".45"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#fffdf3" stroke="${c}" stroke-width="2.5"/><text class="h" x="${x+w/2}" y="${y+33}" text-anchor="middle" style="fill:${c}">${title}</text>`;
+const n=Math.floor((w-30)/20),d=(w-n*20)/2;for(let i=0;i<=n;i++)o+=`<circle cx="${x+d+i*20}" cy="${y+8}" r="3.2" fill="#2a1638"/><path d="M${x+d+i*20} ${y+8}v-15" stroke="#8d7a9c" stroke-width="3.5" stroke-linecap="round"/>`;
+rows.forEach(([k,v,cr],i)=>{const b=y+63+i*30;if(k==best)o+=`<rect x="${x+8}" y="${b-22}" width="${w-16}" height="29" fill="#ffd02e"/>`;
+o+=`<path d="M${x+10} ${b+8}h${w-20}" stroke="#a9b8d8" stroke-width="1.5"/><text class="k" x="${x+18}" y="${b}" ${I}>${k}</text>`+(v?`<text class="k" x="${x+w-18}" y="${b}" text-anchor="end" ${I}>${v}</text>`:`<path d="M${x+w-142} ${b}h38M${x+w-54} ${b}h38" stroke="#2a1638" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round"/><text class="k" x="${x+w-79}" y="${b}" text-anchor="middle" ${I}>sur</text>`)+(cr?cr.map((t,j)=>{const X=x+w-(j?35:123);return`<text class="c" x="${X}" y="${b-1}" text-anchor="middle" transform="rotate(-5 ${X} ${b})">${t}</text>`}).join(''):'')});return o};
+// l'arbre par étages : à chaque choix, un carnet, et les portes dessous
+{const lab=(x,y,l,m='')=>l.map((w,i)=>`<text class="k" x="${x}" y="${y+i*28}" ${m}>${w}</text>`).join('');
+const band=(y,h,c)=>`<rect y="${y}" width="720" height="${h}" rx="14" fill="${c}" opacity=".13"/>`;
+const doors=(y,c,l)=>l.map(([n,X])=>`<g transform="translate(${X} ${y}) scale(.88)">${door(0,0,c,n)}</g>`).join('');
+const go=(a,b,c,d)=>{const g=Math.atan2(d-b,c-a),p=k=>`${c-12*Math.cos(g+k)} ${d-12*Math.sin(g+k)}`;return`<path d="M${a} ${b}L${c} ${d}M${p(.6)}L${c} ${d}L${p(-.6)}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`};
+const L=a=>a.map(n=>[n]);
+$('floors').innerHTML=band(0,234,RO)+band(246,314,VI)+band(572,262,RO)
++lab(16,78,['1er choix :','vous'])+lab(365,286,["2e choix : l'adversaire"],'text-anchor="middle"')+lab(16,676,['3e choix :','vous'])
++carnet(230,18,260,RO,'Votre carnet',[['A','',['3','5']],['B']])+`<g transform="rotate(-3 610 70)">${['par exemple :','3 victoires','sur 5 essais'].map((t,i)=>`<text class="c o" x="552" y="${44+i*31}">${t}</text>`).join('')}</g><path d="M544 74q-20-9-40 2M515 65l-12 11 15 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`+doors(140,RO,[['A',290],['B',430]])
++carnet(28,314,300,VI,"Carnet de l'adversaire",L(['A.1','A.2','A.3']))+doors(466,VI,[['A.1',68],['A.2',178],['A.3',288]])
++carnet(406,314,292,VI,"Carnet de l'adversaire",L(['B.1','B.2']))+doors(466,VI,[['B.1',472],['B.2',632]])
++carnet(200,616,240,RO,'Votre carnet',L(['B.1.1','B.1.2']))+doors(740,RO,[['B.1.1',264],['B.1.2',378]])
++carnet(466,616,240,RO,'Votre carnet',L(['B.2.1','B.2.2']))+doors(740,RO,[['B.2.1',530],['B.2.2',644]])
++go(290,228,178,300)+go(430,228,552,300)+go(472,554,330,602)+go(632,554,586,602)}
+// trois carnets remplis : chaque ligne mène au carnet de derrière
+{const link=d=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
+$('books').innerHTML=link('M202 70H172q-14 0-14 14V180')+link('M524 100h24q14 0 14 14v66')+link('M150 171l8 9 8-9')+link('M554 171l8 9 8-9')
++carnet(205,15,310,RO,'Votre carnet, au départ',[['A','3 victoires sur 5'],['B','1 victoire sur 3']])
++carnet(3,195,310,VI,"L'adversaire, derrière A",[['A.1','0 victoire sur 1'],['A.2','0 victoire sur 1'],['A.3','2 victoires sur 2']],'A.3')
++carnet(402,195,310,VI,"L'adversaire, derrière B",[['B.1','1 victoire sur 1'],['B.2','1 victoire sur 1']])}
+// un plateau de morpion, et les portes que la règle en tire
+{const P='XO_OX__XO';let o='';[...P].forEach((v,i)=>{const x=20+i%3*62,y=12+Math.floor(i/3)*62,X=x+31,Y=y+31;
+o+=`<rect x="${x}" y="${y}" width="62" height="62" fill="${v=='_'?'#ffd02e':'#fffdf3'}" stroke="#2a1638" stroke-width="2.5"/>`+(v=='X'?`<path d="M${X-15} ${Y-15}l30 30m0-30l-30 30" stroke="${RO}" stroke-width="7" stroke-linecap="round"/>`:v=='O'?`<circle cx="${X}" cy="${Y}" r="16" fill="none" stroke="${VI}" stroke-width="7"/>`:`<text class="k" x="${X}" y="${Y+7}" text-anchor="middle" style="fill:#2a1638">${i+1}</text>`)});
+o+=`<text class="k" x="318" y="66" text-anchor="middle">la règle :</text><text class="k" x="318" y="92" text-anchor="middle">on joue dans</text><text class="k" x="318" y="118" text-anchor="middle">une case vide</text><path d="M236 142h160m-13-9l13 9-13 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+['3','6','7'].forEach((n,i)=>o+=door(470+i*100,58,RO,n));$('plateau').innerHTML=o}
+// un essai, geste par geste
+const FIRST=[0,0,1,0,1]; // les tirages du programme, graine 5
+const fresh=known=>({t:{'':[0,0]},k:0,n:'',path:[],end:'',ghost:[],draw:known?0:FIRST.length,plan:S?.plan||false,msg:''});
+let S;
+const draw=n=>S.draw<FIRST.length?FIRST[S.draw++]:Math.floor(Math.random()*n);
+const parts=n=>{const [v,w]=S.t[n],N=S.t[up(n)][0];return w/v+Math.SQRT2*Math.sqrt(Math.log(N)/v)};
+const who=n=>yours(n)?'vous':"l'adversaire",list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a.at(-1);
+const G=[()=>{let n='',m=[];S.path=[];S.ghost=[];
+ while(D[n]&&D[n].every(c=>c in S.t)){const k=D[n];let b=k[0];for(const c of k)if(parts(c)>parts(b))b=c;
+  m.push(`${n?`Derrière ${n}, ${who(b)==='vous'?'vous comparez':"l'adversaire compare"}`:'Au départ, vous comparez'} les notes : ${k.map(c=>`${c} ${f(parts(c))}`).join(', ')}. ${who(b)==='vous'?'Vous prenez':'Il prend'} ${b}.`);n=b;S.path.push(n)}
+ S.n=n;const neuf=D[n]?.find(c=>!(c in S.t));
+ m.push(neuf?`${n?`Derrière ${n}`:'Au départ'}, la porte ${neuf} n'a jamais été essayée : c'est là que l'arbre va pousser.`:'La partie est finie.');return['1. Descendre',m.join(' ')]},
+()=>{const neuf=D[S.n]?.find(c=>!(c in S.t));if(!neuf)return['2. Ouvrir',"Il n'y a plus de porte à ouvrir : rien à ajouter à l'arbre."];
+ S.t[neuf]=[0,0];S.n=neuf;S.path.push(neuf);return['2. Ouvrir',`${yours(neuf)?'Vous ouvrez':"L'adversaire ouvre"} ${neuf}. La porte entre dans l'arbre, avec une ligne vide.`]},
+()=>{let n=S.n;while(D[n]){n=D[n][draw(D[n].length)];S.ghost.push(n)}S.end=n;const g=S.ghost;
+ return['3. Finir au hasard',(g.length?`On ouvre au hasard ${list(g)}. `:'Rien à tirer au sort, la partie est déjà finie. ')+(T.has(n)?'Il y a une récompense : vous gagnez.':"Pas de récompense : l'adversaire gagne.")]},
+()=>{const win=T.has(S.end);for(let n=S.n;;n=up(n)){S.t[n][0]++;if(n&&yours(n)==win)S.t[n][1]++;if(!n)break}
+ const good=S.path.filter(n=>yours(n)==win);S.ghost=[];
+ return['4. Remonter',`Un essai de plus pour ${list([...S.path,'le départ'])}. ${win?'Vous avez gagné':"L'adversaire a gagné"} : ${good.length?`une victoire de plus pour ${list(good)}, ${win?(good.length>1?'vos portes':'votre porte'):(good.length>1?'ses portes':'sa porte')}.`:"mais il n'a encore ouvert aucune porte de l'arbre."}`]}];
+const step=()=>{S.msg=G[S.k]();S.k=(S.k+1)%4};
+const show=()=>{const N=S.t[''][0],best=['A','B'].filter(n=>S.t[n]).sort((a,b)=>S.t[b][0]-S.t[a][0])[0];
+ $('tree').innerHTML=house({t:S.t,on:S.path,all:S.plan,ghost:S.ghost});
+ $('geste').innerHTML=S.msg?`<b>${S.msg[0]}</b>${S.msg[1]}`:"<b>L'arbre n'a que sa racine</b>Appuyez sur « Geste suivant » pour commencer le premier essai.";
+ $('say').textContent=N?`${nb(N)} essai${N>1?'s':''}. Réponse pour l'instant : ${best}, la porte la plus essayée.`:'Aucun essai pour l\'instant.';$('plan').checked=S.plan};
+const trials=n=>{for(let i=0;i<n;i++)do step();while(S.k);if(n>1){S.path=[];S.msg=[`${n} essais de plus`,'Regardez les traits : les plus épais sont les chemins les plus suivis.']}show()};
+$('g1').onclick=()=>{step();show()};$('t1').onclick=()=>trials(1);$('t10').onclick=()=>trials(10);$('t100').onclick=()=>trials(100);
+$('t0').onclick=()=>{S=fresh(false);show()};$('plan').onchange=e=>{S.plan=e.target.checked;show()};
+// le huitième essai, animé : data-s, l'étape où l'élément paraît ; data-e, la dernière où il reste
+{const N8=[["Le carnet de l'adversaire, après sept essais","Chaque porte a été essayée une fois. A.1 et A.2 l'ont fait perdre, A.3 l'a fait gagner."],
+["D'abord, la moyenne","Ce sont ses victoires, divisées par le nombre d'essais. A.1 et A.2 : 0 sur 1, donc 0. A.3 : 1 sur 1, donc 1."],
+["Ensuite, le bonus","On est passé 4 fois par A, et 1 fois par chacune de ses portes. Les trois sont aussi mal connues : elles ont le même bonus, 1,67."],
+["La note : moyenne plus bonus","A.1 et A.2 : 0 + 1,67 = 1,67. A.3 : 1 + 1,67 = 2,67. C'est la plus haute, on prend A.3."],
+["On ouvre A.3","C'est vide : l'adversaire gagne, et vous perdez. Dans son carnet, A.3 passe à 2 victoires sur 2."]];
+const B=316,U=84,XS=[['A.1',390,0],['A.2',520,0],['A.3',650,1]],T8=(x,y,t,o='')=>`<text class="k" x="${x}" y="${y}" ${o}>${t}</text>`,mid='text-anchor="middle"',dk='style="fill:#2a1638"';
+let o=carnet(8,14,284,VI,"Carnet de l'adversaire",[['A.1','0 sur 1'],['A.2','0 sur 1'],['A.3',' ']])+`<g data-s="0" data-e="3">${T8(274,137,'1 sur 1','text-anchor="end" '+dk)}</g><g data-s="4"><rect x="180" y="116" width="104" height="28" fill="#ffd02e"/>${T8(274,137,'2 sur 2','text-anchor="end" '+dk)}</g>`;
+[['passages par A','4'],['logarithme','1,39'],['÷ 1 essai','1,39'],['racine carrée','1,18'],['× curiosité 1,41','1,67']].forEach(([l,v],i)=>{const y=222+i*34;o+=`<g data-s="2" style="transition-delay:${i*.7}s">${i==4?`<rect x="4" y="${y-24}" width="292" height="33" rx="6" fill="#ffd02e"/>`:''}${T8(12,y,l,i==4?dk:'')}${T8(286,y,v,'text-anchor="end"'+(i==4?dk:''))}</g>`});
+o+=`<path d="M330 ${B}h382" stroke="currentColor" stroke-width="2"/>`;
+for(const [n,x,m] of XS){const h=m*U,b=1.67*U;
+if(m)o+=`<rect class="bar8" data-s="1" x="${x-36}" y="${B-h}" width="72" height="${h}" fill="${VI}"/><g data-s="1">${T8(x,B-h/2+7,'1',mid+' style="fill:#fff"')}</g>`;else o+=`<g data-s="1" data-e="1">${T8(x,B-8,'0',mid)}</g>`;
+o+=`<rect class="bar8" data-s="2" x="${x-36}" y="${B-h-b}" width="72" height="${b}" fill="#ffd02e" style="transition-delay:3.4s"/><g data-s="2" style="transition-delay:4.2s">${T8(x,B-h-b/2+7,'1,67',mid+' '+dk)}</g>`
++(m?`<rect data-s="3" x="${x-42}" y="${B-h-b-6}" width="84" height="${h+b+6}" rx="4" fill="none" stroke="var(--rose)" stroke-width="5"/>`:'')+`<g data-s="3">${T8(x,B-h-b-14,m?'2,67':'1,67',mid+' style="font-weight:800"')}</g>`;
+o+=m?`<rect x="${x-35}" y="${B+12}" width="70" height="${DH}" rx="2" fill="#cdb9dc"/><rect x="${x-28}" y="${B+19}" width="56" height="${DH-7}" fill="#1b0f24"/><text class="w" data-s="4" x="${x+3}" y="${B+68}" ${mid} style="fill:#fff;transition-delay:.8s">vide</text><g class="leaf" data-s="4"><rect x="${x-28}" y="${B+19}" width="56" height="${DH-7}" fill="${VI}"/><path d="M${x-20} ${B+72}h16v26h-16zM${x+4} ${B+72}h16v26h-16z" fill="none" stroke="#fff" stroke-width="2.5" opacity=".5"/><path d="M${x+21} ${B+61}h-10" stroke="#ffd02e" stroke-width="5" stroke-linecap="round"/><text class="n" x="${x}" y="${B+47}" ${mid}>${n}</text></g><path d="M${x-41} ${B+12+DH}h82" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`:door(x,B+12,VI,n)}
+$('s8').innerHTML=o;let k=0,tm=0;const WAIT=[4500,6500,9500,6500];
+const draw8=()=>{$('h8').innerHTML=`<b>${N8[k][0]}</b>${N8[k][1]}`;for(const e of $('s8').querySelectorAll('[data-s]'))e.classList.toggle('vu8',k>=+e.dataset.s&&k<=+(e.dataset.e??9));
+$('p8').textContent=tm?'Pause':k==4?'Revoir':k?'Continuer':"Lancer l'animation";$('n8').disabled=k==4};
+const next=()=>{k++;tm=k<4?setTimeout(next,WAIT[k]):0;draw8()};
+$('p8').onclick=()=>{if(tm){clearTimeout(tm);tm=0;draw8();return}if(k==4){k=0;tm=setTimeout(next,WAIT[0]);draw8()}else next()};
+$('n8').onclick=()=>{clearTimeout(tm);tm=0;if(k<4)k++;draw8()};draw8()}
+// les figures fixes sont calculées par la même recherche
+const at=n=>{S=fresh(true);const r=Math.random;let z=1;Math.random=()=>(z=z*16807%2147483647)/2147483647;for(let i=0;i<n;i++)do step();while(S.k);Math.random=r;return S.t};
+{let s='<path d="M0 214h1200v16H0z" fill="#2a1638"/>';const H=[214,168,112,56];
+[2,5,8,14,1000].forEach((n,i)=>{const t=at(n),x=m=>18+i*235+(m?X[m]:333)/720*215;let a='',b='';for(const m in t)if(m){const p=up(m);a+=`<path d="M${x(p)} ${H[deep(p)]}Q${x(p)} ${H[deep(p)]-26} ${x(m)} ${H[deep(m)]}" fill="none" stroke="#2a1638" stroke-linecap="round" stroke-width="${3+13*t[m][0]/n}"/>`;b+=`<circle cx="${x(m)}" cy="${H[deep(m)]}" r="${deep(m)==3?10:12}" fill="${yours(m)?'#c8174f':'#6b4a86'}" stroke="#fff" stroke-width="2.5"/>`}s+=a+b});
+$('garden').innerHTML=s}
+{const t=at(6),P={'':[100,22],A:[52,72],B:[148,72],'A.1':[20,126],'A.2':[52,126],'A.3':[84,126],'B.1':[126,126],'B.2':[172,126],'B.2.2':[158,171]};
+const mini=(k,name)=>{let e='',d='';const u=structuredClone(t);if(k>0)u['B.2']=[0,0];if(k>2){u['B.2']=[1,1];u.B=[3,1]}
+for(const n in P){if(!n||(!(n in u)&&!(k==2&&n=='B.2.2')&&!(k==0&&n=='B.2')))continue;const neuf=!(n in u)&&k==0;const p=P[up(n)],q=P[n],hot=[['B'],['B.2'],['B.2.2'],['B.2','B']][k].includes(n);
+e+=`<path d="M${p}L${q}" stroke="${hot?'var(--rose)':'currentColor'}" stroke-width="${hot?6:2}" opacity="${hot?1:.4}" ${n=='B.2.2'?'stroke-dasharray="2 8" stroke-linecap="round"':neuf?'stroke-dasharray="1 5" stroke-linecap="round"':''}/>`;
+if(neuf){d+=`<circle cx="${q[0]}" cy="${q[1]}" r="14.5" fill="var(--soft)" stroke="currentColor" stroke-width="2" stroke-dasharray="3 4"/><text x="${q[0]}" y="${q[1]+4.5}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="12" fill="currentColor">${n}</text><text x="194" y="${q[1]+34}" text-anchor="end" font-family="Gabarito,sans-serif" font-weight="600" font-size="14" fill="currentColor">jamais essayée</text>`;continue}
+d+=`<circle cx="${q[0]}" cy="${q[1]}" r="14.5" fill="var(--soft)"/><circle cx="${q[0]}" cy="${q[1]}" r="${deep(n)==3?17.5:14.5}" fill="${yours(n)?'#c8174f':'#6b4a86'}" stroke="${hot?'#ffd02e':'none'}" stroke-width="4" opacity="${hot||deep(n)==1?1:.55}"/><text x="${q[0]}" y="${q[1]+4.5}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="12" fill="#fff">${n}</text>`;
+const c=n=='B.2.2'?'':(k==0&&deep(n)==1)?`${u[n][1]}/${u[n][0]}`:(k==3&&hot)?`${u[n][1]}/${u[n][0]}`:'';if(c)d+=`<text x="${q[0]+(n=='A'?-19:n=='B.2'?0:19)}" y="${q[1]+(n=='B.2'?36:5)}" text-anchor="${n=='A'?'end':n=='B.2'?'middle':'start'}" font-family="Gabarito,sans-serif" font-weight="800" font-size="16" fill="currentColor">${c}</text>`}
+return`<div><h3>${name}</h3><svg viewBox="0 0 200 194" role="img" aria-label="${name}">${e}<circle cx="100" cy="22" r="11" fill="#ffd02e" stroke="#2a1638" stroke-width="2"/>${d}${k==2?'<text x="132" y="177" text-anchor="end" font-family="Gabarito,sans-serif" font-weight="600" font-size="15" fill="currentColor">perdu</text>':''}</svg></div>`};
+$('four').innerHTML=['1. Descendre','2. Ouvrir','3. Finir au hasard','4. Remonter'].map((n,k)=>mini(k,n)).join('')}
+$('res').innerHTML=[[10,17.7,3.4],[30,17.2,100],[1000,0,100]].map(([n,a,b])=>`<div><h3>${nb(n)} essais</h3><div class="lab"><span>Sans arbre</span><b>${a.toFixed(1).replace('.',',')} %</b></div><div class="bar"><span class="a" style="width:${a}%;padding:0"></span></div><div class="lab"><span>Avec l'arbre</span><b>${b.toFixed(1).replace('.',',')} %</b></div><div class="bar"><span style="width:${b}%;background:var(--rose);padding:0"></span></div></div>`).join('');
+S=undefined;S=fresh(true);show();
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|import|package|const|var)\b/g,(m,a,b)=>a?`<i>${a}</i>`:`<b>${b}</b>`);
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

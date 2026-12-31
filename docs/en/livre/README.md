@@ -1,0 +1,91 @@
+# Deciding: from player to negotiator
+
+**Building a learning machine, brick by brick, with the principles of AlphaZero.**
+
+> **In progress.** The book is being written. Two chapters out of twenty-five are ready to read, as drafts: [chapter 3, "Trying in order to know"](chapitre3/index.html), and [chapter 4, "A growing tree"](chapitre4/index.html). The other pages say what each chapter will contain, and [the working outline](plan.md) what remains to be done.
+
+A bike is listed at €1,000. What price should you offer? The book asks this question on the first page and answers it on the last. In between, the reader builds everything needed to answer it, starting from an empty folder.
+
+**Who is it for?** Someone who can read Go. No knowledge of artificial intelligence or economics is needed: each technical word is explained the first time it appears, with an example.
+
+## Introduction
+
+- [A bike at €1,000](introduction/README.md) -- *In progress*
+
+## [Part I: Deciding](partie1/README.md)
+
+What is a decision?
+
+- [Chapter 1. What is a decision?](chapitre1/README.md) -- *In progress*
+- [Chapter 2. Computing everything, and why it is not enough](chapitre2/README.md) -- *In progress*
+
+## [Part II: MCTS](partie2/README.md)
+
+How to choose without computing everything?
+
+- [Chapter 3. Trying in order to know](chapitre3/index.html) -- *Ready to read, as a draft*
+- [Chapter 4. A growing tree](chapitre4/index.html) -- *Ready to read, as a draft*
+
+## [Part III: The game](partie3/README.md)
+
+Does it work?
+
+- [Chapter 5. Writing the rules of tic-tac-toe](chapitre5/README.md) -- *In progress*
+- [Chapter 6. The program plays](chapitre6/README.md) -- *In progress*
+- [Chapter 7. It plays, but does it play well?](chapitre7/README.md) -- *In progress*
+
+## [Part IV: The abstraction](partie4/README.md)
+
+What does the search need to know?
+
+- [Chapter 8. Five questions are enough](chapitre8/README.md) -- *In progress*
+- [Chapter 9. Who decides?](chapitre9/README.md) -- *In progress*
+
+## [Part V: First trials beyond tic-tac-toe](partie5/README.md)
+
+Does the same engine work elsewhere?
+
+- [Chapter 10. Alone with the puzzle](chapitre10/README.md) -- *In progress*
+- [Chapter 11. Splitting €1,000](chapitre11/README.md) -- *In progress*
+
+## [Part VI: The evaluator](partie6/README.md)
+
+How to give the search an opinion?
+
+- [Chapter 12. Asking for an opinion](chapitre12/README.md) -- *In progress*
+- [Chapter 13. Listening to instinct, then checking](chapitre13/README.md) -- *In progress*
+
+## [Part VII: Learning](partie7/README.md)
+
+Can the program find this opinion on its own?
+
+- [Chapter 14. Playing against oneself](chapitre14/README.md) -- *In progress*
+- [Chapter 15. A neural network, without a library](chapitre15/README.md) -- *In progress*
+- [Chapter 16. Learning is not memorizing](chapitre16/README.md) -- *In progress*
+- [Chapter 17. Without a teacher](chapitre17/README.md) -- *In progress*
+
+## [Part VIII: Negotiating](partie8/README.md)
+
+Can it learn to negotiate?
+
+- [Chapter 18. Two perfect negotiators](chapitre18/README.md) -- *In progress*
+- [Chapter 19. The program learns to negotiate](chapitre19/README.md) -- *In progress*
+- [Chapter 20. The other side has a secret](chapitre20/README.md) -- *In progress*
+- [Chapter 21. Guessing the habits](chapitre21/README.md) -- *In progress*
+
+## [Part IX: The real world](partie9/README.md)
+
+And facing real sellers?
+
+- [Chapter 22. What real sellers do](chapitre22/README.md) -- *In progress*
+- [Chapter 23. A network that answers like them](chapitre23/README.md) -- *In progress*
+- [Chapter 24. Searching in a learned world](chapitre24/README.md) -- *In progress*
+- [Chapter 25. And in real life?](chapitre25/README.md) -- *In progress*
+
+## Conclusion
+
+- [Back to the bike](conclusion/README.md) -- *In progress*
+
+## Appendices
+
+- [Three supplements](annexes/README.md) -- *In progress*
