@@ -223,3 +223,7 @@ Pour faire :
 - [Préparer un achat](docs/how-to/preparer-un-achat.md) -- demander conseil au programme, et savoir jusqu'où le croire
 - [Apprendre de votre historique](docs/how-to/apprendre-de-votre-historique.md) -- appliquer la méthode à vos devis et à vos achats passés
 - [Référence des interfaces](docs/reference/interfaces-evaluator.md) -- contrats et spécifications
+
+## Licence
+
+Le code, programmes du livre compris, est sous licence [MIT](LICENSE). Le texte et les figures du livre (`docs/livre` et `docs/en/livre`) sont sous licence [Creative Commons BY-SA 4.0](docs/livre/LICENSE).

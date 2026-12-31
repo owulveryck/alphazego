@@ -32,5 +32,6 @@ layout: base
 <main id="contenu" class="livre">
 {{ text | split: '</h1>' | last | replace: '<table>', '<div class="scroll"><table>' | replace: '</table>', '</table></div>' }}
 {% if found %}<nav class="suite" aria-label="{% if en %}Nearby pages{% else %}Pages voisines{% endif %}">{% if previous %}<p>{% if en %}Previous{% else %}Avant{% endif %}<br>{{ previous }}</a></p>{% endif %}{% if next %}<p>{% if en %}Next{% else %}Ensuite{% endif %}<br>{{ next }}</a></p>{% endif %}</nav>{% endif %}
-<footer><a href="https://github.com/{{ site.repository }}/blob/main/docs/{{ page.path }}">{% if en %}View or fix this page on GitHub{% else %}Voir ou corriger cette page sur GitHub{% endif %}</a></footer>
+<footer><p>{% if en %}Text and figures: Olivier Wulveryck, under the <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.en">Creative Commons BY-SA 4.0</a> license. Programs: <a href="https://github.com/{{ site.repository }}/blob/main/LICENSE">MIT</a> license.{% else %}Texte et figures&nbsp;: Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes&nbsp;: licence <a href="https://github.com/{{ site.repository }}/blob/main/LICENSE">MIT</a>.{% endif %}</p>
+<a href="https://github.com/{{ site.repository }}/blob/main/docs/{{ page.path }}">{% if en %}View or fix this page on GitHub{% else %}Voir ou corriger cette page sur GitHub{% endif %}</a></footer>
 </main>

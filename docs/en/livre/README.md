@@ -8,6 +8,8 @@ A bike is listed at €1,000. What price should you offer? The book asks this qu
 
 **Who is it for?** Someone who can read Go. No knowledge of artificial intelligence or economics is needed: each technical word is explained the first time it appears, with an example.
 
+**What can you do with it?** The text and the figures are under the [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.en) license. You can share and modify them, even to sell them, on two conditions: credit the author, and keep the same license. **For example**, you can translate a chapter for your classes, if you say where it comes from, if you indicate your changes, and if your translation is under this license too. The programs are under the [MIT](https://github.com/owulveryck/alphazego/blob/main/LICENSE) license: you can reuse them in your projects, as long as you keep the license notice.
+
 ## Introduction
 
 - [A bike at €1,000](introduction/README.md) -- *In progress*

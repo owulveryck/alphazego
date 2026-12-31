@@ -100,6 +100,7 @@ details{border-block:1px solid var(--line);margin-block:18px!important}summary{f
 /* la simulation tient dans la hauteur de l'écran : l'arbre à gauche, le texte et les boutons à droite */
 #sim #tree{max-height:max(250px,calc(100svh - 400px))}
 @media(min-width:760px){#sim{display:grid;grid-template:auto auto 1fr auto/minmax(0,1fr) clamp(290px,36%,340px);column-gap:26px;padding:18px 24px}#sim #tree{grid-area:1/1/4/2;max-height:max(300px,calc(100svh - 190px))}#sim .geste{grid-area:1/2;min-height:8.8em}#sim #say{grid-area:2/2;min-height:2.8em;margin:6px 0 10px}#sim .ctl{grid-area:3/2;align-content:start;gap:8px}#sim .ctl button{padding-inline:13px}#sim figcaption{grid-area:4/1/5/3;max-width:none;width:auto;margin:10px 0 0}}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
 </style></head><body>
 <header><div class="in">
 <p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie II, chapitre 4 (brouillon) · <a href="../../en/livre/chapitre4/" hreflang="en" lang="en">English</a></p>
@@ -538,6 +539,7 @@ go run ./decision/board/samples/tictactoe/cmd</code></pre></div>
 <li id="n3">Levente Kocsis et Csaba Szepesvári, <a href="https://doi.org/10.1007/11871842_29">« Bandit Based Monte-Carlo Planning »</a>, <em>ECML</em>, 2006. Ils appliquent UCB1 à chaque carrefour, sous le nom d'<em>UCT</em>, et montrent que la probabilité de se tromper tend vers zéro. <a href="#r3" aria-label="Retour au texte, note 3">Retour</a></li>
 </ol>
 <nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre3/">Chapitre 3. Essayer pour savoir</a></p><p>Ensuite<br><a href="../partie3/">Partie III : Le jeu</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
 </main>
 <script>
 {

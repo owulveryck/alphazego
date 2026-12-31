@@ -8,6 +8,8 @@ Un vélo est affiché 1 000 €. Quel prix proposer ? Le livre pose cette questi
 
 **Pour qui ?** Une personne qui sait lire du Go. Aucune connaissance en intelligence artificielle ou en économie n'est nécessaire : chaque mot technique est expliqué à sa première apparition, avec un exemple.
 
+**Que pouvez-vous en faire ?** Le texte et les figures sont sous licence [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Vous pouvez les partager et les modifier, même pour les vendre, à deux conditions : citer l'auteur, et garder la même licence. **Par exemple**, vous pouvez traduire un chapitre pour vos cours, si vous dites d'où il vient, si vous signalez vos changements, et si votre traduction est elle aussi sous cette licence. Les programmes sont sous licence [MIT](https://github.com/owulveryck/alphazego/blob/main/LICENSE) : vous pouvez les réutiliser dans vos projets, en gardant la mention de la licence.
+
 ## Introduction
 
 - [Un vélo à 1 000 €](introduction/README.md) -- *In progress*
