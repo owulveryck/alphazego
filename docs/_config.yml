@@ -21,3 +21,13 @@ defaults:
     values: {lang: en}
   - scope: {path: "en/README.md"}
     values: {layout: home}
+  # Le livre a sa mise en page. Un chapitre écrit est un index.html, servi tel quel ;
+  # un chapitre en attente est un README.md, à supprimer quand index.html arrive.
+  - scope: {path: "livre"}
+    values: {layout: livre}
+  - scope: {path: "en/livre"}
+    values: {layout: livre}
+  - scope: {path: "livre/plan.md"}
+    values: {layout: default}
+  - scope: {path: "en/livre/plan.md"}
+    values: {layout: default}

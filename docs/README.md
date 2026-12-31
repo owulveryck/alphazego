@@ -11,6 +11,12 @@ Il est fait de quatre couches :
 
 La [page d'accueil du site](https://owulveryck.github.io/alphazego/) les montre à l'œuvre sur un exemple. Cette documentation suit la [structure Divio](https://docs.divio.com/documentation-system/).
 
+## Le livre
+
+Le même chemin, raconté depuis le début, pour qui découvre le sujet.
+
+- [Décider : du joueur au négociateur](livre/README.md) -- Un livre en cours d'écriture : le sommaire complet, et deux chapitres à lire sur vingt-cinq
+
 ## Tutoriels
 
 Apprendre en construisant, étape par étape.

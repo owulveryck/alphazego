@@ -96,6 +96,7 @@ details{border-block:1px solid var(--line);margin-block:18px!important}summary{f
 .trace td:nth-child(4),.trace td:nth-child(5){font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
 @media(max-width:760px){.four{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.duo td:nth-child(2)::before{content:"La maison : "}.duo td:nth-child(3)::before{content:"Le morpion : "}.house .w{font-size:21px}.house .c{font-size:35px}.house .n{font-size:21px}.house .h{font-size:22px}.house .k{font-size:25px}.geste{font-size:17px;min-height:8.8em}#huit .geste{min-height:8em}.trace td:first-child::before{content:"Essai "}.trace td:nth-child(4),.trace td:nth-child(5){display:inline-block!important;margin-right:18px}.trace td:nth-child(4)::before{content:"A : ";font-weight:400}.trace td:nth-child(5)::before{content:"B : ";font-weight:400}.trace td:nth-child(5):empty{display:none}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
 </style></head><body>
 <header><div class="in">
 <p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie II, chapitre 4 (brouillon) · <a href="../../en/livre/chapitre4/" hreflang="en" lang="en">English</a></p>
@@ -533,6 +534,7 @@ go run ./decision/board/samples/tictactoe/cmd</code></pre></div>
 <li id="n2">Rémi Coulom, <a href="https://doi.org/10.1007/978-3-540-75538-8_7">« Efficient Selectivity and Backup Operators in Monte-Carlo Tree Search »</a>, <em>Computers and Games</em>, 2006. L'article qui a donné son nom à la méthode, pour le jeu de go. Pour un tour d'horizon : Cameron Browne et neuf coauteurs, <a href="https://doi.org/10.1109/TCIAIG.2012.2186810">« A Survey of Monte Carlo Tree Search Methods »</a>, 2012. <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
 <li id="n3">Levente Kocsis et Csaba Szepesvári, <a href="https://doi.org/10.1007/11871842_29">« Bandit Based Monte-Carlo Planning »</a>, <em>ECML</em>, 2006. Ils appliquent UCB1 à chaque carrefour, sous le nom d'<em>UCT</em>, et montrent que la probabilité de se tromper tend vers zéro. <a href="#r3" aria-label="Retour au texte, note 3">Retour</a></li>
 </ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre3/">Chapitre 3. Essayer pour savoir</a></p><p>Ensuite<br><a href="../partie3/">Partie III : Le jeu</a></p></nav>
 </main>
 <script>
 {

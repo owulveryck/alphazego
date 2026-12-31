@@ -174,6 +174,8 @@ livre/                             Les programmes du livre, un dossier par chapi
 
 **[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**, ou [en anglais](https://owulveryck.github.io/alphazego/en/). GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
+**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et deux chapitres sont à lire.
+
 Pour commencer :
 
 - [Le morpion pas à pas](docs/tutorials/morpion-pas-a-pas.md) -- écrire les règles, puis jouer contre l'IA

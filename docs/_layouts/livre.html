@@ -1,0 +1,36 @@
+---
+layout: base
+---
+{%- comment -%} Les pages du livre. L'ordre de lecture vient du sommaire, livre/README.md : ses liens, à partir du premier titre ##. {%- endcomment -%}
+{%- assign en = false -%}{%- assign home = "/" -%}{%- if page.lang == "en" -%}{%- assign en = true -%}{%- assign home = "/en/" -%}{%- endif -%}
+{%- assign book = home | append: "livre/" -%}
+{%- assign here = page.url | relative_url -%}
+{%- assign index = site.pages | where: "url", book | first -%}
+{%- assign parts = index.content | markdownify | split: '<h2' -%}
+{%- assign found = false -%}
+{%- for part in parts offset: 1 -%}
+  {%- assign links = part | split: '<a ' -%}
+  {%- for item in links offset: 1 -%}
+    {%- assign link = item | split: '</a>' | first | prepend: '<a ' -%}
+    {%- assign href = link | split: 'href="' | last | split: '"' | first -%}
+    {%- if href == here -%}
+      {%- assign found = true -%}
+    {%- elsif found == false -%}
+      {%- assign previous = link -%}
+    {%- elsif next == nil -%}
+      {%- assign next = link -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- comment -%} Des espaces insécables, pour qu'un « : » ne commence jamais une ligne. {%- endcomment -%}
+{%- assign text = content | replace: ' :', '&nbsp;:' | replace: ' ?', '&nbsp;?' | replace: '« ', '«&nbsp;' | replace: ' »', '&nbsp;»' -%}
+{%- assign title = text | split: '</h1>' | first -%}
+<header class="livre-tete">
+<p><a href="{{ home | relative_url }}">AlphaZeGo</a>{% unless page.url == book %}<a href="{{ book | relative_url }}">{% if en %}Deciding: from player to negotiator{% else %}Décider&nbsp;: du joueur au négociateur{% endif %}</a>{% endunless %}{% include langue.html %}</p>
+{{ title }}</h1>
+</header>
+<main id="contenu" class="livre">
+{{ text | split: '</h1>' | last | replace: '<table>', '<div class="scroll"><table>' | replace: '</table>', '</table></div>' }}
+{% if found %}<nav class="suite" aria-label="{% if en %}Nearby pages{% else %}Pages voisines{% endif %}">{% if previous %}<p>{% if en %}Previous{% else %}Avant{% endif %}<br>{{ previous }}</a></p>{% endif %}{% if next %}<p>{% if en %}Next{% else %}Ensuite{% endif %}<br>{{ next }}</a></p>{% endif %}</nav>{% endif %}
+<footer><a href="https://github.com/{{ site.repository }}/blob/main/docs/{{ page.path }}">{% if en %}View or fix this page on GitHub{% else %}Voir ou corriger cette page sur GitHub{% endif %}</a></footer>
+</main>
