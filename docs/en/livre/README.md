@@ -1,6 +1,6 @@
-# Book outline: from tic-tac-toe to haggling
+# Book outline: from playing to deciding
 
-**Working title**: *From tic-tac-toe to haggling. Building in Go, brick by brick, a program that learns to negotiate.*
+**Working title**: *From playing to deciding. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
 This is a working outline: the book is not written.
 

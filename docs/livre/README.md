@@ -1,6 +1,6 @@
-# Plan du livre : du morpion au marchandage
+# Plan du livre : de jouer à décider
 
-**Titre provisoire** : *Du morpion au marchandage. Construire en Go, brique par brique, un programme qui apprend à négocier.*
+**Titre provisoire** : *De jouer à décider. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
 Ceci est un plan de travail : le livre n'est pas écrit.
 
