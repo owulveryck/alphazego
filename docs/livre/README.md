@@ -80,7 +80,7 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 **Vers le chapitre 5.** Sur le papier, tout marche. Pour en faire un programme, il manque des règles à explorer. Prenons les plus simples possibles.
 
-*Matière : [l'algorithme MCTS](../explanation/mcts.md).*
+*Matière : [l'algorithme MCTS](../explanation/mcts.md). Le programme, une petite maison où deux joueurs ouvrent des portes, est dans `livre/chapitre04`.*
 
 ## Partie III : Le jeu
 

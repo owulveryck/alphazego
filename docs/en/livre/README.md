@@ -80,7 +80,7 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 **Toward chapter 5.** On paper, everything works. To make a program out of it, we need rules to explore. Let's take the simplest ones possible.
 
-*Material: [the MCTS algorithm](../explanation/mcts.md).*
+*Material: [the MCTS algorithm](../explanation/mcts.md). The program, a small house where two players open doors, is in `livre/chapitre04`.*
 
 ## Part III: The game
 
