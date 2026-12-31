@@ -99,6 +99,14 @@ All the situations that can be met in a game, and the paths that lead from one t
 
 A program that plays a whole game: at each turn, it looks for the best move, then plays it. **For example**, the engine of chapter 6 connects MCTS to the rules of tic-tac-toe. [Chapter 6 of the book](../livre/chapitre6/index.html#gestes), [Wikipedia](https://en.wikipedia.org/wiki/Chess_engine) for chess.
 
+### Referee
+
+A program that knows every perfect move of a game, and uses them to grade an engine. It takes a game small enough to be computed in full. **For example**, in tic-tac-toe, the referee gives 99.7 out of 100 to the engine of the book with 1,000 trials per move, and 40 to a player who answers at random. [Chapter 7 of the book](../livre/chapitre7/index.html#arbitre).
+
+### Transposition
+
+The same board, reached by another path. **For example**, in tic-tac-toe, "cross in 1, circle in 5, cross in 9" and "cross in 9, circle in 5, cross in 1" lead to the same board. Sharing one line between two paths takes care: the result may go back up the wrong one. [Chapter 7 of the book](../livre/chapitre7/index.html#erreur2), [Wikipedia](https://en.wikipedia.org/wiki/Transposition_table).
+
 ### Perft
 
 A test of the rules of a game, which comes from chess programs: we count every possible sequence of moves, and compare with the expected number. **For example**, in tic-tac-toe, there are 9 first moves, 72 sequences of two moves, and 549,945 sequences in all. [Chapter 5 of the book](../livre/chapitre5/index.html#compter), [Chess Programming Wiki](https://www.chessprogramming.org/Perft).
