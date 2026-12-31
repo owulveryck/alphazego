@@ -1,6 +1,6 @@
 # Partie I : Décider
 
-> **In progress.** Cette partie est en cours d'écriture. Le chapitre 1 est à lire, en brouillon. La page du chapitre 2 dit ce qu'il contiendra.
+> **À lire, en brouillon.** Les deux chapitres de cette partie sont écrits.
 
 **La question :** qu'est-ce qu'une décision ?
 
@@ -9,4 +9,4 @@
 ## Les chapitres
 
 - [Chapitre 1. Qu'est-ce qu'une décision ?](../chapitre1/index.html) -- *À lire, en brouillon*
-- [Chapitre 2. Tout calculer, et pourquoi cela ne suffit pas](../chapitre2/README.md) -- *In progress*
+- [Chapitre 2. Tout calculer, et pourquoi cela ne suffit pas](../chapitre2/index.html) -- *À lire, en brouillon*

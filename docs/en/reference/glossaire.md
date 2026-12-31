@@ -69,7 +69,19 @@ The **curiosity** setting in PUCT. When it is small, the search insists on what 
 
 ### Minimax
 
-The perfect way to play a game where one side wins what the other loses: choose the move that leaves the opponent the least chance, assuming they give their best answer. **For example**, in tic-tac-toe, two perfect players always draw. [Wikipedia](https://en.wikipedia.org/wiki/Minimax).
+The perfect way to play a game where one side wins what the other loses: choose the move that guarantees the best result, even if the opponent gives their best answer. We start from the endings and work back: the largest score when it is your turn, the smallest when it is the other side's. **For example**, in tic-tac-toe, two perfect players always draw. [Chapter 2 of the book](../livre/chapitre2/index.html#remonter), [Wikipedia](https://en.wikipedia.org/wiki/Minimax).
+
+### Perfect move
+
+A move after which you can still obtain as good a result as before, even against an opponent who never makes a mistake. There can be several. **For example**, in tic-tac-toe, all nine squares of the empty board are perfect moves: the draw remains guaranteed. [Chapter 2 of the book](../livre/chapitre2/index.html#parfait).
+
+### Position
+
+A board that can be met in a game. Counting the positions gives an idea of the work needed to compute everything. **For example**, tic-tac-toe has 5,478 of them, and Go about 10^170, a 1 followed by 170 zeros. [Chapter 2 of the book](../livre/chapitre2/index.html#compter).
+
+### Recursive function
+
+A function that calls itself. **For example**, to give a score to a situation, minimax asks for the score of the situations that follow, which ask the same question of theirs, down to the endings. [Chapter 2 of the book](../livre/chapitre2/index.html#code), [Wikipedia](https://en.wikipedia.org/wiki/Recursion_(computer_science)).
 
 ## The neural network
 
