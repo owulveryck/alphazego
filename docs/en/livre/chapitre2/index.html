@@ -119,6 +119,9 @@ textarea{width:100%;font:17px/1.45 Figtree,sans-serif;color:var(--ink);backgroun
 .ctl.mode legend{font:600 16px/1.3 var(--title);padding:0;margin-bottom:8px}
 .large{overflow-x:auto}.glisse{display:none}#dessin,#velos{max-width:none}
 @media(max-width:600px){.large svg{width:640px}.large .k{font-size:19px}.glisse{display:block;font:600 15px/1.4 var(--title);margin:8px 0 0}}
+/* l'arbre des six suites tient dans la hauteur de l'écran, avec son texte et ses boutons */
+#suites #arbre{max-height:max(300px,calc(100svh - 310px))}
+@media(min-width:760px){#suites{display:grid;grid-template:auto auto 1fr/minmax(0,1fr) clamp(240px,32%,300px);column-gap:28px}#suites #arbre{grid-area:1/1/4/2;max-height:max(400px,calc(100svh - 130px))}#suites #pas{grid-area:1/2;min-height:7em}#suites .ctl{grid-area:2/2;margin-top:4px}#suites figcaption{grid-area:3/2;margin:18px 0 0}}
 .suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
 </style></head><body>
 <header><div class="in">
@@ -140,7 +143,7 @@ textarea{width:100%;font:17px/1.45 Figtree,sans-serif;color:var(--ink);backgroun
 
 <h2 id="fins">Looking at every ending</h2>
 <p>You have three choices. Two squares are then left, so two possible replies. Then only one is left. That makes six continuations:</p>
-<figure class="panel"><p id="pas" class="say" aria-live="polite"></p><svg id="arbre" class="fig" viewBox="0 0 622 654" role="img" aria-label="The tree of the six continuations. If you play in 1, you win whatever the reply. If you play in 3 or in 4, the other side plays in 1 and wins, otherwise you win."></svg>
+<figure class="panel" id="suites"><p id="pas" class="say" aria-live="polite"></p><svg id="arbre" class="fig" viewBox="0 0 622 654" role="img" aria-label="The tree of the six continuations. If you play in 1, you win whatever the reply. If you play in 3 or in 4, the other side plays in 1 and wins, otherwise you win."></svg>
 <div class="ctl"><button id="avance" type="button" class="main">Next step</button><button id="recule" type="button">Previous step</button></div>
 <figcaption>The tree is read from left to right, and computed from right to left. The coloured square is the one that has just been played.</figcaption></figure>
 <p>Let's first give a score to each ending: <strong>1</strong> if you win, <strong>0</strong> for a draw, <strong>-1</strong> if you lose. Here, four endings out of six are wins.</p>
