@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). Seven chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), and [chapter 7, "It plays, but does it play well?"](chapitre7/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and seven chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), and [chapter 7, "It plays, but does it play well?"](chapitre7/index.html).
 
 ## The idea
 
@@ -27,6 +27,8 @@ One rule holds the story together: **no brick arrives before its absence has mad
 Under each chapter, the *Material* line says what already exists in the repository.
 
 ## Introduction: a bike at €1,000
+
+[Read the draft of the introduction](introduction/index.html)
 
 **In this introduction, we will see how** an ordinary question, "how much should I offer?", hides a hard problem. An offer that is too high costs money, an offer that is too low may drive the seller away, and the right answer depends on what they say next.
 

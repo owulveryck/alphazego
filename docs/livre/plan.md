@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Sept chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), et [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et sept chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), et [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html).
 
 ## L'idée
 
@@ -27,6 +27,8 @@ Une règle tient le récit : **aucune brique n'arrive avant que son absence n'ai
 Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le dépôt.
 
 ## Introduction : un vélo à 1 000 €
+
+[Lire le brouillon de l'introduction](introduction/index.html)
 
 **Dans cette introduction, nous allons voir comment** une question ordinaire, « combien proposer ? », cache un problème difficile. Une offre trop haute coûte de l'argent, une offre trop basse peut faire fuir le vendeur, et la bonne réponse dépend de ce qu'il dira ensuite.
 
