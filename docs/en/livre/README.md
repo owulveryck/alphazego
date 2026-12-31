@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline. Only one chapter is written, as a draft: [chapter 3, "Trying in order to know"](chapitre3/index.html).
+This is a working outline. Two chapters are written, as drafts: [chapter 3, "Trying in order to know"](chapitre3/index.html), and [chapter 4, "A growing tree"](chapitre4/index.html).
 
 ## The idea
 
@@ -73,6 +73,8 @@ Under each chapter, the *Material* line says what already exists in the reposito
 *Material: [UCB1 and its worked example](../reference/formules.md#ucb1-upper-confidence-bound-1). The restaurant program is in `livre/chapitre03`.*
 
 ### Chapter 4. A growing tree
+
+[Read the draft of the chapter](chapitre4/index.html)
 
 **In this chapter, we will see how** [MCTS](../reference/glossaire.md#mcts), Monte Carlo tree search, repeats four actions: go down to a promising branch, add a move to it, finish the game at random, then carry the result back up. We will run the first trials by hand, counters included.
 

@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail. Un seul chapitre est écrit, en brouillon : [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html).
+Ceci est un plan de travail. Deux chapitres sont écrits, en brouillon : [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), et [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html).
 
 ## L'idée
 
@@ -73,6 +73,8 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 *Matière : [UCB1 et son exemple chiffré](../reference/formules.md#ucb1-upper-confidence-bound-1). Le programme des restaurants est dans `livre/chapitre03`.*
 
 ### Chapitre 4. Un arbre qui pousse
+
+[Lire le brouillon du chapitre](chapitre4/index.html)
 
 **Dans ce chapitre, nous allons voir comment** [MCTS](../reference/glossaire.md#mcts), la recherche arborescente Monte Carlo, répète quatre gestes : descendre vers une branche prometteuse, y ajouter un coup, finir la partie au hasard, puis remonter le résultat. Nous déroulerons les premiers essais à la main, compteurs compris.
 
