@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). Six chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), and [chapter 6, "The program plays"](chapitre6/index.html).
+This is a working outline, next to the [contents of the book](README.md). Seven chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), and [chapter 7, "It plays, but does it play well?"](chapitre7/index.html).
 
 ## The idea
 
@@ -116,13 +116,15 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 ### Chapter 7. It plays, but does it play well?
 
+[Read the draft of the chapter](chapitre7/index.html)
+
 **In this chapter, we will see how** to check a search. We will start from two real mistakes in this project, fixed in March 2026. The first one gave the win to the wrong player: the one whose turn it is, instead of the one who has just played. The second one shared the same node between several paths, and the result went back up the wrong one. With the first one, the program compiled and ran without reporting anything. Yet the project stopped for two years, on a commit named "event worse".
 
-**At the end of the chapter, you will have** a referee: the full computation of tic-tac-toe, which knows every perfect move. It grades the engine: 92% of perfect moves with only 30 trials, on the positions where a mistake is possible.
+**At the end of the chapter, you will have** a referee: the full computation of tic-tac-toe, which knows every perfect move. It grades the engine: 93% of perfect moves with only 30 trials, on the positions where a mistake is possible. And three rules to spot a mistake, even when there is no referee any more.
 
 **Toward chapter 8.** The engine is right. But it is full of tic-tac-toe details, and the bike does not have nine squares. Do we have to rewrite everything?
 
-*Material: commits [`cba5ed2`](https://github.com/owulveryck/alphazego/commit/cba5ed2) and [`3c55fa9`](https://github.com/owulveryck/alphazego/commit/3c55fa9), [the positions and the perfect moves](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation). The code of the first mistake is in the history. The second is only known from the message of the second commit: it has to be rebuilt.*
+*Material: commits [`cba5ed2`](https://github.com/owulveryck/alphazego/commit/cba5ed2) and [`3c55fa9`](https://github.com/owulveryck/alphazego/commit/3c55fa9), [the positions and the perfect moves](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation). The code of the first mistake is in the history. The second is only known from the message of the second commit: it has been rebuilt. The program is in `livre/chapitre07`.*
 
 ## Part IV: The abstraction
 
@@ -344,7 +346,6 @@ Most of the material exists. What is missing:
 
 | Chapter | To be created |
 |---|---|
-| 7 | The second mistake, to be rebuilt, and the measurement of what each one costs |
 | 10 | The program that measures the success rate on the sliding puzzle |
 | 12 | The puzzle's evaluator, and the measurement of what it changes |
 

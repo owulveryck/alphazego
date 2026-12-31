@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Six chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), et [le chapitre 6, « Le programme joue »](chapitre6/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Sept chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), et [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html).
 
 ## L'idée
 
@@ -116,13 +116,15 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 ### Chapitre 7. Il joue, mais joue-t-il bien ?
 
+[Lire le brouillon du chapitre](chapitre7/index.html)
+
 **Dans ce chapitre, nous allons voir comment** vérifier une recherche. Nous partirons de deux vraies erreurs de ce projet, corrigées en mars 2026. La première donnait la victoire au mauvais joueur : à celui dont c'est le tour, au lieu de celui qui vient de jouer. La seconde partageait un même nœud entre plusieurs chemins, et le résultat remontait par le mauvais. Avec la première, le programme compilait et tournait sans rien signaler. Le projet s'est pourtant arrêté deux ans, sur un commit nommé « event worse ».
 
-**À la fin du chapitre, vous aurez** un arbitre : le calcul complet du morpion, qui connaît tous les coups parfaits. Il donne sa note au moteur : 92 % de coups parfaits avec seulement 30 essais, sur les positions où l'on peut se tromper.
+**À la fin du chapitre, vous aurez** un arbitre : le calcul complet du morpion, qui connaît tous les coups parfaits. Il donne sa note au moteur : 93 % de coups parfaits avec seulement 30 essais, sur les positions où l'on peut se tromper. Et trois règles pour repérer une erreur, même quand il n'y aura plus d'arbitre.
 
 **Vers le chapitre 8.** Le moteur est juste. Mais il est rempli de détails du morpion, et le vélo n'a pas neuf cases. Faut-il tout réécrire ?
 
-*Matière : les commits [`cba5ed2`](https://github.com/owulveryck/alphazego/commit/cba5ed2) et [`3c55fa9`](https://github.com/owulveryck/alphazego/commit/3c55fa9), [les positions et les coups parfaits](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation). Le code de la première erreur est dans l'historique. La seconde n'est connue que par le message du second commit : elle est à reconstituer.*
+*Matière : les commits [`cba5ed2`](https://github.com/owulveryck/alphazego/commit/cba5ed2) et [`3c55fa9`](https://github.com/owulveryck/alphazego/commit/3c55fa9), [les positions et les coups parfaits](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation). Le code de la première erreur est dans l'historique. La seconde n'est connue que par le message du second commit : elle est reconstituée. Le programme est dans `livre/chapitre07`.*
 
 ## Partie IV : L'abstraction
 
@@ -344,7 +346,6 @@ L'essentiel de la matière existe. Il manque :
 
 | Chapitre | À créer |
 |---|---|
-| 7 | La seconde erreur, à reconstituer, et la mesure de ce que chacune coûte |
 | 10 | Le programme qui mesure les réussites au taquin |
 | 12 | L'évaluateur du taquin, et la mesure de ce qu'il change |
 

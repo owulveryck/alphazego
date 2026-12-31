@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>It plays, but does it play well? | AlphaZeGo</title>
+<meta name="description" content="How to know whether a game engine is wrong when nothing reports it: two real mistakes, a referee that knows every perfect move of tic-tac-toe, and three rules for what comes next.">
+<link rel="alternate" hreflang="fr" href="https://owulveryck.github.io/alphazego/livre/chapitre7/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Deciding: from player to negotiator</a>. Part III, chapter 7 (draft) · <a href="../../../livre/chapitre7/" hreflang="fr" lang="fr">Français</a></p>
+<h1>It plays, but does it play well?</h1>
+<div class="goals">
+<p><b>In this chapter, we will see how</b> to check a search. We will start from two real mistakes of this project, which nothing reported, and draw rules from them.</p>
+<p><b>At the end of the chapter, you will have</b> a referee: a program that knows every perfect move of tic-tac-toe, and that grades the engine. And three rules to spot a mistake, even when there is no referee any more.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 240" role="img" aria-label="Three graded exam papers. Correct engine: 99.7 out of 100. First mistake: 1.9 out of 100. Second mistake: 78.4 out of 100."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#histoire">The story</a><a href="#erreur1">First mistake</a><a href="#erreur2">Second mistake</a><a href="#hasard">A poor judge</a><a href="#arbitre">The referee</a><a href="#resultats">The results</a><a href="#sim">Your turn</a><a href="#controles">Three rules</a><a href="#suite">What comes next</a><a href="#tester">Try it</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="histoire">"Event worse"</h2>
+<p>I started this project in February 2024, with a tic-tac-toe engine like the one of chapter 6. It compiled, it proposed moves, and it played badly. On February 27, I saved one last attempt, with this message: <em>"event worse"</em><sup><a href="#n1" id="r1">1</a></sup>. I meant to write "even worse". And I left the project aside, for two years.</p>
+<p>For this book, I took this version out again, and made it play 300 games against an opponent who chooses their moves at random. <strong>It loses 282 of them.</strong> A program that also played at random would lose fewer than half. So this one does not play badly out of weakness: it searches, diligently, for the bad moves.</p>
+<p>In March 2026, I came back to the project, and fixed several defects. Two of them interest us, because they are the hardest to see: the program does not stop, prints no message, and always proposes an allowed move.</p>
+<h3>Why go back to these mistakes?</h3>
+<p>The purpose of this chapter is not to point at defects. It is to <strong>understand how a strategy can drift away from winning without anything reporting it</strong>, and to set rules to notice it.</p>
+<p>For in tic-tac-toe, we are lucky: every perfect move can be computed. So we can always know whether the engine makes a mistake. In the rest of the book, we will no longer have this means. For example, in a real negotiation, nobody can tell us what the perfect price to offer was. If our program then takes a wrong path, who will warn us?</p>
+<p>That is why we set the rules now, while we can still check that they work. We have what we need for that: two known mistakes, and a game whose solution can be computed. So let's put these mistakes back, one by one, into the engine of chapter 6.</p>
+
+<h2 id="erreur1">First mistake: whose win is it?</h2>
+<p>In the fourth action, the result goes back up. Each line of the notebook must count the points <strong>of the player who made this move</strong>. Here is what I had written in 2024:</p>
+<div class="src"><pre><code>if n.state.CurrentPlayer() == result {
+	n.wins += 1
+}</code></pre></div>
+<p><code>result</code> is the winner, and <code>CurrentPlayer()</code> is the player <em>whose turn it is</em>. At first sight, all is well: we compare the winner with a player, and count their win. But which player?</p>
+<p>Let's take an example. You play in 3, and that makes you win. Once your mark is down, it is the other side's turn. The line "square 3" asks: is the winner the one whose turn it is? No, it is you. So it counts nothing. And when you lose, it counts a win.</p>
+<figure><svg id="tour" class="fig" viewBox="0 0 720 234" role="img" aria-label="The circles play in 3 and win. The correct engine asks who has just played: the circles, one more point. The 2024 version asks whose turn it is: the crosses, nothing."></svg>
+<figcaption>The circles have just won by playing in 3. The right question is about the past: who made this move? The mistake is about the future: whose turn is it?</figcaption></figure>
+<p>So the points are reversed. The engine searches carefully, and keeps the moves that make <strong>the opponent</strong> win. Let's take the board of chapter 6 again, where you have to block in 3:</p>
+<figure><svg id="carnets" class="fig" viewBox="0 0 720 262" role="img" aria-label="Correct engine: square 3 has 711 trials out of 1,000, it blocks. First mistake: square 8 has 649 trials and 87% of the points, square 3 only 35 trials."></svg>
+<figcaption>Two notebooks for the same board, after 1,000 trials. It is the circles' turn. In each square: the number of trials, then the share of points counted. Pink frame: the move chosen.</figcaption></figure>
+<p>With the first mistake, the engine chooses square 8: that is where the crosses win the most. We ran it 300 times on this board, and it never blocked.</p>
+<p>There is worse. Usually, giving more time to a search improves it. Here, it is the opposite: <strong>the more it thinks, the better it finds the bad move</strong>. Faced with a program that plays badly, one is tempted to increase the number of trials. That was exactly the wrong thing to do.</p>
+
+<h2 id="erreur2">Second mistake: one line for two paths</h2>
+<p>The second mistake starts from a good idea. In tic-tac-toe, we often reach the same board by different paths. Cross in 1, circle in 5, cross in 9; or cross in 9, circle in 5, cross in 1: in the end, the board is identical. There are 549,945 paths, but only 5,478 different boards. Why keep two lines for the same board? Let's share it, and each path will benefit from the trials of the other.</p>
+<figure><svg id="partage" class="fig" viewBox="0 0 720 350" role="img" aria-label="Two paths reach the same board: 1, 5, 9 at the top, and 9, 5, 1 at the bottom. They share a single line. The trial goes down along the bottom, but the result goes back up along the top, because the line has only one parent."></svg>
+<figcaption>The trial went down the bottom path, in pink. The result goes back up the top one, in purple: that is where the shared line was first created.</figcaption></figure>
+<p>Where is the mistake? Remember the <code>parent</code> field: each line knows <em>which line</em> it comes from, and that is the way the result goes back up. But it has <strong>only one</strong> parent, the one of the path that created it. When we arrive by the other path, we go down on one side, and back up on the other.</p>
+<p>The lines at the bottom are then not updated. Their number of trials does not grow. And for UCB1, a line that has been tried little deserves curiosity: the engine goes back there again and again, without it showing in the notebook. Meanwhile, the lines at the top receive results that are not theirs.</p>
+<p>At first, the paths rarely cross, and almost nothing happens. We counted, starting from an empty board: after 100 trials, 1% of the results went back up the wrong path. After 300 trials, 32%. After 1,000 trials, <strong>78%</strong>.</p>
+<p>The cure is simple: one line per path, even if two lines show the same board. That is what chapter 6 does. It is possible to share lines without going wrong, but it takes another way of going back up<sup><a href="#n2" id="r2">2</a></sup>.</p>
+<p>An honest clarification: the first mistake is still visible in the history of the project. The second one only left a sentence there, in the message of the fix. So I rebuilt it from this sentence.</p>
+
+<h2 id="hasard">Chance is a poor judge</h2>
+<p>How could these mistakes have been seen? Let's start with the test of chapter 6: 1,000 games against a random player, with 100 trials per move.</p>
+<table class="num"><thead><tr><th>Engine</th><th>Won</th><th>Drawn</th><th>Lost</th></tr></thead><tbody>
+<tr><td>Correct</td><td>925</td><td>59</td><td>16</td></tr><tr><td>First mistake</td><td>31</td><td>57</td><td>912</td></tr><tr class="hot"><td>Second mistake</td><td>854</td><td>116</td><td>30</td></tr></tbody></table>
+<p>The first mistake shows at once. Provided that you run the experiment: after two or three games played by hand, you only conclude that "the program is weak".</p>
+<p>The second goes almost unnoticed. 854 wins out of 1,000 looks like a good engine. Without the line above to compare with, who would look for a mistake? <strong>Beating a weak opponent does not prove that you play well.</strong> We need a stricter judge.</p>
+
+<h2 id="arbitre">A referee that knows everything</h2>
+<p>Tic-tac-toe is small enough to be computed in full. We already know how to do it: it is the minimax of <a href="../chapitre2/">chapter 2</a>. We start from the ends of the games, and go back up, assuming that each side plays as well as possible.</p>
+<p>Only one thing changes. In chapter 2, the score was always seen by you: we took the largest when it was your turn, the smallest when it was the other side's. Here, it is seen by <strong>the player whose turn it is</strong>. The method is the same, and the code is shorter. The score is <strong>1</strong> if they are sure to be able to win, <strong>0</strong> if both sides can secure a draw, <strong>-1</strong> if they will lose against a perfect player.</p>
+<div class="src"><pre><code>func solve(b Board) int {
+	if b.Winner() != Nobody {
+		return -1 // the other side has just lined up three signs
+	}
+	if b.Over() {
+		return 0 // a draw
+	}
+	best := -1
+	for _, cell := range b.Moves() {
+		best = max(best, -solve(b.Play(cell)))
+	}
+	return best
+}</code></pre></div>
+<p>Everything is in the minus sign. <code>solve(b.Play(cell))</code> gives the score seen by the other side, since it will be their turn. What they win, you lose: so we change the sign. For example, if your move leaves the other side in a position worth -1 for them, this move is worth 1 for you. Then we keep the largest score.</p>
+<p>As in chapter 2, the function is recursive: it calls itself, on a board that has one more mark, and stops when the game is over. In the full program, it also remembers the boards already computed, so as not to compute them again.</p>
+<p>Here is our <strong>referee</strong>. For each board, it knows the <strong>perfect moves</strong>, in the sense of <a href="../chapitre2/#parfait">chapter 2</a>: those after which you can still obtain as good a result as before. There can be several.</p>
+<p>In passing, it answers the question left open in chapter 5: what happens between two good players? On an empty board, <code>solve</code> gives 0: <strong>between two perfect players, tic-tac-toe always ends in a draw</strong>. The nine first moves are all equal, as we saw in chapter 2. This is no longer true on the next move: if the crosses start in a corner, only one reply avoids defeat, the centre.</p>
+<h3>The exam</h3>
+<p>There are 4,520 boards where a move is left to play. On some of them, all moves are equal, and no mistake is possible. We set them aside. That leaves <strong>3,191 boards</strong>: this is our exam. For each of them, the engine plays, and the referee checks whether its move is perfect. The grade is the number of right answers out of 100.</p>
+<p>A grade only makes sense if we know what chance is worth. A player who answers this exam at random gets <strong>40 out of 100</strong>.</p>
+
+<h2 id="resultats">Giving time reveals the mistake</h2>
+<figure><svg id="courbes" class="fig" viewBox="0 0 720 430" role="img" aria-label="The grade of the three engines by number of trials, from 10 to 1,000. Correct engine: 81, 93, 97, 99, 99.7. Second mistake: 81, 87, 85, 79, 78. First mistake: 9, 5, 2, 2, 2. Chance is at 40."></svg>
+<figcaption>The grade out of 100, by number of trials before each move. The correct engine always improves. The second mistake goes up, then comes back down.</figcaption></figure>
+<p><strong>The correct engine</strong> gets 93 with only 30 trials, and 99.7 with 1,000. On 3,191 boards, it only goes wrong on about ten.</p>
+<p><strong>The first mistake</strong> is well below chance. You do not get a grade of 2 out of ignorance: you have to know the good moves to avoid them so well.</p>
+<p><strong>The second mistake</strong> is the most instructive. With 10 trials, it has exactly the same grade as the correct engine: 81. With 30, it seems to improve. Then its grade falls, as the paths cross.</p>
+<p class="keep">A correct search improves when it is given time. If yours gets worse, do not look for a better setting: look for a mistake.</p>
+
+<h2>Your turn to referee</h2>
+<p>Choose a board, or play to build one. Look for the best move, then ask for the referee's opinion, and for the answer of the three engines.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><p id="etat" class="say" style="min-height:1.4em" aria-live="polite"></p><div id="jeu" class="jeu"></div></div>
+<div><h3>What the three engines play</h3><table class="qr"><tbody id="rep"></tbody></table>
+<div class="ctl"><button id="ask" type="button" class="main">Make the engines play</button></div></div></div>
+<div class="ctl"><label for="avis"><input type="checkbox" id="avis">See the referee's opinion</label><button id="sui" type="button">Another board</button><button id="ret" type="button">Take back a move</button><button id="vide" type="button">Empty board</button></div>
+<figcaption>The referee's opinion says what each move leads to, if both players then play perfectly. Yellow squares: the perfect moves. Each engine makes 1,000 trials.</figcaption></figure>
+<p>Ask several times on the same board. The correct engine almost always gives a perfect move. The second mistake sometimes changes its mind: depending on chance, the paths cross differently.</p>
+
+<h2 id="controles">Three rules for what comes next</h2>
+<p>In the rest of the book, our program will learn, then negotiate. There will no longer be a referee that knows everything. This is where this chapter becomes useful: we draw three rules from it. The last two do without a referee.</p>
+<ol>
+<li><strong>Check on a problem that we know how to solve.</strong> Before trusting an engine on a big game, we grade it on a small one, where we know the answer.</li>
+<li><strong>Give more time, and check that it helps.</strong> With a referee, we look at whether the grade goes up. Without a referee, we make the engine play against itself: 300 trials per move on one side, 30 on the other. The side that thinks the most must win more often. Otherwise, there is a mistake somewhere, even if we do not know where yet.</li>
+<li><strong>Add up the counts again.</strong> A trial that goes through a line then goes through a single line of the notebook that follows. So a line must have as many trials as all those of the notebook that follows put together, plus one, the one that created it. For example, if the notebook that follows has three lines, with 4, 2 and 3 trials, the line must have 10. With the second mistake, this count is wrong. It would have revealed it without a referee.</li>
+</ol>
+<p>Do these rules work? Let's try the second one on our three engines. Each plays 1,000 games against itself, 300 trials against 30. Here are the results of the side that has 300 trials:</p>
+<table class="num"><thead><tr><th>Engine</th><th>Won</th><th>Drawn</th><th>Lost</th></tr></thead><tbody>
+<tr><td>Correct</td><td>508</td><td>437</td><td>55</td></tr><tr class="hot"><td>First mistake</td><td>209</td><td>252</td><td>539</td></tr><tr class="hot"><td>Second mistake</td><td>211</td><td>469</td><td>320</td></tr></tbody></table>
+<p>For the correct engine, thinking more makes it win. For the other two, thinking more makes them lose. <strong>Both mistakes show, and no referee was used.</strong> Even the second one, which went almost unnoticed against chance.</p>
+<p>The third rule is written in the tests of the program: a small function walks through the whole tree, and counts the notebooks that do not add up. For the correct engine, there are none. It finds the second mistake, but not the first one, where the trials are counted properly and only the points are wrong.</p>
+<p>None of these rules proves that everything is correct. They raise the alarm, and each sees what another may miss. That is why we will keep all three.</p>
+
+<h2 id="suite">Toward chapter 8: an engine for a single game</h2>
+<p>Our engine is correct, and this time we have checked it. But read it again: <code>Board</code>, <code>cell</code>, nine squares, crosses and circles. It is full of tic-tac-toe.</p>
+<p>Yet our goal is to negotiate the price of a bike, and a bike does not have nine squares. Do we have to rewrite everything? Look at the four actions more closely. Go down, open, finish at random, go back up: none of them speaks of lining up three signs. They only ask the board a few questions. In chapter 8, we look for which ones.</p>
+
+<h2 id="tester">Try it</h2>
+<h3>Running the program</h3>
+<p>You need <a href="https://go.dev/dl/">Go</a> 1.22 or later, and nothing else. Copy the program into a file named <code>main.go</code>, then run it. It contains the rules, the engine, the two mistakes and the referee.</p>
+<details><summary>The full program (412 lines)</summary><div class="src"><pre><code>// The program of chapter 7: a referee, which knows every perfect move of
+// tic-tac-toe, grades the engine of chapter 6. It also grades two wrong versions,
+// with the two real mistakes of this project.
+//
+// It only uses the standard library: you can copy this file alone,
+// then run "go run main.go".
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math"
+	"math/rand"
+	"slices"
+)
+
+// The rules of chapter 5, unchanged.
+
+// Player is a player, or nobody.
+type Player int
+
+const (
+	Nobody Player = 0 // nobody: an empty square, or a game without a winner
+	Cross  Player = 1 // the crosses, who start
+	Circle Player = 2 // the circles
+)
+
+// String gives the mark of the player, as written on the board.
+func (p Player) String() string {
+	return [...]string{".", "X", "O"}[p]
+}
+
+// opponent returns the other player.
+func (p Player) opponent() Player {
+	if p == Cross {
+		return Circle
+	}
+	return Cross
+}
+
+// Board is a sheet of paper: the nine squares, and whose turn it is. The squares
+// go from 0 to 8, from left to right, then from top to bottom.
+type Board struct {
+	cells [9]Player
+	next  Player
+}
+
+// NewBoard returns an empty sheet. The crosses start.
+func NewBoard() Board {
+	return Board{next: Cross}
+}
+
+// lines gives the eight ways to line up three marks.
+var lines = [8][3]int{
+	{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, // the rows
+	{0, 3, 6}, {1, 4, 7}, {2, 5, 8}, // the columns
+	{0, 4, 8}, {2, 4, 6}, // the diagonals
+}
+
+// Winner answers "who has won?": the player who lined up three marks, or nobody.
+func (b Board) Winner() Player {
+	for _, l := range lines {
+		p := b.cells[l[0]]
+		if p != Nobody &amp;&amp; p == b.cells[l[1]] &amp;&amp; p == b.cells[l[2]] {
+			return p
+		}
+	}
+	return Nobody
+}
+
+// Over answers "is the game over?": yes if someone has won, or if no empty square
+// is left.
+func (b Board) Over() bool {
+	return b.Winner() != Nobody || !slices.Contains(b.cells[:], Nobody)
+}
+
+// Moves answers "which moves are allowed?": the empty squares, or none if the game
+// is over.
+func (b Board) Moves() []int {
+	var moves []int
+	if b.Over() {
+		return moves
+	}
+	for cell, p := range b.cells {
+		if p == Nobody {
+			moves = append(moves, cell)
+		}
+	}
+	return moves
+}
+
+// Play plays in a square, and returns the board that follows. Go passes b as a
+// copy: the original board does not change.
+func (b Board) Play(cell int) Board {
+	b.cells[cell] = b.next
+	b.next = b.next.opponent()
+	return b
+}
+
+// The engine of chapter 6, with a switch for each mistake.
+
+// Mistake is a mistake that we add to the engine, on purpose.
+type Mistake int
+
+const (
+	None        Mistake = iota // none: the engine of chapter 6
+	WrongWinner                // the point of the win goes to the wrong player
+	SharedNodes                // two paths share the same notebook line
+)
+
+// Node is a node of the tree, so one line of a notebook: what happened to us when
+// playing a move.
+type Node struct {
+	board    Board   // the board after this move
+	cell     int     // the square played
+	player   Player  // the one who played this move
+	visits   float64 // number of trials that went through here, for example 10
+	wins     float64 // the points of player in these trials: 1 or 0.5 per game
+	parent   *Node   // the line of the previous move
+	children []*Node // the notebook that follows: one line per move tried
+}
+
+// newRoot returns the root: the board where the search starts.
+func newRoot(b Board) *Node {
+	return &amp;Node{board: b, player: b.next.opponent()}
+}
+
+// ucb1 is the score of chapter 3: the average, plus a bonus for doubt.
+func ucb1(n *Node) float64 {
+	return n.wins/n.visits + math.Sqrt2*math.Sqrt(math.Log(n.parent.visits)/n.visits)
+}
+
+// descend follows the best scores, as long as every allowed move has already been
+// tried. It stops where a new move is left, or at the end of the game.
+func descend(n *Node) *Node {
+	for len(n.children) &gt; 0 &amp;&amp; len(n.children) == len(n.board.Moves()) {
+		best := n.children[0]
+		for _, child := range n.children {
+			if ucb1(child) &gt; ucb1(best) {
+				best = child
+			}
+		}
+		n = best
+	}
+	return n
+}
+
+// expand plays the first move never tried, and adds a line for it to the notebook.
+// If the game is over, there is nothing to add.
+//
+// With the SharedNodes mistake, a board already met by another path reuses the
+// existing line. It keeps its first parent: that is where the mistake is.
+func expand(n *Node, mistake Mistake, known map[Board]*Node) *Node {
+	moves := n.board.Moves()
+	if len(moves) == 0 {
+		return n
+	}
+	cell := moves[len(n.children)]
+	child := &amp;Node{
+		board:  n.board.Play(cell),
+		cell:   cell,
+		player: n.board.next,
+		parent: n,
+	}
+	if mistake == SharedNodes {
+		if twin, ok := known[child.board]; ok {
+			child = twin
+		}
+		known[child.board] = child
+	}
+	n.children = append(n.children, child)
+	return child
+}
+
+// simulate finishes the game at random, writes nothing down, and returns the winner.
+func simulate(b Board, rng *rand.Rand) Player {
+	for moves := b.Moves(); len(moves) &gt; 0; moves = b.Moves() {
+		b = b.Play(moves[rng.Intn(len(moves))])
+	}
+	return b.Winner()
+}
+
+// backpropagate goes back up to the root. Each line counts one more trial. The
+// player of the line scores 1 point for a win, and half a point for a draw.
+//
+// With the WrongWinner mistake, the point goes to the player whose turn it is.
+func backpropagate(n *Node, winner Player, mistake Mistake) {
+	for ; n != nil; n = n.parent {
+		n.visits++
+		owner := n.player
+		if mistake == WrongWinner {
+			owner = n.board.next
+		}
+		switch winner {
+		case owner:
+			n.wins++
+		case Nobody:
+			n.wins += 0.5
+		}
+	}
+}
+
+// Search makes trials from a board, and returns the root of the tree.
+func Search(b Board, trials int, mistake Mistake, rng *rand.Rand) *Node {
+	root, known := newRoot(b), map[Board]*Node{}
+	for range trials {
+		n := expand(descend(root), mistake, known)
+		backpropagate(n, simulate(n.board, rng), mistake)
+	}
+	return root
+}
+
+// Best returns the most tried move. If there is a tie, the first one.
+func (n *Node) Best() *Node {
+	best := n.children[0]
+	for _, child := range n.children {
+		if child.visits &gt; best.visits {
+			best = child
+		}
+	}
+	return best
+}
+
+// The referee.
+
+// Position is a board in the middle of a game, with its exact solution.
+type Position struct {
+	board Board
+	value int   // for the player to move: 1 they win, 0 draw, -1 they lose
+	best  []int // the perfect moves: those that obtain this result
+}
+
+// Decisive says whether a mistake is possible here, so whether an allowed move is
+// not perfect.
+func (p Position) Decisive() bool {
+	return len(p.best) &lt; len(p.board.Moves())
+}
+
+// Solve computes the solution of every unfinished position that can be reached from
+// a board, assuming that each side plays as well as possible.
+func Solve(start Board) []Position {
+	var positions []Position
+	known := map[Board]int{}
+	var solve func(b Board) int
+	solve = func(b Board) int {
+		if value, ok := known[b]; ok {
+			return value
+		}
+		value, best := 0, []int(nil)
+		if b.Winner() != Nobody {
+			value = -1 // the other side has just lined up three signs
+		}
+		for i, cell := range b.Moves() {
+			mine := -solve(b.Play(cell)) // what the other side wins, I lose
+			if i == 0 || mine &gt; value {
+				value, best = mine, nil
+			}
+			if mine == value {
+				best = append(best, cell)
+			}
+		}
+		if len(best) &gt; 0 {
+			positions = append(positions, Position{b, value, best})
+		}
+		known[b] = value
+		return value
+	}
+	solve(start)
+	return positions
+}
+
+// Exam keeps the positions where a mistake is possible.
+func Exam(positions []Position) []Position {
+	var exam []Position
+	for _, p := range positions {
+		if p.Decisive() {
+			exam = append(exam, p)
+		}
+	}
+	return exam
+}
+
+// Grade gives the exam to the engine: the share of its moves that are perfect.
+func Grade(exam []Position, trials int, mistake Mistake, rng *rand.Rand) float64 {
+	right := 0
+	for _, p := range exam {
+		if slices.Contains(p.best, Search(p.board, trials, mistake, rng).Best().cell) {
+			right++
+		}
+	}
+	return float64(right) / float64(len(exam))
+}
+
+// Chance is the grade of a player who answers at random.
+func Chance(exam []Position) float64 {
+	total := 0.0
+	for _, p := range exam {
+		total += float64(len(p.best)) / float64(len(p.board.Moves()))
+	}
+	return total / float64(len(exam))
+}
+
+// AgainstRandom makes the engine play against a player who chooses at random. The
+// engine starts every other game.
+func AgainstRandom(games, trials int, mistake Mistake, rng *rand.Rand) (won, drawn, lost int) {
+	for game := range games {
+		engine := Cross
+		if game%2 == 1 {
+			engine = Circle
+		}
+		b := NewBoard()
+		for !b.Over() {
+			if b.next == engine {
+				b = Search(b, trials, mistake, rng).Best().board
+			} else {
+				moves := b.Moves()
+				b = b.Play(moves[rng.Intn(len(moves))])
+			}
+		}
+		switch b.Winner() {
+		case engine:
+			won++
+		case Nobody:
+			drawn++
+		default:
+			lost++
+		}
+	}
+	return won, drawn, lost
+}
+
+// Duel makes an engine play against itself: many trials on one side, few on the
+// other. The result is that of the side with the most trials, which starts every
+// other game. No referee is needed.
+func Duel(games, long, short int, mistake Mistake, rng *rand.Rand) (won, drawn, lost int) {
+	for game := range games {
+		patient := Cross
+		if game%2 == 1 {
+			patient = Circle
+		}
+		b := NewBoard()
+		for !b.Over() {
+			trials := short
+			if b.next == patient {
+				trials = long
+			}
+			b = Search(b, trials, mistake, rng).Best().board
+		}
+		switch b.Winner() {
+		case patient:
+			won++
+		case Nobody:
+			drawn++
+		default:
+			lost++
+		}
+	}
+	return won, drawn, lost
+}
+
+// mistakes gives the three engines, in the order of the columns, and names their names.
+var (
+	mistakes = []Mistake{None, WrongWinner, SharedNodes}
+	names    = []string{"correct", "mistake 1", "mistake 2"}
+)
+
+// ReportRandom compares the three engines against a random player.
+func ReportRandom(games, trials int, seed int64) {
+	fmt.Printf("Out of %d games against random play, with %d trials:\n", games, trials)
+	fmt.Println("engine     won  drawn  lost")
+	for i, mistake := range mistakes {
+		won, drawn, lost := AgainstRandom(games, trials, mistake, rand.New(rand.NewSource(seed)))
+		fmt.Printf("%-9s  %3d  %5d  %4d\n", names[i], won, drawn, lost)
+	}
+}
+
+// ReportDuel makes each of the three engines play against itself.
+func ReportDuel(games, long, short int, seed int64) {
+	fmt.Printf("The same engine, %d trials against %d, over %d games:\n", long, short, games)
+	fmt.Println("engine     won  drawn  lost")
+	for i, mistake := range mistakes {
+		won, drawn, lost := Duel(games, long, short, mistake, rand.New(rand.NewSource(seed)))
+		fmt.Printf("%-9s  %3d  %5d  %4d\n", names[i], won, drawn, lost)
+	}
+}
+
+// ReportGrades gives the grade of the three engines, by number of trials. Each line
+// is printed as soon as it is ready.
+func ReportGrades(exam []Position, trials []int, seed int64) {
+	fmt.Printf("Perfect moves (at random: %.0f%%)\n", 100*Chance(exam))
+	fmt.Println("trials  correct  mistake 1  mistake 2")
+	for _, n := range trials {
+		fmt.Printf("%6d", n)
+		for _, mistake := range mistakes {
+			grade := Grade(exam, n, mistake, rand.New(rand.NewSource(seed)))
+			fmt.Printf("   %5.1f%% ", 100*grade)
+		}
+		fmt.Println()
+	}
+}
+
+func main() {
+	seed := flag.Int64("seed", 1, "random seed")
+	flag.Parse()
+	ReportRandom(1000, 100, *seed)
+	positions := Solve(NewBoard())
+	exam := Exam(positions)
+	fmt.Printf("\n%d positions, %d of them where a mistake is possible.\n", len(positions), len(exam))
+	ReportGrades(exam, []int{10, 30, 100, 300, 1000}, *seed)
+	fmt.Println()
+	ReportDuel(1000, 300, 30, *seed)
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go</code></pre></div>
+<p>Allow half a minute: the program makes several million trials. You should find the tables of the chapter again:</p>
+<div class="src out"><pre><code>Out of 1000 games against random play, with 100 trials:
+engine     won  drawn  lost
+correct    925     59    16
+mistake 1   31     57   912
+mistake 2  854    116    30
+
+4520 positions, 3191 of them where a mistake is possible.
+Perfect moves (at random: 40%)
+trials  correct  mistake 1  mistake 2
+    10    81.1%      9.0%     81.1%
+    30    92.9%      4.7%     87.3%
+   100    97.1%      2.0%     84.6%
+   300    99.0%      1.9%     79.1%
+  1000    99.7%      1.9%     78.4%
+
+The same engine, 300 trials against 30, over 1000 games:
+engine     won  drawn  lost
+correct    508    437    55
+mistake 1  209    252   539
+mistake 2  211    469   320</code></pre></div>
+<h3>Guess, then check</h3>
+<p>Before each experiment, bet on the grade of the correct engine with 1,000 trials. It is 99.7 to begin with.</p>
+<table class="stack"><thead><tr><th>The question</th><th>What to change</th><th>The answer</th></tr></thead><tbody>
+<tr><td>What if a draw were worth nothing?</td><td>In <code>backpropagate</code>, write <code>n.wins += 0</code></td><td>93.1. The engine no longer makes any effort to save a game that it cannot win.</td></tr>
+<tr><td>What if it were worth a win?</td><td>Write <code>n.wins += 1</code></td><td>88.6. It settles for a draw when it could win.</td></tr>
+<tr><td>And without curiosity?</td><td>In <code>ucb1</code>, write <code>0*</code> instead of <code>math.Sqrt2*</code></td><td>93.0, and the grade hardly goes up with time any more: 91.1 with 30 trials, 92.7 with 300.</td></tr>
+<tr><td>Can the second mistake be repaired by changing the parent?</td><td>In <code>expand</code>, under <code>child = twin</code>, add <code>child.parent = n</code></td><td>It is worse: the second mistake falls from 78.4 to 51.3. The result goes back up the right path, but the shared line keeps changing families.</td></tr></tbody></table>
+<h3>To read in the documentation</h3>
+<ul><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation">The <code>imitation</code> package</a>, which contains the referee of the project: <code>Positions</code> and <code>Decisive</code></li><li><a href="../../explanation/auto-jeu.html">Self-play</a>, where the same exam grades a neural network</li><li><a href="../../reference/glossaire.html#minimax">Minimax</a>, in the words of the project</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">A <em>commit</em> is a saved version of a project, with a message. This one is commit <a href="https://github.com/owulveryck/alphazego/commit/cba5ed2"><code>cba5ed2</code></a>, of February 27, 2024. The fix is commit <a href="https://github.com/owulveryck/alphazego/commit/3c55fa9"><code>3c55fa9</code></a>, of March 31, 2026. Out of the 300 games, this version won 11, drew 7 and lost 282. It happened 15 times that it proposed no move at all: I then played the first free square for it. <a href="#r1" aria-label="Back to the text, note 1">Back</a></li>
+<li id="n2">Finding the same board by another path is called a <em>transposition</em>, and chess engines keep a large table of them. See <a href="https://en.wikipedia.org/wiki/Transposition_table">Transposition table</a>, on Wikipedia. <a href="#r2" aria-label="Back to the text, note 2">Back</a></li>
+</ol>
+<nav class="suite" aria-label="Nearby pages"><p>Previous<br><a href="../chapitre6/">Chapter 6. The program plays</a></p><p>Next<br><a href="../partie4/">Part IV: The abstraction</a></p></nav>
+<p class="licence">Text and figures: Olivier Wulveryck, under the <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.en">Creative Commons BY-SA 4.0</a> license. Programs: <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a> license.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('en-US'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['nobody','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Square ${i+1}: ${c[i]?NOM[c[i]]:'empty'}`);b.onclick=()=>click(i)})};
+// l'arbitre : le résultat pour celui qui joue, 1, 0 ou -1, si chacun joue au mieux
+const vu={},solve=c=>{const k=c.join('');if(k in vu)return vu[k];return vu[k]=line(c)?-1:over(c)?0:Math.max(...moves(c).map(i=>-solve(play(c,i))))};
+const avis=c=>Object.fromEntries(moves(c).map(i=>[i,-solve(play(c,i))])),parfaits=c=>{const a=avis(c),m=Math.max(...Object.values(a));return moves(c).filter(i=>a[i]==m)};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// en haut : trois copies corrigées
+{let s=`<path d="M0 224h1200v16H0z" fill="${PL}"/>`;[['Correct engine','99.7',-2.5,[1,1,1]],['First mistake','1.9',2,[0,0,0]],['Second mistake','78.4',-1.5,[1,0,1]]].forEach(([t,n,r,ok],i)=>{const x=70+i*375;
+s+=`<g transform="rotate(${r} ${x+150} 140)"><rect x="${x+7}" y="27" width="300" height="214" fill="${PL}" opacity=".22"/><rect x="${x}" y="20" width="300" height="216" fill="#fff"/><path d="M${x+40} 20v216" stroke="#f3a9bf" stroke-width="2"/>${[62,96,130,164,198].map(y=>`<path d="M${x} ${y}h300" stroke="#d9cfe2" stroke-width="1.5"/>`).join('')}${gab(x+54,52,t,24,800)}`;
+ok.forEach((v,k)=>{const y=70+k*50;s+=plate(x+54,y,42,from(['XX..O....','X...O...X','X.O......'][k]),{w:1.5})+(v?`<path d="M${x+112} ${y+22}l10 12l20-28" fill="none" stroke="#1f7a4d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="M${x+114} ${y+10}l24 24m0-24l-24 24" stroke="${RO}" stroke-width="5" stroke-linecap="round"/>`)});
+s+=`<text class="c" x="${x+222}" y="140" text-anchor="middle" style="font-size:66px;fill:${RO}">${n}</text><path d="M${x+176} 154q46-8 92-2" fill="none" stroke="${RO}" stroke-width="4" stroke-linecap="round"/><text class="c" x="${x+222}" y="190" text-anchor="middle" style="font-size:36px;fill:${RO}">out of 100</text></g>`});
+$('haut').innerHTML=s+`<path d="M0 224h1200v16H0z" fill="${PL}"/>`}
+// à qui la victoire
+$('tour').innerHTML=plate(16,40,186,from('XXO.O.O.X'),{win:1})+`<rect x="140" y="40" width="62" height="62" fill="none" stroke="var(--rose)" stroke-width="6"/>`+T(14,24,'The circles play in 3')
++arrow(222,92,268,92)+`<text class="b" x="284" y="78">Who has just played?</text>`+T(284,106,'The circles, and they win: 1 point.')+arrow(222,184,268,184)+`<text class="b" x="284" y="170">Whose turn is it? (the mistake)</text>`+T(284,198,'The crosses, and they lose: nothing.');
+// les deux carnets
+const teinte=p=>{const q=Math.sqrt(p);return`rgb(255 ${Math.round(253-45*q)} ${Math.round(243-197*q)})`};
+{const M=from('XX..O....'),C=(x,k,b)=>plate(x,42,204,M,{fs:18,hi:Object.fromEntries(Object.entries(k).map(([i,[v]])=>[i,teinte(v/1000)])),txt:Object.fromEntries(Object.entries(k).map(([i,[v,w]])=>[i,[v,w+'%']]))})+`<rect x="${x+b%3*68}" y="${42+(b/3|0)*68}" width="68" height="68" fill="none" stroke="var(--rose)" stroke-width="6"/>`;
+$('carnets').innerHTML=T(182,24,'Correct engine: it blocks',mid)+C(80,{2:[711,58],3:[69,27],5:[61,25],6:[72,28],7:[42,14],8:[45,17]},2)+T(538,24,'First mistake',mid)+C(436,{2:[35,37],3:[63,54],5:[50,48],6:[69,57],7:[649,87],8:[134,70]},7)}
+// deux chemins, une ligne
+{const n={num:1,w:2},P=(x,y,t)=>plate(x,y,96,from(t),n),r='var(--rose)',v='var(--avg)';
+$('partage').innerHTML=P(150,34,'X........')+P(320,34,'X...O....')+P(150,222,'........X')+P(320,222,'....O...X')+P(560,128,'X...O...X')+`<rect x="552" y="120" width="112" height="112" rx="6" fill="none" stroke="#ffd02e" stroke-width="7"/><circle cx="46" cy="176" r="15" fill="var(--sun)" stroke="#2a1638" stroke-width="2.5"/>`+T(4,222,'start')
++arrow(66,186,142,250,r,5)+arrow(252,270,312,270,r,5)+arrow(424,262,546,204,r,5)+arrow(546,150,424,92,v,5)+arrow(312,82,252,82,v,5)+arrow(142,98,60,158,v,5)
++T(608,264,'a single line',mid)+T(608,292,'for both',mid)+T(450,66,'the result goes back up',)+T(450,330,'the trial goes down')}
+// les notes
+{const D=[['Correct engine','currentColor',[81.1,92.9,97.1,99,99.7]],['Second mistake','var(--avg)',[81.1,87.3,84.6,79.1,78.4]],['First mistake','var(--rose)',[9,4.7,2,1.9,1.9]]],x=i=>74+i*136,y=v=>384-v*3.45;let s='';
+for(const v of [0,50,100])s+=`<path d="M58 ${y(v)}H640" stroke="var(--line)" stroke-width="2"/>`+T(46,y(v)+7,v,'text-anchor="end"');
+s+=`<path d="M58 ${y(40)}H640" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 8" stroke-linecap="round"/>`+T(210,y(40)-12,'Answering at random: 40',mid);
+[10,30,100,300,'1,000'].forEach((n,i)=>s+=T(x(i),416,n+(i?'':' trials'),i?mid:'x="40"'));
+for(const [t,c,v] of D){s+=`<path d="M${v.map((a,i)=>x(i)+' '+y(a)).join('L')}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`+v.map((a,i)=>`<circle cx="${x(i)}" cy="${y(a)}" r="6.5" fill="${c}"/>`).join('')+`<text class="b" x="652" y="${y(v[4])+7}" style="fill:${c}">${v[4]}</text>`}
+$('courbes').innerHTML=s+`<text class="b" x="${x(3)-10}" y="${y(99)-14}" ${mid}>Correct engine</text><text class="b" x="${x(3)}" y="${y(79)+34}" ${mid} style="fill:var(--avg)">Second mistake</text><text class="b" x="${x(3)}" y="${y(2)-18}" ${mid} style="fill:var(--rose)">First mistake</text>`}
+// à vous d'arbitrer
+{const Q=['XX..O....','X...O...X','X........','X.O......','XO.......','X...O..X.','.X.XO....','O...X...X'];let P=[from(Q[0])],q=0,R=null,see=false;
+const show=()=>{const c=P[P.length-1],a=avis(c),b=parfaits(c),fini=over(c);
+grid($('jeu'),c,i=>fini?'':see?`<span>${i+1}</span><small>${{1:'wins','0':'draw','-1':'loses'}[a[i]]}</small>`:i+1,i=>{P.push(play(c,i));R=null;show()});
+if(see&&!fini)for(const i of b){$('jeu').children[i].style.background='#ffd02e';$('jeu').children[i].style.color=PL}
+$('etat').textContent=line(c)?`${NOM[winner(c)]} has won.`:fini?'Draw.':`${NOM[turn(c)]} to play.`;$('avis').checked=see;$('ask').disabled=fini;$('ret').disabled=P.length<2;
+$('rep').innerHTML=['Correct engine','First mistake','Second mistake'].map((n,i)=>`<tr><td>${n}</td><td>${R?`plays in ${R[i]+1}: ${b.length==moves(c).length?'all are equal':b.includes(R[i])?'perfect':'mistake'}`:'not yet'}</td></tr>`).join('')};
+$('ask').onclick=()=>{const c=P[P.length-1];R=[0,1,2].map(e=>best(search(c,1000,e)).i);show()};$('avis').onchange=e=>{see=e.target.checked;show()};
+$('sui').onclick=()=>{q=(q+1)%Q.length;P=[from(Q[q])];R=null;show()};$('ret').onclick=()=>{P.pop();R=null;show()};$('vide').onclick=()=>{P=[from('.........')];R=null;show()};
+show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',()=>{getSelection().selectAllChildren(e);b.textContent='Selected'});c.append(b)}
+}
+</script></body></html>

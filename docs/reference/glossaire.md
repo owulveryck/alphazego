@@ -99,6 +99,14 @@ Toutes les situations que l'on peut rencontrer dans un jeu, et les chemins qui m
 
 Un programme qui joue une partie entière : à chaque tour, il cherche le meilleur coup, puis il le joue. **Par exemple**, le moteur du chapitre 6 relie le MCTS aux règles du morpion. [Le chapitre 6 du livre](../livre/chapitre6/index.html#gestes), [Wikipédia](https://fr.wikipedia.org/wiki/Moteur_d%27%C3%A9checs) pour les échecs.
 
+### Arbitre
+
+Un programme qui connaît tous les coups parfaits d'un jeu, et qui s'en sert pour noter un moteur. Il faut un jeu assez petit pour être calculé en entier. **Par exemple**, au morpion, l'arbitre donne 99,7 sur 100 au moteur du livre avec 1 000 essais par coup, et 40 à un joueur qui répond au hasard. [Le chapitre 7 du livre](../livre/chapitre7/index.html#arbitre).
+
+### Transposition
+
+Le même plateau, atteint par un autre chemin. **Par exemple**, au morpion, « croix en 1, rond en 5, croix en 9 » et « croix en 9, rond en 5, croix en 1 » mènent au même plateau. Partager une ligne entre deux chemins demande des précautions : le résultat peut remonter par le mauvais. [Le chapitre 7 du livre](../livre/chapitre7/index.html#erreur2), [Wikipédia](https://en.wikipedia.org/wiki/Transposition_table) (en anglais).
+
 ### Perft
 
 Un test des règles d'un jeu, venu des programmes d'échecs : on compte toutes les suites de coups possibles, et l'on compare avec le nombre attendu. **Par exemple**, au morpion, il y a 9 premiers coups, 72 suites de deux coups, et 549 945 suites en tout. [Le chapitre 5 du livre](../livre/chapitre5/index.html#compter), [Chess Programming Wiki](https://www.chessprogramming.org/Perft) (en anglais).
