@@ -2,6 +2,28 @@
 
 Each technical word of this documentation, in a few lines, with an example. The links lead to fuller explanations. "In the code" leads to the Go documentation of what corresponds to it.
 
+## Describing a decision
+
+### Situation
+
+Everything you need to know to continue, at a given moment. It is also called a **state**. **For example**, when buying a bike: the listed price, your offer and the seller's reply, but not the colour of the bike. [Chapter 1 of the book](../livre/chapitre1/index.html#questions). In the code: [`decision.State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State).
+
+### Actor
+
+The one who has to act in a situation. **For example**, you, then the seller, in turn. Chance can be an actor too, like a die. In the code: [`decision.ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID).
+
+### Decision tree
+
+The drawing of everything that can happen: one branch per choice, then one branch per reply, down to the endings. **For example**, buying a bike with three possible prices gives [a tree with eleven endings](../livre/chapitre1/index.html#arbre). Not to be confused with the machine learning method of the same name. [Wikipedia](https://en.wikipedia.org/wiki/Decision_tree).
+
+### Algorithm
+
+A series of steps to follow to reach a result. **For example**, a cooking recipe, or the way you add two numbers on paper. [Wikipedia](https://en.wikipedia.org/wiki/Algorithm).
+
+### Data structure
+
+A way to gather under one name pieces of information that belong together. In the Go language, it is a `struct`. **For example**, `Situation` gathers where we are, who has to act, their choices and the gain. [Chapter 1 of the book](../livre/chapitre1/index.html#code), [Wikipedia](https://en.wikipedia.org/wiki/Data_structure).
+
 ## The search
 
 ### MCTS
@@ -153,6 +175,10 @@ A small penalty on large weights. It prevents the network from clinging to a few
 The starting number of a random generator. With the same seed, you get the same random draws. **For example**, "three seeds" means that the experiment was repeated three times, to check that the result is not due to luck.
 
 ## Negotiation
+
+### Negotiation and counter-offer
+
+A conversation in which each side makes an offer in turn, until they agree or one of them leaves. Replying with another price is making a **counter-offer**. **For example**, you offer €700, the seller counter-offers €850, and it is your turn again. [Chapter 1 of the book](../livre/chapitre1/index.html).
 
 ### Alternating offers
 

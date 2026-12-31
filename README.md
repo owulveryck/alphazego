@@ -166,6 +166,7 @@ exp/                               Expériences
 ├── benchmark/                     Raisonnement par LLM : problèmes, Vertex AI et Ollama (modules séparés)
 └── wardley/                       Exploration de cartes Wardley avec un LLM (module séparé)
 livre/                             Les programmes du livre, un dossier par chapitre
+├── chapitre01/                    Décrire une décision, et dessiner son arbre
 ├── chapitre03/                    Dix restaurants : exploration, exploitation et UCB1
 └── chapitre04/                    Une maison, des récompenses, un adversaire : MCTS geste par geste
 ```
@@ -174,7 +175,7 @@ livre/                             Les programmes du livre, un dossier par chapi
 
 **[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**, ou [en anglais](https://owulveryck.github.io/alphazego/en/). GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
-**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et deux chapitres sont à lire.
+**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et trois chapitres sont à lire.
 
 Pour commencer :
 
