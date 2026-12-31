@@ -172,7 +172,10 @@ livre/                             Les programmes du livre, un dossier par chapi
 ├── chapitre04/                    Une maison, des récompenses, un adversaire : MCTS geste par geste
 ├── chapitre05/                    Les règles du morpion, vérifiées en comptant toutes les parties
 ├── chapitre06/                    Un moteur MCTS écrit pour le morpion : jouer contre lui
-└── chapitre07/                    Un arbitre note le moteur, et deux versions fausses
+├── chapitre07/                    Un arbitre note le moteur, et deux versions fausses
+├── chapitre08/                    Le moteur et le morpion, dans deux packages qui s'ignorent
+├── chapitre09/                    Un moteur qui demande qui vient d'agir, au lieu de le deviner
+└── chapitre10/                    Le même moteur face au taquin, et la mesure de sa limite
 ```
 
 ## Documentation
