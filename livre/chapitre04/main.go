@@ -15,27 +15,27 @@ import (
 )
 
 // Place est un lieu de la maison. S'il a des portes, il faut en ouvrir une. S'il
-// n'en a pas, la partie est finie : le trésor est là, ou il n'y est pas.
+// n'en a pas, la partie est finie : il cache une récompense, ou rien.
 type Place struct {
-	name     string
-	doors    []*Place
-	treasure bool
+	name   string
+	doors  []*Place
+	reward bool // vrai s'il y a une récompense : vous gagnez
 }
 
 // House est la maison du chapitre. Vous ouvrez la première porte, l'adversaire la
-// deuxième, et vous la troisième. Vous gagnez si vous arrivez au trésor.
+// deuxième, et vous la troisième. Vous gagnez si vous arrivez à une récompense.
 //
 // Le nom d'une porte commence par celui de la porte d'avant : on arrive à B.2.1 en
 // ouvrant B, puis B.2, puis B.2.1.
 var House = &Place{name: "départ", doors: []*Place{
 	{name: "A", doors: []*Place{
-		{name: "A.1", treasure: true},
-		{name: "A.2", treasure: true},
+		{name: "A.1", reward: true},
+		{name: "A.2", reward: true},
 		{name: "A.3"},
 	}},
 	{name: "B", doors: []*Place{
-		{name: "B.1", doors: []*Place{{name: "B.1.1"}, {name: "B.1.2", treasure: true}}},
-		{name: "B.2", doors: []*Place{{name: "B.2.1", treasure: true}, {name: "B.2.2"}}},
+		{name: "B.1", doors: []*Place{{name: "B.1.1"}, {name: "B.1.2", reward: true}}},
+		{name: "B.2", doors: []*Place{{name: "B.2.1", reward: true}, {name: "B.2.2"}}},
 	}},
 }}
 
@@ -109,7 +109,7 @@ func Trial(root *Node, grow bool, curiosity float64, rng *rand.Rand) (n *Node, l
 		n = expand(n)
 	}
 	last = simulate(n.place, rng)
-	backpropagate(n, last.treasure)
+	backpropagate(n, last.reward)
 	return n, last
 }
 
@@ -141,7 +141,7 @@ func Trace(trials int, curiosity float64, seed int64) string {
 	for i := range trials {
 		n, last := Trial(root, true, curiosity, rng)
 		result, end := "perdu", "-"
-		if last.treasure {
+		if last.reward {
 			result = "gagné"
 		}
 		if last != n.place {

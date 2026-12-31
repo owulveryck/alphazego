@@ -167,7 +167,7 @@ exp/                               Expériences
 └── wardley/                       Exploration de cartes Wardley avec un LLM (module séparé)
 livre/                             Les programmes du livre, un dossier par chapitre
 ├── chapitre03/                    Dix restaurants : exploration, exploitation et UCB1
-└── chapitre04/                    Une maison, un trésor, un adversaire : MCTS geste par geste
+└── chapitre04/                    Une maison, des récompenses, un adversaire : MCTS geste par geste
 ```
 
 ## Documentation
