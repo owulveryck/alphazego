@@ -48,7 +48,7 @@ func TestBackpropagate(t *testing.T) {
 	}
 }
 
-// Une fois la maison entière dans le carnet, plus aucune page ne s'ajoute.
+// Une fois la maison entière dans les carnets, plus aucune ligne ne s'ajoute.
 func TestTreeStopsGrowing(t *testing.T) {
 	root, rng := &Node{place: House}, rand.New(rand.NewSource(1))
 	for range 1000 {
@@ -63,7 +63,7 @@ func TestTreeStopsGrowing(t *testing.T) {
 		return total
 	}
 	if got := count(root); got != 12 {
-		t.Errorf("%d pages, attendu 12", got)
+		t.Errorf("%d lignes, attendu 12", got)
 	}
 }
 

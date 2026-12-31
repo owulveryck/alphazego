@@ -39,14 +39,15 @@ var House = &Place{name: "départ", doors: []*Place{
 	}},
 }}
 
-// Node est une page du carnet : ce que l'on a vécu en passant par un lieu.
+// Node est une ligne d'un carnet : ce que l'on a vécu en ouvrant une porte. Chaque
+// lieu qui a des portes a son carnet, qui sert au joueur dont c'est le tour.
 type Node struct {
 	place    *Place
 	yours    bool    // vrai si c'est vous qui ouvrez la porte menant ici
 	visits   float64 // nombre d'essais passés par ici, par exemple 10
 	wins     float64 // parmi eux, ceux que gagne le joueur qui ouvre cette porte
-	parent   *Node   // la page du lieu d'où l'on vient
-	children []*Node // les pages des portes déjà essayées
+	parent   *Node   // la ligne de la porte d'avant
+	children []*Node // le carnet de derrière : une ligne par porte essayée
 }
 
 // ucb1 est la note du chapitre 3 : la moyenne, plus un bonus pour le doute.
@@ -69,7 +70,7 @@ func descend(n *Node, curiosity float64) *Node {
 	return n
 }
 
-// expand ouvre la première porte jamais essayée, et lui ajoute une page au carnet.
+// expand ouvre la première porte jamais essayée, et lui ajoute une ligne au carnet.
 // Si la partie est finie, il n'y a rien à ajouter.
 func expand(n *Node) *Node {
 	if len(n.place.doors) == 0 {
@@ -88,7 +89,7 @@ func simulate(p *Place, rng *rand.Rand) *Place {
 	return p
 }
 
-// backpropagate remonte jusqu'au départ. Chaque page compte un essai de plus, et
+// backpropagate remonte jusqu'au départ. Chaque ligne compte un essai de plus, et
 // une victoire de plus si le joueur qui a ouvert cette porte a gagné.
 func backpropagate(n *Node, youWin bool) {
 	for ; n != nil; n = n.parent {
