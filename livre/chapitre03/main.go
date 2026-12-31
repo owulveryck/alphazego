@@ -8,10 +8,9 @@ package main
 import (
 	"flag"
 	"fmt"
-	"io"
 	"math"
 	"math/rand"
-	"os"
+	"strings"
 )
 
 // Restaurant est un choix possible. chance est la probabilité d'y passer une
@@ -137,10 +136,12 @@ func Measure(choose Strategy, nights, stays int, rng *rand.Rand) (good, found fl
 	return good / float64(stays*nights), found / float64(stays)
 }
 
-// Report compare les trois stratégies, avec le même hasard de départ.
-func Report(w io.Writer, nights, stays int, curiosity float64, seed int64) {
-	fmt.Fprintf(w, "%d soirées, moyenne sur %d séjours\n\n", nights, stays)
-	fmt.Fprintln(w, "                    bonnes soirées   meilleur trouvé")
+// Report compare les trois stratégies, avec le même hasard de départ, et retourne
+// le tableau des résultats.
+func Report(nights, stays int, curiosity float64, seed int64) string {
+	var table strings.Builder
+	fmt.Fprintf(&table, "%d soirées, moyenne sur %d séjours\n\n", nights, stays)
+	fmt.Fprintln(&table, "                    bonnes soirées   meilleur trouvé")
 	for _, s := range []struct {
 		name   string
 		choose Strategy
@@ -150,8 +151,9 @@ func Report(w io.Writer, nights, stays int, curiosity float64, seed int64) {
 		{"UCB1", optimist(curiosity)},
 	} {
 		good, found := Measure(s.choose, nights, stays, rand.New(rand.NewSource(seed)))
-		fmt.Fprintf(w, "%-17s %14.1f %% %15.1f %%\n", s.name, 100*good, 100*found)
+		fmt.Fprintf(&table, "%-17s %14.1f %% %15.1f %%\n", s.name, 100*good, 100*found)
 	}
+	return table.String()
 }
 
 func main() {
@@ -160,5 +162,5 @@ func main() {
 	curiosity := flag.Float64("c", math.Sqrt2, "curiosité d'UCB1")
 	seed := flag.Int64("seed", 1, "graine du hasard")
 	flag.Parse()
-	Report(os.Stdout, *nights, *stays, *curiosity, *seed)
+	fmt.Print(Report(*nights, *stays, *curiosity, *seed))
 }

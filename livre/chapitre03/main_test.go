@@ -20,11 +20,10 @@ func Example_ucb1() {
 }
 
 func TestReport(t *testing.T) {
-	var out strings.Builder
-	Report(&out, 100, 10, math.Sqrt2, 1)
+	out := Report(100, 10, math.Sqrt2, 1)
 	for _, want := range []string{"100 soirées", "chacun son tour", "le meilleur connu", "UCB1"} {
-		if !strings.Contains(out.String(), want) {
-			t.Errorf("%q manque dans :\n%s", want, out.String())
+		if !strings.Contains(out, want) {
+			t.Errorf("%q manque dans :\n%s", want, out)
 		}
 	}
 }

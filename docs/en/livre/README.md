@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline: the book is not written.
+This is a working outline. Only one chapter is written, as a draft: [chapter 3, "Trying in order to know"](chapitre3/index.html).
 
 ## The idea
 
@@ -61,6 +61,8 @@ Under each chapter, the *Material* line says what already exists in the reposito
 ## Part II: MCTS
 
 ### Chapter 3. Trying in order to know
+
+[Read the draft of the chapter](chapitre3/index.html)
 
 **In this chapter, we will see how** to estimate the value of a choice with random trials, then how to share out these trials. Should you go back to the best restaurant you know, or try a new one? The [UCB1](../reference/glossaire.md#ucb1) formula settles it: to the average obtained, it adds a bonus for what we know little about. For example, after 100 trials, a choice with 40% success tried 10 times goes before a choice with 60% tried 60 times.
 

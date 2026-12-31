@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail : le livre n'est pas écrit.
+Ceci est un plan de travail. Un seul chapitre est écrit, en brouillon : [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html).
 
 ## L'idée
 
@@ -61,6 +61,8 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 ## Partie II : MCTS
 
 ### Chapitre 3. Essayer pour savoir
+
+[Lire le brouillon du chapitre](chapitre3/index.html)
 
 **Dans ce chapitre, nous allons voir comment** estimer la valeur d'un choix par des essais au hasard, puis comment répartir ces essais. Faut-il retourner au meilleur restaurant connu, ou en tenter un nouveau ? La formule [UCB1](../reference/glossaire.md#ucb1) tranche : elle ajoute à la moyenne obtenue un bonus pour ce que l'on connaît mal. Par exemple, après 100 essais, un choix à 40 % de réussite essayé 10 fois passe avant un choix à 60 % essayé 60 fois.
 

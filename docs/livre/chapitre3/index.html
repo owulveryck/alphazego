@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Essayer pour savoir | AlphaZeGo</title>
+<meta name="description" content="Dix restaurants inconnus, et la formule UCB1 expliquée pas à pas, avec une simulation et un programme en Go.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre3/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie II, chapitre 3 (brouillon) · <a href="../../en/livre/chapitre3/" hreflang="en" lang="en">English</a></p>
+<h1>Essayer pour savoir</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> choisir quand on ne peut pas tout calculer : essayer au hasard, noter ce qui arrive, et surtout bien répartir ses essais.</p>
+<p><b>À la fin du chapitre, vous aurez</b> un petit programme qui choisit entre dix restaurants, et vous saurez expliquer UCB1, la formule qui fera marcher notre moteur, sans la réciter.</p>
+</div></div>
+<svg id="street" viewBox="0 0 1200 210" role="img" aria-label="Une rue de dix restaurants, de A à J, dont on ne connaît rien"></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#rue">La rue</a><a href="#essai">Un essai, cent essais</a><a href="#code">Le code</a><a href="#erreurs">Deux erreurs</a><a href="#ucb1">UCB1</a><a href="#simulation">À vous</a><a href="#resultats">Résultats</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="rue">Dix restaurants, et aucune idée</h2>
+<p>Au chapitre précédent, nous avons vu que l'on ne peut presque jamais tout calculer. Il faut donc choisir quelques possibilités à regarder de près. Lesquelles ?</p>
+<p>Oublions les jeux un instant. Vous arrivez dans une ville inconnue, pour longtemps. Dans votre rue, il y a dix restaurants, de A à J. Chaque soir, vous dînez dans l'un d'eux, et la soirée est bonne ou ratée.</p>
+<p>Chaque restaurant a sa propre chance de vous faire passer une bonne soirée : l'un réussit 7 fois sur 10, un autre 2 fois sur 10. Mais ce nombre n'est affiché nulle part. Même le meilleur rate parfois un plat, et même le pire a ses bons jours.</p>
+<p>Où dînez-vous ce soir ? Et demain, sachant ce qui s'est passé ce soir ?</p>
+<p>Les mathématiciens étudient ce problème depuis 1952<sup><a href="#n1" id="r1">1</a></sup>. Ils l'appellent le <strong>bandit manchot à plusieurs bras</strong>, du surnom des machines à sous : dix machines, dix chances de gain cachées, et un seul moyen de les connaître, jouer.</p>
+
+<h2 id="essai">Un essai ne dit rien, cent essais en disent beaucoup</h2>
+<p>Pour connaître la chance d'un restaurant, la méthode la plus simple est d'y aller souvent et de compter. Sur 100 soirées, 60 étaient bonnes ? Sa chance est sans doute proche de 60 %.</p>
+<p>Cette idée a un nom, la <strong>méthode Monte Carlo</strong><sup><a href="#n2" id="r2">2</a></sup>, d'après le casino : estimer un nombre que l'on ne sait pas calculer, en répétant des essais au hasard et en faisant la moyenne.</p>
+<p>« Proche » de combien ? Prenons un restaurant dont la vraie chance est de 60 %, et regardons ce que l'on croirait selon le nombre de soirées.</p>
+<figure><div class="bands" id="bands" role="img" aria-label="Avec 10 soirées, la moyenne observée va de 30 à 80 % ; avec 40, de 48 à 73 % ; avec 100, de 52 à 68 % ; avec 400, de 56 à 64 %"></div>
+<figcaption>Neuf fois sur dix, la moyenne observée tombe dans la bande. Le trait rose est la vérité, 60 %.</figcaption></figure>
+<p>Après 10 soirées, on peut croire 30 % comme 80 %. Après 400, on est à peu près fixé. Retenez surtout le rythme : <strong>il faut quatre fois plus d'essais pour diviser l'erreur par deux</strong>. Nous retrouverons cette règle dans la formule.</p>
+<p>La précision coûte donc cher, et il y a dix restaurants. Passer 400 soirées dans chacun prendrait onze ans, dont une bonne partie à mal dîner. La vraie question n'est pas « comment estimer ? », mais « <strong>comment répartir ses essais ?</strong> ».</p>
+
+<h2 id="code">Le problème, en code</h2>
+<p>Avant de chercher la bonne réponse, écrivons la question. Quatre idées suffisent. Les extraits de ce chapitre sont allégés ; le programme complet est <a href="#tester">plus bas</a>.</p>
+<div class="src"><pre><code>// Un choix possible. chance est la probabilité d'y passer une
+// bonne soirée, de 0 (jamais) à 1 (toujours). C'est un secret.
+// Par exemple, 0.7 veut dire 7 bonnes soirées sur 10.
+type Restaurant struct { chance float64 }
+
+// Un essai : dîner un soir dans ce restaurant. La réponse est
+// tirée au sort : vrai si la soirée est bonne, faux si elle est ratée.
+func (r Restaurant) Dinner() bool {
+	return rand.Float64() &lt; r.chance
+}
+
+// Une ligne du carnet : ce que l'on a vécu dans un restaurant.
+type Record struct {
+	visits float64 // nombre de soirées passées ici, par exemple 60
+	good   float64 // parmi elles, nombre de bonnes, par exemple 36
+}
+
+// Une façon de choisir : lire tout le carnet (une ligne par
+// restaurant), et répondre où aller ce soir.
+type Strategy func(notebook []Record) int</code></pre></div>
+<p>Trois mots de Go suffisent pour lire ces lignes : <code>float64</code> est un nombre à virgule, <code>bool</code> vaut vrai ou faux, et <code>int</code> est un nombre entier, ici le numéro du restaurant choisi.</p>
+<p><code>Dinner()</code>, c'est aller y dîner un soir. Le hasard décide si la soirée est bonne : avec une chance de 0,7, elle l'est environ 7 fois sur 10.</p>
+<p>Avec 60 visites dont 36 bonnes, la moyenne est <code>good / visits</code>, soit 36 / 60 = 0,6. Elle se lit sur la même échelle que la chance cachée, de 0 à 1 : c'est l'idée que l'on s'en fait.</p>
+<p>La dernière ligne est la plus importante. Une stratégie reçoit <strong>le carnet, et rien d'autre</strong>. Elle ne voit jamais la chance cachée : elle décide comme vous, avec ce qu'elle a vécu.</p>
+<p>Le séjour lui-même tient en une boucle, qui recommence chaque soir :</p>
+<div class="src"><pre><code>for range nights {
+	i := choose(notebook)         // 1. choisir un restaurant
+	success := street[i].Dinner() // 2. y dîner : bonne soirée ?
+	notebook[i].visits++          // 3. noter une visite de plus
+	if success {
+		notebook[i].good++        //    et une bonne soirée de plus
+	}
+}</code></pre></div>
+<p><code>street</code>, c'est la rue où se trouvent les restaurants. <code>street[i]</code> est donc le i-ème restaurant de la rue, et <code>Dinner()</code> veut dire que l'on y va dîner. De même, <code>notebook</code> est le carnet, et <code>notebook[i]</code> la ligne de ce restaurant.</p>
+<p>Qui choisit le numéro <code>i</code> ? La stratégie, <code>choose</code>. Si elle répond 6, on dîne chez G (en Go, on compte à partir de 0 : A est le numéro 0). La soirée est bonne ? La ligne de G passe de 36 sur 60 à 37 sur 61.</p>
+<p>Choisir, essayer, noter, recommencer. Gardez ce rythme en tête : c'est déjà, en plus petit, celui du moteur que nous construirons.</p>
+<p>Tout le reste est immobile. Pour changer de comportement, il suffit de changer <code>choose</code>.</p>
+
+<h2 id="erreurs">Deux façons de se tromper</h2>
+<h3>Ne jamais trancher</h3>
+<p>Première idée : <strong>chacun son tour</strong>. C'est juste, et cela permet de bien connaître tout le monde. Mais au centième soir, vous retournez encore dans le restaurant que vous savez mauvais. Vous apprenez, sans jamais vous servir de ce que vous avez appris.</p>
+<h3>Trancher trop vite</h3>
+<p>Seconde idée, plus naturelle : essayer chacun une fois, puis retourner toujours au <strong>meilleur connu</strong>. Le piège est discret. Le meilleur restaurant de la rue réussit 7 soirs sur 10, il a donc 3 chances sur 10 de rater le premier. Son carnet dit alors « 0 sur 1 », et vous n'y remettez plus les pieds. Il ne pourra jamais se rattraper, puisque pour cela il faudrait y aller.</p>
+<p>Ces deux erreurs portent des noms, que l'on retrouve dans tout le livre :</p>
+<ul><li><strong>Explorer</strong>, c'est essayer ce que l'on connaît mal. Trop, et l'on gâche ses soirées.</li>
+<li><strong>Exploiter</strong>, c'est profiter de ce qui marche déjà. Trop, et l'on passe à côté du meilleur.</li></ul>
+<p>L'envie d'explorer, appelons-la la <strong>curiosité</strong>. « Le meilleur connu » n'en a aucune : une fois le premier tour fini, il ne va plus jamais quelque part « juste pour voir ». « Chacun son tour » n'a que cela : il visite tout le monde, même les mauvais.</p>
+<p>Il faut un peu de curiosité, mais combien ? Et comment explorer de moins en moins, à mesure que l'on apprend ?</p>
+
+<h2 id="ucb1">UCB1 : donner sa chance au doute</h2>
+<p>Voici deux restaurants, après 100 soirées en ville.</p>
+<ul><li><strong>A</strong> : 36 bonnes soirées sur 60, soit 60 %.</li><li><strong>B</strong> : 4 bonnes soirées sur 10, soit 40 %.</li></ul>
+<p>A paraît meilleur. Mais que sait-on vraiment de B ? Dix soirées, c'est très peu : un restaurant qui réussit 7 fois sur 10 fait aussi mal, ou pire, une fois sur vingt. B est peut-être excellent, et malchanceux.</p>
+<h3>L'idée : noter ce qu'un restaurant pourrait valoir</h3>
+<p>Au lieu de noter un restaurant sur sa moyenne, notons-le sur <strong>ce que l'on peut raisonnablement en espérer</strong> : sa moyenne, plus un bonus d'autant plus grand qu'on le connaît mal.</p>
+<p class="big">note = <span>sa moyenne</span> + <span>un bonus pour le doute</span></p>
+<p>Puis on va toujours au restaurant qui a la meilleure note. C'est tout. De là vient le nom <em>Upper Confidence Bound</em>, la « borne haute de confiance » : le haut de la fourchette de tout à l'heure, et non son milieu. Le 1 distingue cette formule de ses variantes, publiées dans le même article<sup><a href="#n3" id="r3">3</a></sup>.</p>
+<p><strong>Qui fixe le bonus ? Personne : il se calcule.</strong> Faisons-le pour B, où l'on est allé 10 fois en 100 soirées.</p>
+<ol><li><strong>On prend le logarithme du nombre de soirées en ville : ln(100) = 4,6.</strong> Pourquoi compter les soirées ? Pour que le bonus d'un restaurant délaissé remonte pendant que l'on dîne ailleurs, et qu'on lui redonne un jour sa chance. Pourquoi le logarithme ? Parce qu'il grandit de plus en plus lentement : on revient vérifier les mauvais restaurants, mais de plus en plus rarement.</li>
+<li><strong>On divise par le nombre de visites chez B : 4,6 / 10 = 0,46.</strong> Plus on est venu, moins il reste de doute.</li>
+<li><strong>On prend la racine carrée : √0,46 = 0,68.</strong> Elle ralentit la baisse, comme pour les essais du début : il faut quatre fois plus de visites pour douter deux fois moins.</li>
+<li><strong>On multiplie par un nombre qui règle notre curiosité, ici 1,41 : 0,68 × 1,41 = 0,96.</strong> C'est le bonus de B. À 0, il n'y aurait plus de bonus, et l'on retomberait sur « le meilleur connu ». Plus ce nombre est grand, plus le doute compte, et plus on explore. C'est le seul que l'on choisit. Le 1,41 est √2, la valeur proposée par les auteurs de la formule.</li></ol>
+<p>Pour A, où l'on est allé 60 fois, le calcul est le même : 4,6 / 60 = 0,077, puis √0,077 = 0,28, puis 0,28 × 1,41 = 0,39. Une seule chose a changé : on a divisé par 60 au lieu de 10. <strong>A a un petit bonus parce qu'on le connaît bien.</strong></p>
+<p><strong>Et sans logarithme ?</strong> Entre 100 et 10 000 soirées, le nombre de soirées est multiplié par 100, mais son logarithme passe seulement de 4,6 à 9,2 : il double. Sans lui, les bonus remonteraient si vite que l'on passerait son temps à revérifier. Nous l'avons mesuré sur 10 000 soirées : on irait 900 fois dans le pire restaurant de la rue, au lieu de 61, et 44 % des soirées seraient bonnes, au lieu de 65,5 %. À peine mieux que « chacun son tour ». Pour le voir, remplacez <code>math.Log(total)</code> par <code>total</code> dans <a href="#tester">le programme</a>.</p>
+<p>Le bonus se lit sur la même échelle que la moyenne, où 1 veut dire « toujours une bonne soirée ». Les 0,39 de A disent donc : « ce restaurant vaut peut-être 0,39 de plus que ce que j'ai vu ». Et un restaurant jamais essayé ? Son bonus est infini : on commence par lui.</p>
+<p>Il reste à ajouter la moyenne :</p>
+<figure><div class="rows" role="img" aria-label="A : moyenne 0,60 plus bonus 0,39, note 0,99. B : moyenne 0,40 plus bonus 0,96, note 1,36">
+<div><strong>A<small>36 bonnes sur 60</small></strong><div class="bar"><span class="a" style="width:37.5%">0,60</span><span class="s" style="width:24.4%">+ 0,39</span><span class="end">0,99</span></div></div>
+<div><strong>B<small>4 bonnes sur 10</small></strong><div class="bar"><span class="a" style="width:25%">0,40</span><span class="s" style="width:60%">+ 0,96</span><span class="end">1,36</span></div></div></div>
+<figcaption>En violet la moyenne, en jaune le bonus. Ce soir, on dîne chez B. Une note peut dépasser 1 : ce n'est pas une probabilité, elle ne sert qu'à comparer.</figcaption></figure>
+<h3>Pourquoi cela marche</h3>
+<p>Aller chez B est utile quoi qu'il arrive :</p>
+<ul><li><strong>B était bon.</strong> Sa moyenne monte, et l'on a trouvé mieux que A.</li><li><strong>B était mauvais.</strong> Sa moyenne reste basse, et son bonus fond puisqu'on le connaît mieux. Sa note passe sous celle de A, et l'on n'y retourne plus avant longtemps.</li></ul>
+<p class="keep">Trop espérer d'un restaurant se corrige tout seul : on y va, et l'on voit. Le croire trop vite mauvais ne se corrige jamais : on n'y va plus.</p>
+<p>C'est toute la différence avec « le meilleur connu ». UCB1 se trompe presque toujours du côté qui se répare. On parle d'<strong>optimisme face à l'inconnu</strong> : on ne connaît pas encore, mais on se dit que ce sera bien. C'est le bénéfice du doute. Et si l'on avait tort, les soirées passées là-bas nous le diront.</p>
+<h3>La formule, morceau par morceau</h3>
+<p>Voici le même calcul, écrit en Go. On lui donne la ligne d'un restaurant, <code>r</code>, et le nombre total de soirées passées en ville, <code>total</code>. Elle rend la note.</p>
+<div class="src"><pre><code>func ucb1(r Record, total float64) float64 {
+	if r.visits == 0 {
+		return math.Inf(1) // jamais essayé : à essayer d'abord
+	}
+	bonus := math.Sqrt2 * math.Sqrt(math.Log(total) / r.visits)
+	return r.Average() + bonus
+}</code></pre></div>
+<p>La dernière ligne se lit telle quelle : la moyenne, plus le bonus. Pour le reste, <code>math.Inf(1)</code> est l'infini, <code>math.Sqrt</code> la racine carrée, et <code>math.Log</code> le logarithme de la première étape.</p>
+<p>Soit, écrit comme dans les livres : moyenne + √2 × √( ln N / n ), où <strong>n</strong> est le nombre de visites de ce restaurant, et <strong>N</strong> le nombre total de soirées. Chaque morceau a un rôle.</p>
+<table class="stack wide"><thead><tr><th>Le morceau</th><th>Ce qu'il fait</th><th>Par exemple</th></tr></thead><tbody>
+<tr><td>Diviser par n</td><td>Plus on connaît un restaurant, plus son bonus fond.</td><td>Après 100 soirées, le bonus est de 0,96 pour 10 visites, et de 0,39 pour 60 visites.</td></tr>
+<tr><td>La racine √</td><td>Le bonus fond au même rythme que l'erreur de Monte Carlo : quatre fois plus de visites, deux fois moins de bonus.</td><td>De 10 à 40 visites, il passe de 0,96 à 0,48.</td></tr>
+<tr><td>ln N, le logarithme</td><td>Quand on va ailleurs, le bonus de celui que l'on néglige remonte, mais de plus en plus lentement. Personne n'est oublié pour toujours.</td><td>Avec 10 visites, il vaut 0,96 au 100<sup>e</sup> soir, 1,18 au 1 000<sup>e</sup>, 1,36 au 10 000<sup>e</sup>.</td></tr>
+<tr><td>√2, la curiosité</td><td>Règle la place du doute. Plus grand, on explore davantage. À 0, on retombe sur « le meilleur connu ».</td><td>À 0,5, le doute sur B pèse moins : A et B auraient presque la même note, 0,74.</td></tr>
+</tbody></table>
+<p><strong>Pourquoi ce calcul du bonus, et pas un autre ?</strong> Parce que le bonus est une marge d'erreur. Après quelques essais, la moyenne que l'on a notée n'est pas la vraie chance du restaurant : elle peut être trop basse, si l'on a joué de malchance. De combien ? Un résultat de probabilités, l'inégalité de Hoeffding<sup><a href="#n4" id="r4">4</a></sup>, répond à cette question, et c'est de là que viennent la division par le nombre de visites et la racine carrée.</p>
+<p>Prenons A : sa moyenne est de 0,60 et son bonus de 0,39. Sa vraie chance n'est peut-être pas 0,60, mais elle ne dépasse presque sûrement pas 0,99. Voilà ce que dit une note : « au mieux, ce restaurant vaut cela ». Vous n'avez pas besoin de la démonstration pour la suite.</p>
+
+<h2 id="simulation">À vous de dîner</h2>
+<p>La même rue, avec UCB1 aux commandes. Cent soirées ont déjà eu lieu. Avancez soir par soir, et regardez le jaune fondre là où l'on va, et remonter doucement ailleurs. Vous pouvez aussi toucher un restaurant pour y dîner vous-même.</p>
+<figure id="sim"><fieldset class="mode ctl"><legend hidden>Qui choisit ?</legend>
+<label><input type="radio" name="mode" id="m0" value="0" checked>UCB1</label><label><input type="radio" name="mode" id="m1" value="1">Le meilleur connu</label><label><input type="radio" name="mode" id="m2" value="2">Chacun son tour</label></fieldset>
+<div id="cols"></div><p id="say" aria-live="polite"></p>
+<div class="ctl"><button id="b1">1 soir</button><button id="b10">10 soirs</button><button id="b100">100 soirs</button><button id="b0">Repartir de zéro</button>
+<label for="show"><input type="checkbox" id="show">Montrer les vraies chances</label>
+<label for="c">Curiosité <input type="range" id="c" min="0" max="3" step="0.1" value="1.4"><output id="cv" for="c">1,4</output></label></div>
+<figcaption>Violet : la moyenne. Jaune : le bonus. Au-dessus : la note. Sous la porte : le nombre de visites. Le cadre rose montre où ira la prochaine soirée. Un bonus trop grand est coupé en haut.</figcaption></figure>
+<p>Trois choses à essayer :</p>
+<ol><li>Repartez de zéro et avancez d'un soir à la fois. Les dix premiers soirs vont à dix restaurants différents : un inconnu a une note infinie.</li><li>Ajoutez des centaines de soirées. Les notes finissent presque à égalité : le mauvais restaurant a une petite moyenne et un gros bonus, le bon l'inverse.</li><li>Choisissez « le meilleur connu », repartez de zéro plusieurs fois, et montrez les vraies chances. Une fois sur deux, il s'installe au mauvais endroit.</li></ol>
+
+<h2 id="resultats">Ce que cela donne</h2>
+<p>Un séjour ne prouve rien : on peut avoir de la chance. Le programme répète donc le séjour 2 000 fois, avec 1 000 soirées à chaque fois. Le meilleur restaurant réussit 7 soirs sur 10 : personne ne peut espérer mieux que 70 % de bonnes soirées. À la fin, chaque stratégie désigne le restaurant où elle est le plus allée (à égalité, celui qui a la meilleure moyenne).</p>
+<figure><div class="res trio" id="res"></div><figcaption>1 000 soirées, moyenne sur 2 000 séjours. Résultats du programme de ce chapitre.</figcaption></figure>
+<p>Surprise : <strong>« le meilleur connu » dîne mieux qu'UCB1</strong>. Sur 1 000 soirées, il gagne 62 % du temps contre 55 %. UCB1 a payé sa curiosité, soir après soir.</p>
+<p>Mais regardez la seconde ligne. À la question « quel est le meilleur restaurant ? », le meilleur connu se trompe une fois sur deux, et UCB1 une fois sur cent. Quant à « chacun son tour », il répond juste neuf fois sur dix, mais c'est lui qui dîne le plus mal.</p>
+<p>La curiosité finit d'ailleurs par se rembourser. Sur 10 000 soirées, UCB1 passe devant, 65,5 % contre 62,4 %. Il va alors 7 700 fois au meilleur, et le pire des dix n'est visité que 61 fois : jamais oublié, presque jamais choisi. Les soirées perdues augmentent de plus en plus lentement, et l'on sait qu'à long terme aucune méthode ne peut faire beaucoup mieux<sup><a href="#n5" id="r5">5</a></sup>.</p>
+<h3>Le bon réglage dépend de la rue</h3>
+<p>La valeur √2 est prudente : elle convient à n'importe quelle rue, sans être forcément la meilleure. Avec une curiosité de 0,5, UCB1 obtient dans la nôtre 65 % de bonnes soirées dès 1 000 soirs, et trouve encore le meilleur 98 fois sur 100. Mais à 0,2, il ne le trouve plus que 63 fois. Nous reparlerons de ce réglage au chapitre 13 : son équivalent s'appellera <code>cpuct</code>.</p>
+
+<h2 id="coups">Et le jeu dans tout cela ?</h2>
+<p>Remplacez les mots, et vous avez presque un programme qui joue.</p>
+<table><thead><tr><th>Dans la rue</th><th>Dans une partie</th></tr></thead><tbody>
+<tr><td>Un restaurant</td><td>Un coup possible</td></tr><tr><td>Une soirée</td><td>Une partie finie au hasard après ce coup</td></tr><tr><td>Bonne, ou ratée</td><td>Gagnée, ou perdue</td></tr><tr><td>Le carnet</td><td>Le nombre d'essais et de victoires de chaque coup</td></tr><tr><td>Où dîner ce soir ?</td><td>Quel coup essayer maintenant ?</td></tr></tbody></table>
+<p>Cela éclaire aussi la surprise de tout à l'heure. Un programme qui réfléchit <em>imagine</em> des parties : en perdre dans sa tête ne coûte que du temps de calcul. Une seule chose compte, trouver le meilleur coup avant de jouer pour de bon. C'est justement là qu'UCB1 excelle.</p>
+<p>Le moteur du livre utilise cette formule telle quelle. Voici ses lignes utiles, dans <a href="https://github.com/owulveryck/alphazego/blob/main/mcts/ucb1.go"><code>mcts/ucb1.go</code></a>, où <code>n</code> est un coup et <code>n.parent</code> la situation d'où il part. <code>wins</code> compte les parties gagnées après ce coup, <code>visits</code> les parties essayées, <code>C</code> vaut √2, et <code>logVisits</code> est le logarithme du nombre total d'essais, calculé d'avance :</p>
+<div class="src"><pre><code>avgReward := n.wins / n.visits
+ucbValue := avgReward + C*math.Sqrt(n.parent.logVisits/n.visits)</code></pre></div>
+
+<h2 id="suite">Vers le chapitre 4 : un arbre qui pousse</h2>
+<p>Un restaurant est un choix unique : on y entre, on sait, on recommence. Un coup, lui, ouvre une nouvelle rue. L'adversaire y choisit à son tour son restaurant, ce qui en ouvre une autre, et ainsi de suite.</p>
+<figure><div class="trees"><svg id="one" viewBox="0 0 300 190" role="img" aria-label="Une rue : un choix parmi cinq, puis c'est fini"></svg><svg id="many" viewBox="0 0 640 240" role="img" aria-label="Une partie : je joue, l'autre répond, je joue, et chaque choix en ouvre d'autres"></svg></div>
+<figcaption>Dans notre rue, un choix et un résultat. Dans une partie, chaque choix en ouvre d'autres, et il faut un carnet à chaque carrefour.</figcaption></figure>
+<p>Il faut donc tenir un carnet à chaque carrefour, et y appliquer UCB1 à chaque fois<sup><a href="#n6" id="r6">6</a></sup>. Mais par où commencer, quand l'arbre est trop grand pour être dessiné ? En le laissant pousser là où il est prometteur. C'est l'objet du prochain chapitre.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://go.dev/dl/">Go</a> 1.22 ou plus, et rien d'autre. Copiez le programme dans un fichier <code>main.go</code>, puis lancez-le. Il répond en quelques secondes.</p>
+<details><summary>Le programme complet (166 lignes)</summary><div class="src"><pre><code>// Le programme du chapitre 3 : dans une rue de dix restaurants inconnus, où
+// dîner chaque soir ? Il compare trois façons de choisir, dont UCB1.
+//
+// Il n'utilise que la bibliothèque standard : on peut copier ce fichier seul,
+// puis lancer « go run main.go ».
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math"
+	"math/rand"
+	"strings"
+)
+
+// Restaurant est un choix possible. chance est la probabilité d'y passer une
+// bonne soirée, de 0 (jamais) à 1 (toujours) : 0.7 veut dire 7 soirées sur 10.
+// C'est un secret : aucune stratégie n'a le droit de la lire.
+type Restaurant struct {
+	chance float64
+}
+
+// Dinner est un essai : dîner un soir dans ce restaurant. La réponse est tirée
+// au sort : vrai si la soirée est bonne, faux si elle est ratée. Avec une chance
+// de 0.7, un tirage de 0.42 donne une bonne soirée, et 0.85 une soirée ratée.
+func (r Restaurant) Dinner(rng *rand.Rand) bool {
+	return rng.Float64() &lt; r.chance
+}
+
+// Record est une ligne du carnet : ce que l'on a vécu dans un restaurant.
+type Record struct {
+	visits float64 // nombre de soirées passées ici, par exemple 60
+	good   float64 // parmi elles, nombre de bonnes, par exemple 36
+}
+
+// Average est la part de bonnes soirées, de 0 à 1, comme la chance cachée.
+func (r Record) Average() float64 {
+	return r.good / r.visits
+}
+
+// Strategy lit le carnet et répond par le numéro du prochain restaurant.
+type Strategy func(notebook []Record) int
+
+// inTurn va partout autant de fois.
+func inTurn(notebook []Record) int {
+	return highest(notebook, func(r Record) float64 { return -r.visits })
+}
+
+// bestSoFar essaie chaque restaurant une fois, puis retourne toujours à celui
+// qui a la meilleure moyenne.
+func bestSoFar(notebook []Record) int {
+	return highest(notebook, func(r Record) float64 {
+		if r.visits == 0 {
+			return math.Inf(1)
+		}
+		return r.Average()
+	})
+}
+
+// optimist retourne la stratégie UCB1. La théorie propose √2 pour la curiosité.
+func optimist(curiosity float64) Strategy {
+	return func(notebook []Record) int {
+		total := 0.0
+		for _, r := range notebook {
+			total += r.visits
+		}
+		return highest(notebook, func(r Record) float64 { return ucb1(r, total, curiosity) })
+	}
+}
+
+// ucb1 donne une note à un restaurant : sa moyenne, plus un bonus pour ce que
+// l'on connaît mal.
+func ucb1(r Record, total, curiosity float64) float64 {
+	if r.visits == 0 {
+		return math.Inf(1) // jamais essayé : à essayer d'abord
+	}
+	bonus := curiosity * math.Sqrt(math.Log(total)/r.visits)
+	return r.Average() + bonus
+}
+
+// highest retourne le numéro de la meilleure note. À égalité, le premier gagne.
+func highest[T any](list []T, score func(T) float64) int {
+	best := 0
+	for i := range list {
+		if score(list[i]) &gt; score(list[best]) {
+			best = i
+		}
+	}
+	return best
+}
+
+// favorite est la réponse à la fin du séjour : le restaurant le plus visité et,
+// à égalité, celui qui a la meilleure moyenne.
+func favorite(notebook []Record) int {
+	return highest(notebook, func(r Record) float64 {
+		if r.visits == 0 {
+			return 0
+		}
+		return r.visits + r.Average()/2
+	})
+}
+
+// Stay joue un séjour entier : chaque soir, choisir, dîner, noter. street est la
+// liste des restaurants, nights le nombre de soirées. Le carnet retourné a une
+// ligne par restaurant, dans le même ordre que street.
+func Stay(street []Restaurant, choose Strategy, nights int, rng *rand.Rand) []Record {
+	notebook := make([]Record, len(street))
+	for range nights {
+		i := choose(notebook)
+		notebook[i].visits++
+		if street[i].Dinner(rng) {
+			notebook[i].good++
+		}
+	}
+	return notebook
+}
+
+// Street est la rue du chapitre. Le meilleur restaurant est le septième.
+var Street = []Restaurant{
+	{0.35}, {0.50}, {0.20}, {0.60}, {0.45}, {0.30}, {0.70}, {0.40}, {0.55}, {0.25},
+}
+
+// Measure répète le séjour, et retourne la part moyenne de bonnes soirées, et la
+// part des séjours qui désignent vraiment le meilleur restaurant.
+func Measure(choose Strategy, nights, stays int, rng *rand.Rand) (good, found float64) {
+	best := highest(Street, func(r Restaurant) float64 { return r.chance })
+	for range stays {
+		notebook := Stay(Street, choose, nights, rng)
+		for _, r := range notebook {
+			good += r.good
+		}
+		if favorite(notebook) == best {
+			found++
+		}
+	}
+	return good / float64(stays*nights), found / float64(stays)
+}
+
+// Report compare les trois stratégies, avec le même hasard de départ, et retourne
+// le tableau des résultats.
+func Report(nights, stays int, curiosity float64, seed int64) string {
+	var table strings.Builder
+	fmt.Fprintf(&amp;table, "%d soirées, moyenne sur %d séjours\n\n", nights, stays)
+	fmt.Fprintln(&amp;table, "                    bonnes soirées   meilleur trouvé")
+	for _, s := range []struct {
+		name   string
+		choose Strategy
+	}{
+		{"chacun son tour", inTurn},
+		{"le meilleur connu", bestSoFar},
+		{"UCB1", optimist(curiosity)},
+	} {
+		good, found := Measure(s.choose, nights, stays, rand.New(rand.NewSource(seed)))
+		fmt.Fprintf(&amp;table, "%-17s %14.1f %% %15.1f %%\n", s.name, 100*good, 100*found)
+	}
+	return table.String()
+}
+
+func main() {
+	nights := flag.Int("nights", 1000, "nombre de soirées d'un séjour")
+	stays := flag.Int("stays", 2000, "nombre de séjours, pour faire la moyenne")
+	curiosity := flag.Float64("c", math.Sqrt2, "curiosité d'UCB1")
+	seed := flag.Int64("seed", 1, "graine du hasard")
+	flag.Parse()
+	fmt.Print(Report(*nights, *stays, *curiosity, *seed))
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go</code></pre></div>
+<p>Vous devez obtenir :</p>
+<div class="src out"><pre><code>1000 soirées, moyenne sur 2000 séjours
+
+                    bonnes soirées   meilleur trouvé
+chacun son tour             43.0 %            90.3 %
+le meilleur connu           61.9 %            49.6 %
+UCB1                        55.2 %            99.0 %</code></pre></div>
+<h3>Deviner, puis vérifier</h3>
+<p>Avant chaque commande, pariez sur le résultat d'UCB1.</p>
+<table class="stack"><thead><tr><th>La question</th><th>La commande</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Et sans aucune curiosité ?</td><td><code>go run main.go -c 0</code></td><td>Exactement « le meilleur connu » : 61,9 % et 49,6 %.</td></tr>
+<tr><td>Et avec beaucoup trop ?</td><td><code>go run main.go -c 5</code></td><td>46,6 % de bonnes soirées, presque « chacun son tour ».</td></tr>
+<tr><td>Et si le séjour est court ?</td><td><code>go run main.go -nights 100</code></td><td>UCB1 ne trouve le meilleur que 55 fois sur 100 : il n'a pas eu le temps.</td></tr>
+<tr><td>Et s'il est long ?</td><td><code>go run main.go -nights 10000 -stays 500</code></td><td>UCB1 dîne mieux que le meilleur connu, et trouve le meilleur à tous les coups.</td></tr></tbody></table>
+<p>Pour aller plus loin, changez les chances des restaurants, dans la liste <code>Street</code> du programme. Que se passe-t-il si les deux meilleurs sont à 60 et 61 % ?</p>
+<h3>Voir la même formule dans le moteur</h3>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go test ./mcts -run UCB1 -v</code></pre></div>
+<p>Trois tests passent. Le premier vérifie qu'un coup jamais essayé a une note infinie.</p>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../reference/formules.html#ucb1-upper-confidence-bound-1">UCB1, la fiche complète</a>, avec le calcul de A et B</li><li><a href="../../reference/glossaire.html#exploration-et-exploitation">Exploration et exploitation</a>, dans les mots du projet</li><li><a href="../../explanation/mcts.html">L'algorithme MCTS</a>, si vous ne pouvez pas attendre le chapitre 4</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">Herbert Robbins, <a href="https://doi.org/10.1090/S0002-9904-1952-09620-8">« Some aspects of the sequential design of experiments »</a>, <em>Bulletin of the American Mathematical Society</em> 58, 1952. L'article qui a lancé l'étude du problème. Pour une introduction : <a href="https://fr.wikipedia.org/wiki/Bandit_manchot_(math%C3%A9matiques)">Bandit manchot</a>, sur Wikipédia. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2">Nicholas Metropolis et Stanisław Ulam, <a href="https://doi.org/10.1080/01621459.1949.10483310">« The Monte Carlo Method »</a>, <em>Journal of the American Statistical Association</em> 44, 1949. <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+<li id="n3">Peter Auer, Nicolò Cesa-Bianchi et Paul Fischer, <a href="https://doi.org/10.1023/A:1013689704352">« Finite-time Analysis of the Multiarmed Bandit Problem »</a>, <em>Machine Learning</em> 47, 2002. La référence d'UCB1 : la formule et la preuve qu'elle perd peu de soirées. <a href="#r3" aria-label="Retour au texte, note 3">Retour</a></li>
+<li id="n4">Wassily Hoeffding, <a href="https://doi.org/10.1080/01621459.1963.10500830">« Probability Inequalities for Sums of Bounded Random Variables »</a>, <em>Journal of the American Statistical Association</em> 58, 1963. Avec √2, pour un nombre de visites donné, la vraie chance dépasse la note avec une probabilité d'au plus 1/N⁴ : une sur cent millions au 100<sup>e</sup> soir. <a href="#r4" aria-label="Retour au texte, note 4">Retour</a></li>
+<li id="n5">Tze Leung Lai et Herbert Robbins, <a href="https://doi.org/10.1016/0196-8858(85)90002-8">« Asymptotically efficient adaptive allocation rules »</a>, <em>Advances in Applied Mathematics</em> 6, 1985. Ce que l'on perd à chercher s'appelle le <em>regret</em>. Il augmente au moins comme un logarithme, et c'est aussi le rythme d'UCB1. <a href="#r5" aria-label="Retour au texte, note 5">Retour</a></li>
+<li id="n6">Levente Kocsis et Csaba Szepesvári, <a href="https://doi.org/10.1007/11871842_29">« Bandit Based Monte-Carlo Planning »</a>, <em>ECML</em>, 2006. UCB1 appliqué aux arbres, sous le nom d'UCT : c'est le sujet du chapitre 4. <a href="#r6" aria-label="Retour au texte, note 6">Retour</a></li>
+</ol>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), L='ABCDEFGHIJ', T=[.35,.5,.2,.6,.45,.3,.7,.4,.55,.25];
+const f=(x,d=2)=>x.toFixed(d).replace('.',','), nb=x=>x.toLocaleString('fr-FR');
+const walls=['#c8174f','#6b4a86','#1d6b8f','#a8451c','#4b5d2a'];
+// une façade, dans un carré de 100 sur 110
+const house=(i,mark)=>{const c=walls[i%5];return `<path d="M8 110V34l${i%2?'42-26 42 26':'0-18h84v18'}V110z" fill="${c}"/><path d="M4 48h92l-7 18H11z" fill="#fff"/><path d="M4 48h15l-3 18h-5zM34 48h15v18H36zM64 48h15l-4 18H63z" fill="#ff8fb0"/><path d="M58 110V76h22v34z" fill="#2a1638"/><path d="M18 76h30v20H18z" fill="#ffe27a"/><path d="M33 76v20M18 86h30" stroke="${c}" stroke-width="2.5"/><text x="50" y="41" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="${mark?24:23}" fill="#fff">${mark||L[i]}</text>`};
+$('street').innerHTML='<path d="M0 196h1200v14H0z" fill="#2a1638"/><path d="M0 150Q150 90 300 140T600 130T900 135T1200 120V196H0z" fill="#f5b800"/>'+T.map((_,i)=>`<g transform="translate(${18+i*117} ${66-(i*37%23)}) scale(1.1 ${(130+(i*37%23))/110})">${house(i)}</g>`).join('');
+$('bands').innerHTML=[[10,30,80],[40,47.5,72.5],[100,52,68],[400,56,64]].map(([n,a,b])=>`<span>${n} soirées</span><div class="t"><i style="left:${a}%;width:${b-a}%"></i></div>`).join('')+'<span></span><div class="ax"><span>0 %</span><span>50 %</span><span>100 %</span></div>';
+$('res').innerHTML=[['Chacun son tour',43,90.3],['Le meilleur connu',61.9,49.6],['UCB1',55.2,99]].map(([n,a,b])=>`<div><h3>${n}</h3><div class="lab"><span>Bonnes soirées</span><b>${f(a,1)} %</b></div><div class="bar"><span class="a" style="width:${a}%"></span></div><div class="lab"><span>Meilleur restaurant trouvé</span><b>${f(b,1)} %</b></div><div class="bar"><span style="width:${b}%;background:var(--rose)"></span></div></div>`).join('');
+// l'arbre de la transition
+{const line=(a,b,c,d,o=1)=>`<path d="M${a} ${b}L${c} ${d}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="${o}"/>`,dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,say=(x,y,t,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="600" font-size="21" fill="currentColor">${t}</text>`;
+$('one').innerHTML=[40,95,150,205,260].map(x=>line(150,30,x,125)+dot(x,125,11,'var(--sun)')).join('')+dot(150,30,15,'var(--rose)')+say(150,172,'un choix, un résultat','middle');
+let t='',d='';for(const x of[80,240,400]){t+=line(240,30,x,105);d+=dot(x,105,11,'var(--avg)');for(const y of[x-48,x,x+48]){t+=line(x,105,y,175)+line(y,175,y-11,225,.4)+line(y,175,y+11,225,.4);d+=dot(y,175,8,'var(--sun)')}}
+$('many').innerHTML=t+d+dot(240,30,15,'var(--rose)')+say(490,37,'je joue')+say(490,112,"l'autre répond")+say(490,182,'je joue, etc.')}
+// la simulation
+let S;
+const fresh=(seed)=>({b:T.map(()=>[0,0]),m:S?.m??0,c:S?.c??1.4,show:S?.show??false,seed,last:''});
+const rnd=()=>{let t=S.seed=S.seed+0x6D2B79F5|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const curio=()=>Math.abs(S.c-1.4)<.01?Math.SQRT2:S.c;
+const total=()=>S.b.reduce((a,[v])=>a+v,0);
+const bonus=(v,N)=>v?curio()*Math.sqrt(Math.log(N)/v):Infinity;
+const score=([v,g],N)=>S.m==2?-v:!v?Infinity:g/v+(S.m?0:bonus(v,N));
+const pick=()=>{const N=total();let k=0;S.b.forEach((r,i)=>{if(score(r,N)>score(S.b[k],N))k=i});return k};
+const dine=i=>{const ok=rnd()<T[i];S.b[i][0]++;if(ok)S.b[i][1]++;S.last=`${L[i]}, soirée ${ok?'bonne':'ratée'}. `};
+$('cols').innerHTML=T.map((_,i)=>`<button data-i="${i}"><div class="plot"></div><svg viewBox="0 0 100 110" aria-hidden="true">${house(i)}</svg><span></span></button>`).join('');
+const draw=()=>{const N=total(),k=pick(),g=S.b.reduce((a,r)=>a+r[1],0);
+[...$('cols').children].forEach((e,i)=>{const[v,w]=S.b[i],a=v?w/v:0,b=S.m?0:bonus(v,N),H=2;e.className=i==k?'next':'';
+const full=!v&&S.m!=2,top=full?.91:Math.min(b/H,Math.max(0,.91-a/H));
+e.firstChild.innerHTML=`<em>${full?'∞':S.m==2&&!v?'':f(a+(b==Infinity?0:b))}</em><div class="s" style="height:${100*top}%"></div><div class="a" style="height:${100*a/H}%"></div>${S.show?`<u style="bottom:${100*T[i]/H}%"></u>`:''}`;
+e.lastChild.textContent=nb(v);e.setAttribute('aria-label',`Dîner chez ${L[i]} : ${v} visites, ${w} bonnes${i==k?', prochain choix':''}`)});
+$('say').textContent=(N?`${S.last}${nb(N)} soirée${N>1?'s':''}, dont ${nb(g)} bonne${g>1?'s':''} (${f(100*g/N,0)} %). `:'Aucune soirée pour l\'instant. ')+`Prochain choix : ${L[k]}.`;
+$('c').value=S.c;$('cv').textContent=f(S.c,1);$('c').disabled=S.m!=0;$('show').checked=S.show;$('m'+S.m).checked=true};
+const go=n=>{for(let i=0;i<n;i++)dine(pick());if(n>1)S.last='';draw()};
+$('cols').onclick=e=>{const b=e.target.closest('button');if(b){dine(+b.dataset.i);draw()}};
+$('b1').onclick=()=>go(1);$('b10').onclick=()=>go(10);$('b100').onclick=()=>go(100);
+$('b0').onclick=()=>{S=fresh(Math.random()*2**31|0);draw()};
+$('c').oninput=e=>{S.c=+e.target.value;S.last='';draw()};$('show').onchange=e=>{S.show=e.target.checked;draw()};
+for(const i of[0,1,2])$('m'+i).onchange=()=>{S.m=i;S.last='';draw()};
+S=fresh(7);go(100);
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;
+if(!c.matches('.out'))e.innerHTML=e.innerHTML.replace(/(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|import|package|const|var)\b/g,(m,a,b)=>a?`<i>${a}</i>`:`<b>${b}</b>`);
+if(c.matches('.out'))continue;const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>
