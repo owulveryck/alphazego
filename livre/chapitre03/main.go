@@ -14,8 +14,9 @@ import (
 	"os"
 )
 
-// Restaurant est un choix possible. Sa chance de réussir est un secret : aucune
-// stratégie n'a le droit de la lire.
+// Restaurant est un choix possible. chance est la probabilité d'y passer une
+// bonne soirée, de 0 (jamais) à 1 (toujours) : 0.7 veut dire 7 soirées sur 10.
+// C'est un secret : aucune stratégie n'a le droit de la lire.
 type Restaurant struct {
 	chance float64
 }
@@ -31,7 +32,7 @@ type Record struct {
 	good   float64 // celles qui étaient bonnes
 }
 
-// Average est la part de bonnes soirées.
+// Average est la part de bonnes soirées, de 0 à 1, comme la chance cachée.
 func (r Record) Average() float64 {
 	return r.good / r.visits
 }
