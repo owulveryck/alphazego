@@ -91,6 +91,14 @@ Un plateau que l'on peut rencontrer dans un jeu. Compter les positions donne une
 
 Une fonction qui s'appelle elle-même. **Par exemple**, pour noter une situation, le minimax demande la note des situations suivantes, qui posent la même question aux leurs, jusqu'aux fins. [Le chapitre 2 du livre](../livre/chapitre2/index.html#code), [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_r%C3%A9cursif).
 
+### Espace de jeu
+
+Toutes les situations que l'on peut rencontrer dans un jeu, et les chemins qui mènent de l'une à l'autre. **Par exemple**, l'espace de jeu du morpion part du plateau vide, et contient 5 478 plateaux. Le MCTS en explore une partie. [Le chapitre 6 du livre](../livre/chapitre6/index.html#carnet).
+
+### Moteur de jeu
+
+Un programme qui joue une partie entière : à chaque tour, il cherche le meilleur coup, puis il le joue. **Par exemple**, le moteur du chapitre 6 relie le MCTS aux règles du morpion. [Le chapitre 6 du livre](../livre/chapitre6/index.html#gestes), [Wikipédia](https://fr.wikipedia.org/wiki/Moteur_d%27%C3%A9checs) pour les échecs.
+
 ### Perft
 
 Un test des règles d'un jeu, venu des programmes d'échecs : on compte toutes les suites de coups possibles, et l'on compare avec le nombre attendu. **Par exemple**, au morpion, il y a 9 premiers coups, 72 suites de deux coups, et 549 945 suites en tout. [Le chapitre 5 du livre](../livre/chapitre5/index.html#compter), [Chess Programming Wiki](https://www.chessprogramming.org/Perft) (en anglais).

@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). Five chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), and [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html).
+This is a working outline, next to the [contents of the book](README.md). Six chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), and [chapter 6, "The program plays"](chapitre6/index.html).
 
 ## The idea
 
@@ -104,13 +104,15 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 ### Chapter 6. The program plays
 
+[Read the draft of the chapter](chapitre6/index.html)
+
 **In this chapter, we will see how** to write the four actions of MCTS in Go, one function each. To keep things simple, the engine is written for tic-tac-toe, and for nothing else.
 
 **At the end of the chapter, you will have** an opponent. It contains no tic-tac-toe strategy, and yet it blocks your lines.
 
 **Toward chapter 7.** It seems to play well. But "seems" is not a measurement, and a wrong search often plays reasonable moves.
 
-*Material: the [`mcts`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts) package, in a reduced version to be written.*
+*Material: the [`mcts`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts) package, in a reduced version. The program is in `livre/chapitre06`.*
 
 ### Chapter 7. It plays, but does it play well?
 
@@ -342,7 +344,6 @@ Most of the material exists. What is missing:
 
 | Chapter | To be created |
 |---|---|
-| 6 | A reduced engine, written for tic-tac-toe only, which chapter 8 will make generic |
 | 7 | The second mistake, to be rebuilt, and the measurement of what each one costs |
 | 10 | The program that measures the success rate on the sliding puzzle |
 | 12 | The puzzle's evaluator, and the measurement of what it changes |

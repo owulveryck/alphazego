@@ -170,14 +170,15 @@ livre/                             Les programmes du livre, un dossier par chapi
 ├── chapitre02/                    Partir de la fin : le coup parfait, et la taille des jeux
 ├── chapitre03/                    Dix restaurants : exploration, exploitation et UCB1
 ├── chapitre04/                    Une maison, des récompenses, un adversaire : MCTS geste par geste
-└── chapitre05/                    Les règles du morpion, vérifiées en comptant toutes les parties
+├── chapitre05/                    Les règles du morpion, vérifiées en comptant toutes les parties
+└── chapitre06/                    Un moteur MCTS écrit pour le morpion : jouer contre lui
 ```
 
 ## Documentation
 
 **[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**, ou [en anglais](https://owulveryck.github.io/alphazego/en/). GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
-**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et cinq chapitres sont à lire.
+**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et six chapitres sont à lire.
 
 Pour commencer :
 
