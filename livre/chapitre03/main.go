@@ -21,7 +21,9 @@ type Restaurant struct {
 	chance float64
 }
 
-// Dinner est un essai : une soirée, bonne ou ratée.
+// Dinner est un essai : dîner un soir dans ce restaurant. La réponse est tirée
+// au sort : vrai si la soirée est bonne, faux si elle est ratée. Avec une chance
+// de 0.7, un tirage de 0.42 donne une bonne soirée, et 0.85 une soirée ratée.
 func (r Restaurant) Dinner(rng *rand.Rand) bool {
 	return rng.Float64() < r.chance
 }
@@ -99,7 +101,9 @@ func favorite(notebook []Record) int {
 	})
 }
 
-// Stay joue un séjour entier : chaque soir, choisir, dîner, noter.
+// Stay joue un séjour entier : chaque soir, choisir, dîner, noter. street est la
+// liste des restaurants, nights le nombre de soirées. Le carnet retourné a une
+// ligne par restaurant, dans le même ordre que street.
 func Stay(street []Restaurant, choose Strategy, nights int, rng *rand.Rand) []Record {
 	notebook := make([]Record, len(street))
 	for range nights {
