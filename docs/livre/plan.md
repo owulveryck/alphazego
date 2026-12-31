@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Quatre chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), et [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Cinq chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), et [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html).
 
 ## L'idée
 
@@ -92,13 +92,15 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 ### Chapitre 5. Écrire les règles du morpion
 
+[Lire le brouillon du chapitre](chapitre5/index.html)
+
 **Dans ce chapitre, nous allons voir comment** traduire des règles en Go : le plateau, les coups permis, et la fin de la partie. Un détail compte plus que les autres : jouer un coup crée un nouveau plateau, sans toucher à l'ancien. Sinon, les branches de l'arbre se mélangeraient.
 
 **À la fin du chapitre, vous aurez** un morpion testé, auquel deux personnes peuvent jouer dans un terminal.
 
 **Vers le chapitre 6.** Les règles savent dire ce qui est permis, pas ce qui est bon. C'est le travail de l'algorithme du chapitre 4.
 
-*Matière : [le morpion pas à pas](../tutorials/morpion-pas-a-pas.md), à alléger : ici, l'interface `State` n'existe pas encore.*
+*Matière : [le morpion pas à pas](../tutorials/morpion-pas-a-pas.md), à alléger : ici, l'interface `State` n'existe pas encore. Le programme est dans `livre/chapitre05`.*
 
 ### Chapitre 6. Le programme joue
 

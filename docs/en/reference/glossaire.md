@@ -24,6 +24,14 @@ A series of steps to follow to reach a result. **For example**, a cooking recipe
 
 A way to gather under one name pieces of information that belong together. In the Go language, it is a `struct`. **For example**, `Situation` gathers where we are, who has to act, their choices and the gain. [Chapter 1 of the book](../livre/chapitre1/index.html#code), [Wikipedia](https://en.wikipedia.org/wiki/Data_structure).
 
+### Array and slice
+
+Two ways to store values one after the other, in the Go language. Copying an array copies the values. Copying a *slice* only copies their address: both copies point to the same values. **For example**, `[9]Player` is an array of nine squares, and `[]Player` a slice. [Chapter 5 of the book](../livre/chapitre5/index.html#feuille), [the Go blog](https://go.dev/blog/slices-intro).
+
+### Level of abstraction
+
+The choice of which details to show, and which to hide. **For example**, to explore a game, MCTS asks "which moves are allowed?", without knowing that the board has nine squares. The same question can then be used for another problem. [Chapter 5 of the book](../livre/chapitre5/index.html#questions).
+
 ## The search
 
 ### MCTS
@@ -82,6 +90,10 @@ A board that can be met in a game. Counting the positions gives an idea of the w
 ### Recursive function
 
 A function that calls itself. **For example**, to give a score to a situation, minimax asks for the score of the situations that follow, which ask the same question of theirs, down to the endings. [Chapter 2 of the book](../livre/chapitre2/index.html#code), [Wikipedia](https://en.wikipedia.org/wiki/Recursion_(computer_science)).
+
+### Perft
+
+A test of the rules of a game, which comes from chess programs: we count every possible sequence of moves, and compare with the expected number. **For example**, in tic-tac-toe, there are 9 first moves, 72 sequences of two moves, and 549,945 sequences in all. [Chapter 5 of the book](../livre/chapitre5/index.html#compter), [Chess Programming Wiki](https://www.chessprogramming.org/Perft).
 
 ## The neural network
 
