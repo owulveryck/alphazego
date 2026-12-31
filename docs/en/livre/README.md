@@ -2,7 +2,7 @@
 
 **Building a learning machine, brick by brick, with the principles of AlphaZero.**
 
-> **In progress.** The book is being written. Five chapters out of twenty-five are ready to read, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), and [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html). The other pages say what each chapter will contain, and [the working outline](plan.md) what remains to be done.
+> **In progress.** The book is being written. Six chapters out of twenty-five are ready to read, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), and [chapter 6, "The program plays"](chapitre6/index.html). The other pages say what each chapter will contain, and [the working outline](plan.md) what remains to be done.
 
 A bike is listed at €1,000. What price should you offer? The book asks this question on the first page and answers it on the last. In between, the reader builds everything needed to answer it, starting from an empty folder.
 
@@ -33,7 +33,7 @@ How to choose without computing everything?
 Does it work?
 
 - [Chapter 5. Writing the rules of tic-tac-toe](chapitre5/index.html) -- *Ready to read, as a draft*
-- [Chapter 6. The program plays](chapitre6/README.md) -- *In progress*
+- [Chapter 6. The program plays](chapitre6/index.html) -- *Ready to read, as a draft*
 - [Chapter 7. It plays, but does it play well?](chapitre7/README.md) -- *In progress*
 
 ## [Part IV: The abstraction](partie4/README.md)

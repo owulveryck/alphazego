@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Le programme joue | AlphaZeGo</title>
+<meta name="description" content="Un moteur de jeu qui relie le MCTS aux règles du morpion, en quatre fonctions de Go : jouez contre lui, et regardez le carnet de ses essais.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre6/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie III, chapitre 6 (brouillon) · <a href="../../en/livre/chapitre6/" hreflang="en" lang="en">English</a></p>
+<h1>Le programme joue</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> écrire les quatre gestes du MCTS en langage Go, une fonction chacun. Pour aller au plus simple, le moteur est écrit pour le morpion, et pour lui seul.</p>
+<p><b>À la fin du chapitre, vous aurez</b> un adversaire. Il ne contient aucune stratégie de morpion, et pourtant il bloque vos alignements.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 236" role="img" aria-label="À gauche, un plateau où les croix menacent d'aligner 1, 2 et 3. À droite, une barre par case libre : le moteur a passé 711 de ses 1 000 essais sur la case 3, et y pose son rond"></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#carnet">Le carnet</a><a href="#nul">Le match nul</a><a href="#gestes">Quatre fonctions</a><a href="#jouer">Jouez</a><a href="#bloque">Il bloque</a><a href="#hasard">Contre le hasard</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="carnet">Le même carnet, sur un plateau</h2>
+<p>Reprenons l'histoire. Nous avons maintenant deux choses :</p>
+<ul><li><strong>un algorithme pour décider</strong>, le MCTS, vu au <a href="../chapitre4/">chapitre 4</a>. Ses quatre gestes permettent de se déplacer dans l'<strong>espace de jeu</strong>, c'est-à-dire parmi toutes les situations possibles, et de choisir un parcours. Mais il y avait une contrainte : tous les parcours possibles devaient être écrits d'avance. Par exemple, nous avions décrit la maison entière, porte par porte ;</li><li><strong>les règles du morpion</strong>, écrites au <a href="../chapitre5/">chapitre 5</a>. En connaissant les règles, on peut lever la contrainte précédente : plus besoin de connaître tous les coups pour jouer. À partir d'un plateau, elles disent quels coups sont permis, quel plateau vient ensuite, et si quelqu'un a gagné.</li></ul>
+<p>Dans ce chapitre, nous relions l'algorithme et les règles pour créer un <strong>moteur de jeu</strong><sup><a href="#n1x" id="r1n">1</a></sup>, c'est-à-dire un programme qui joue une partie entière. À chaque tour, il cherche le meilleur coup à partir du plateau qu'il a sous les yeux, puis il le joue.</p>
+<h3>Qu'y a-t-il de nouveau ?</h3>
+<p>Nous avons déjà cherché le meilleur choix dans les chapitres précédents. Mais ces problèmes étaient très petits : nous pouvions écrire à la main tout ce qui pouvait arriver. Pour une partie entière de morpion, un jeu pourtant simple, il faudrait 549 945 lignes.</p>
+<p>Certes, un ordinateur moderne s'en sort très bien avec une liste de cette taille. Mais nous ne cherchons pas seulement un joueur de morpion. Nous cherchons un <strong>programme général</strong>, capable de prendre des décisions sur les questions du début du livre. Par exemple : quel prix proposer pour un vélo affiché 1 000 € ? Au chapitre 2, nous avons compté 63 milliards de suites, pour quatre prix échangés seulement. Il faut donc un programme qui se passe de la liste, et le morpion est l'endroit idéal pour l'essayer.</p>
+<p>Voici le chemin parcouru :</p>
+<ul><li><strong>au <a href="../chapitre2/">chapitre 2</a></strong>, nous avons trouvé le coup parfait en regardant toutes les suites. C'était possible, car il ne restait que trois cases ;</li><li><strong>au chapitre 4</strong>, le MCTS a choisi en faisant des essais, au lieu de tout calculer. Mais il avait encore besoin de la maison entière, écrite d'avance : douze lieux. Et il ne répondait qu'à une question : quelle porte ouvrir en premier ?</li><li><strong>ici</strong>, le MCTS part du plateau vide d'un vrai jeu, sans liste écrite d'avance. Et il recommence à chaque tour : vous jouez, il cherche, il répond.</li></ul>
+<p>L'algorithme, lui, ne change pas : ce sont les quatre gestes du chapitre 4. À chaque pas, il demande aux règles ce qui est possible, et il avance.</p>
+<h3>Un carnet par plateau</h3>
+<p>Souvenez-vous des carnets de la maison. Il y en avait un à chaque endroit où quelqu'un choisit, avec une ligne par porte. Au morpion, une porte est un coup. Il y a donc un carnet par plateau, avec <strong>une ligne par coup permis</strong>. Par exemple, sur un plateau vide, le premier carnet a neuf lignes.</p>
+<h3>La ligne du carnet, en langage Go</h3>
+<p>Pour écrire ce carnet, nous reprenons deux structures que vous connaissez déjà :</p>
+<ul><li><strong><code>Board</code></strong> est le plateau du <a href="../chapitre5/#plateau">chapitre 5</a>, sans aucun changement. C'est la feuille de papier : les neuf cases, et à qui le tour. Il vient avec ses fonctions <code>Moves</code>, <code>Over</code>, <code>Winner</code> et <code>Play</code> ;</li><li><strong><code>Node</code></strong> est la ligne de carnet du chapitre 4. Celle-ci, il faut l'adapter, car elle parlait de lieux et de portes.</li></ul>
+<p>Voici ce que nous changeons dans <code>Node</code>, et pourquoi :</p>
+<table class="stack"><thead><tr><th>Au chapitre 4</th><th>Ici</th><th>Pourquoi</th></tr></thead><tbody>
+<tr><td><code>place</code>, un lien vers un lieu</td><td><code>board</code>, un plateau</td><td>La maison était écrite d'avance : un lien vers le lieu suffisait. Ici, rien n'est écrit d'avance. La ligne garde donc le plateau lui-même, celui que <code>Play</code> vient de calculer.</td></tr>
+<tr><td>rien : chaque lieu avait un nom</td><td><code>cell</code>, la case jouée</td><td>Un plateau ne dit pas quelle case vient d'être jouée. Il faut la noter, par exemple pour pouvoir annoncer « je joue en 3 ».</td></tr>
+<tr><td><code>yours</code> : vous, ou non</td><td><code>player</code> : les croix, ou les ronds</td><td><code>Winner</code> répond « les croix », « les ronds » ou « personne ». Avec <code>player</code>, il suffit de comparer. Et le moteur peut jouer dans les deux camps.</td></tr>
+<tr><td><code>wins</code>, un nombre de victoires</td><td><code>wins</code>, un nombre de points</td><td>Au morpion, il y a aussi des matchs nuls. Nous y venons juste après.</td></tr></tbody></table>
+<p>Le reste ne change pas. <code>visits</code> compte les essais, <code>parent</code> mène à la ligne d'avant, et <code>children</code> au carnet d'après. Voici donc la ligne adaptée :</p>
+<div class="src" data-go><pre><code>// Un nœud de l'arbre, donc une ligne d'un carnet :
+// ce que l'on a vécu en jouant un coup.
+type Node struct {
+	board    Board   // le plateau après ce coup
+	cell     int     // la case jouée
+	player   Player  // celui qui a joué ce coup
+	visits   float64 // nombre d'essais passés par ici
+	wins     float64 // les points de ce joueur dans ces essais
+	parent   *Node   // la ligne du coup d'avant
+	children []*Node // le carnet d'après : une ligne par coup essayé
+}</code></pre></div>
+
+<h2 id="nul">Et si personne ne gagne ?</h2>
+<p>Dans la maison, un essai était gagné ou perdu. Au morpion, il y a un troisième résultat : le match nul. Que faut-il écrire dans le carnet ?</p>
+<p>Un match nul vaut mieux qu'une défaite, et moins qu'une victoire. Nous le comptons donc pour <strong>un demi-point, à chacun des deux joueurs</strong>. C'est pourquoi <code>wins</code> n'est plus un nombre de victoires, mais un nombre de points. Par exemple, avec 3 victoires, 2 matchs nuls et 5 défaites, une ligne a 4 points sur 10 essais. Sa moyenne est de 40 %.</p>
+<p>Ce demi-point n'est pas un détail. S'il valait zéro, le moteur ne verrait pas de différence entre un match nul et une défaite. Dans une position difficile, il n'aurait aucune raison de sauver la partie.</p>
+
+<h2 id="gestes">Quatre gestes, quatre fonctions</h2>
+<p>Voici le moteur, en entier<sup><a href="#n2x" id="r2n">2</a></sup>. Vous connaissez déjà les quatre gestes. Pour chacun, nous dirons donc surtout ce que le morpion change, et ce qu'il ne change pas.</p>
+<h3>1. Descendre</h3>
+<p>Tant que tous les coups permis ont déjà leur ligne, on suit celle qui a la meilleure note. La note, <code>ucb1</code>, est la formule du chapitre 3 : la moyenne, plus un bonus de curiosité pour les coups peu essayés.</p>
+<div class="src" data-go><pre><code>func descend(n *Node) *Node {
+	for len(n.children) > 0 && len(n.children) == len(n.board.Moves()) {
+		best := n.children[0]
+		for _, child := range n.children {
+			if ucb1(child) > ucb1(best) {
+				best = child
+			}
+		}
+		n = best
+	}
+	return n
+}</code></pre></div>
+<p><strong>Ce que le morpion change :</strong> rien dans le geste. Descendre, c'est comparer des notes, et une note se calcule de la même façon pour une porte et pour un coup. Dans le code, seule la liste des choix vient d'ailleurs : <code>n.board.Moves()</code> remplace <code>n.place.doors</code>. Les nouveaux champs, <code>cell</code> et <code>player</code>, ne servent pas ici.</p>
+<h3>2. Ouvrir</h3>
+<p>On s'est arrêté là où il reste un coup jamais essayé. On le joue, et on lui crée une ligne. Si la partie est finie, il n'y a rien à jouer, et l'on reste sur place.</p>
+<div class="src" data-go><pre><code>func expand(n *Node) *Node {
+	moves := n.board.Moves()
+	if len(moves) == 0 {
+		return n // la partie est finie
+	}
+	cell := moves[len(n.children)] // le premier coup sans ligne
+	child := &amp;Node{
+		board:  n.board.Play(cell),
+		cell:   cell,
+		player: n.board.next, // celui dont c'est le tour
+		parent: n,
+	}
+	n.children = append(n.children, child)
+	return child
+}</code></pre></div>
+<p>Les coups sont essayés dans l'ordre. S'il y a déjà deux lignes, le prochain coup est donc le troisième de la liste, <code>moves[2]</code>, puisque Go compte à partir de 0.</p>
+<p><strong>Ce que le morpion change :</strong> la façon de remplir la ligne. Le geste est le même, on ajoute une ligne, mais c'est ici que les champs adaptés reçoivent leur valeur :</p>
+<ul><li><code>board</code> : il n'y a plus de lieu tout prêt derrière la porte. C'est <code>Play</code> qui calcule le plateau d'après ;</li><li><code>cell</code> : on note la case que l'on vient de jouer ;</li><li><code>player</code> : on note qui l'a jouée. C'est <code>n.board.next</code>, le joueur dont c'était le tour.</li></ul>
+<h3>3. Finir au hasard</h3>
+<div class="src" data-go><pre><code>func simulate(b Board, rng *rand.Rand) Player {
+	for moves := b.Moves(); len(moves) > 0; moves = b.Moves() {
+		b = b.Play(moves[rng.Intn(len(moves))])
+	}
+	return b.Winner()
+}</code></pre></div>
+<p><code>rng</code> est le dé du programme : <code>rng.Intn(5)</code> tire un nombre entre 0 et 4. Tant qu'il reste un coup permis, on en joue un au hasard. À la fin, on répond par le nom du gagnant.</p>
+<p><strong>Ce que le morpion change :</strong> la réponse. Le geste est le même : dans la maison, on ouvrait des portes au hasard jusqu'à un lieu sans porte. Mais il n'y avait que deux fins, gagné ou perdu. Ici, il y en a trois : les croix, les ronds, ou personne. Les champs de <code>Node</code>, eux, ne servent pas. La fonction ne reçoit qu'un plateau, et n'écrit rien dans le carnet.</p>
+<h3>4. Remonter</h3>
+<div class="src" data-go><pre><code>func backpropagate(n *Node, winner Player) {
+	for ; n != nil; n = n.parent { // de ligne en ligne, jusqu'au départ
+		n.visits++
+		switch winner {
+		case n.player: // ce joueur a gagné
+			n.wins++
+		case Nobody: // match nul
+			n.wins += 0.5
+		}
+	}
+}</code></pre></div>
+<p><strong>Ce que le morpion change :</strong> la façon de compter. Le trajet est le même, de <code>parent</code> en <code>parent</code>, jusqu'au départ. Mais c'est ici que servent <code>player</code> et les points. Au chapitre 4, il n'y avait que deux cas : si vous ne gagniez pas, l'adversaire gagnait. Ici, on compare le joueur de la ligne au gagnant. Et s'il n'y a pas de gagnant, la ligne reçoit un demi-point.</p>
+<p>La règle du chapitre 4 est toujours là : <strong>chaque ligne compte les points de celui qui a joué ce coup</strong>. Elle tient dans les mots <code>case n.player</code>. Retenez-les bien : au chapitre 7, c'est là que se cachera une erreur.</p>
+<h3>La boucle</h3>
+<div class="src" data-go><pre><code>root := newRoot(b)
+for range trials {
+	n := expand(descend(root))
+	backpropagate(n, simulate(n.board, rng))
+}</code></pre></div>
+<p>Descendre, ouvrir, finir au hasard, remonter. On recommence autant de fois que <code>trials</code> le demande, puis on joue <strong>le coup le plus essayé</strong>, pour la raison vue au chapitre 4 : une moyenne peut être un coup de chance, des centaines de visites non.</p>
+<p><strong>Ce que le morpion change :</strong> rien. C'est la même boucle, et la même façon de choisir à la fin.</p>
+<p>Faisons le bilan. Le moteur ne touche au morpion que par quelques questions : quels coups sont permis, quel plateau vient ensuite, à qui le tour, qui a gagné. Tout le reste est le MCTS du chapitre 4. C'est ce qui nous permettra, au chapitre 8, de l'utiliser pour autre chose que le morpion.</p>
+
+<h2 id="jouer">À vous de jouer</h2>
+<p>Voici ce moteur, dans cette page. Jouez contre lui, puis regardez son carnet : il montre ce qu'il a imaginé avant de choisir.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><p id="tour" class="say" aria-live="polite"></p><div id="jeu" class="jeu"></div></div>
+<div><p class="say" id="dit"></p><svg id="car" viewBox="-1 -1 302 302" style="display:block;width:min(100%,320px);height:auto" role="img" aria-label="Le carnet du moteur, case par case"></svg></div></div>
+<div class="ctl"><fieldset class="mode" id="nb"><legend>Essais avant chaque coup</legend><label><input type="radio" name="n" id="n1" value="1">1</label><label><input type="radio" name="n" id="n10" value="10">10</label><label><input type="radio" name="n" id="n100" value="100">100</label><label><input type="radio" name="n" id="n1000" value="1000" checked>1 000</label></fieldset></div>
+<div class="ctl"><button id="neuf" type="button" class="main">Nouvelle partie, je commence</button><button id="lui" type="button">Nouvelle partie, il commence</button></div>
+<figcaption>Le carnet montre le plateau tel que le moteur l'a vu. Dans chaque case : le nombre d'essais, puis la part de points qu'il y a gagnés. Plus une case est jaune, plus il l'a essayée.</figcaption></figure>
+<p>Quelques parties à essayer :</p>
+<ol><li>Avec 1 000 essais, placez deux croix de façon à menacer un alignement. Il bloque.</li><li>Avec 1 seul essai, il joue toujours dans la première case libre. Laissez-le commencer, et jouez en 5, 3, puis 7 : vous gagnez.</li><li>Avec 10 essais, il se défend, mais il fait des fautes. Trouvez-en une.</li></ol>
+
+<h2 id="bloque">Il bloque, et personne ne le lui a dit</h2>
+<p>Relisez les quatre fonctions. Vous n'y trouverez ni « bloquer », ni « aligner », ni « le centre est une bonne case ». Alors, d'où vient ce coup ?</p>
+<p>Prenons le plateau du haut de la page. Les croix ont joué en 1 et en 2, le moteur a joué en 5, et c'est à lui. Voici son carnet après 1 000 essais :</p>
+<figure><svg id="blocage" class="fig" viewBox="0 0 720 262" role="img" aria-label="Le carnet du moteur sur le plateau. Case 3 : 711 essais, 58 % des points. Case 4 : 69 essais, 27 %. Case 6 : 61 essais, 25 %. Case 7 : 72 essais, 28 %. Case 8 : 42 essais, 14 %. Case 9 : 45 essais, 17 %."></svg>
+<figcaption>À gauche, le plateau. À droite, le carnet du moteur : le nombre d'essais, puis la part de points obtenus. Ce sont les résultats du programme de ce chapitre.</figcaption></figure>
+<p>Suivons un coup raté, la case 4. Le moteur l'essaie, puis c'est aux croix de jouer. Elles aussi ont leur carnet, et il compte <em>leurs</em> points. Au début, elles jouent partout. Mais chaque fois qu'elles vont en 3, elles gagnent. Leur carnet y retourne donc de plus en plus. Et vu d'en haut, la case 4 se met à perdre : 27 % des points seulement.</p>
+<p>La case 3 est la seule où les croix n'ont pas cette réponse. Sa note reste haute, et les essais s'y rassemblent. <strong>Bloquer n'est pas une règle que le moteur applique, c'est une chose qu'il découvre</strong>, à chaque fois, en se mettant à la place de l'autre. C'est la porte A.3 du chapitre 4, sur un vrai jeu.</p>
+<p>Le fait-il toujours ? Nous avons refait cette recherche 1 000 fois. Avec 100 essais, il bloque 999 fois. Avec 1 000 essais, il bloque les 1 000 fois.</p>
+
+<h2 id="hasard">Contre un joueur qui joue au hasard</h2>
+<p>Une position, c'est peu. Faisons-lui jouer 1 000 parties complètes contre un adversaire qui choisit ses coups au hasard, en commençant une fois sur deux :</p>
+<figure><div class="rows" id="res"></div>
+<figcaption>Violet, avec leur nombre : les parties gagnées par le moteur. Jaune : les matchs nuls. Le reste : les parties perdues. Avec un seul essai, il ne compare rien et joue dans la première case libre.</figcaption></figure>
+<p>Avec 1 000 essais, il ne perd plus une seule de ces 1 000 parties. Il en gagne 956, et fait 44 matchs nuls.</p>
+
+<h2 id="suite">Vers le chapitre 7 : a-t-il l'air de bien jouer, ou joue-t-il bien ?</h2>
+<p>Vous avez joué contre lui, et il s'est bien défendu. Il bloque, et il ne perd plus contre le hasard. On a envie de conclure qu'il est juste.</p>
+<p>Ce serait trop rapide. Un joueur au hasard est un adversaire très faible : le battre ne prouve pas grand-chose. Une partie contre vous n'est qu'une partie. Et si le moteur contenait une erreur ? Il ne planterait pas. Il jouerait simplement un peu moins bien, et nous mettrions cela sur le compte du hasard.</p>
+<p>Ce n'est pas une crainte en l'air. <strong>Ce projet a contenu deux erreurs de ce genre.</strong> Au chapitre 7, nous les remettons exprès dans le moteur, et nous construisons un arbitre capable de les voir.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://go.dev/dl/">Go</a> 1.22 ou plus, et rien d'autre. Copiez le programme dans un fichier <code>main.go</code>, puis lancez-le.</p>
+<details><summary>Le programme complet (320 lignes)</summary><div class="src"><pre><code>// Le programme du chapitre 6 : un moteur MCTS qui joue au morpion, et rien
+// d'autre. Il reprend les règles du chapitre 5 et les quatre gestes du chapitre 4.
+// On peut jouer contre lui, ou le mesurer contre le hasard avec -match.
+//
+// Il n'utilise que la bibliothèque standard : on peut copier ce fichier seul,
+// puis lancer « go run main.go ».
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"math"
+	"math/rand"
+	"os"
+	"slices"
+	"strings"
+)
+
+// Les règles du chapitre 5, sans changement.
+
+// Player est un joueur, ou personne.
+type Player int
+
+const (
+	Nobody Player = 0 // personne : une case vide, ou une partie sans gagnant
+	Cross  Player = 1 // les croix, qui commencent
+	Circle Player = 2 // les ronds
+)
+
+// String donne le signe du joueur, tel qu'on l'écrit sur le plateau.
+func (p Player) String() string {
+	return [...]string{".", "X", "O"}[p]
+}
+
+// opponent retourne l'autre joueur.
+func (p Player) opponent() Player {
+	if p == Cross {
+		return Circle
+	}
+	return Cross
+}
+
+// Board est une feuille de papier : les neuf cases, et à qui le tour. Les cases
+// vont de 0 à 8, de gauche à droite puis de haut en bas.
+type Board struct {
+	cells [9]Player
+	next  Player
+}
+
+// NewBoard retourne une feuille vide. Les croix commencent.
+func NewBoard() Board {
+	return Board{next: Cross}
+}
+
+// lines donne les huit façons d'aligner trois signes.
+var lines = [8][3]int{
+	{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, // les rangées
+	{0, 3, 6}, {1, 4, 7}, {2, 5, 8}, // les colonnes
+	{0, 4, 8}, {2, 4, 6}, // les diagonales
+}
+
+// Winner répond à « qui a gagné ? » : celui qui a aligné trois signes, ou personne.
+func (b Board) Winner() Player {
+	for _, l := range lines {
+		p := b.cells[l[0]]
+		if p != Nobody &amp;&amp; p == b.cells[l[1]] &amp;&amp; p == b.cells[l[2]] {
+			return p
+		}
+	}
+	return Nobody
+}
+
+// Over répond à « la partie est-elle finie ? » : oui si quelqu'un a gagné, ou s'il
+// ne reste aucune case vide.
+func (b Board) Over() bool {
+	return b.Winner() != Nobody || !slices.Contains(b.cells[:], Nobody)
+}
+
+// Moves répond à « quels coups sont permis ? » : les cases vides, ou rien si la
+// partie est finie.
+func (b Board) Moves() []int {
+	var moves []int
+	if b.Over() {
+		return moves
+	}
+	for cell, p := range b.cells {
+		if p == Nobody {
+			moves = append(moves, cell)
+		}
+	}
+	return moves
+}
+
+// Play joue dans une case, et retourne le plateau d'après. Go passe b par copie :
+// le plateau d'origine ne change pas.
+func (b Board) Play(cell int) Board {
+	b.cells[cell] = b.next
+	b.next = b.next.opponent()
+	return b
+}
+
+// String dessine le plateau. Une case vide montre son numéro, de 1 à 9.
+func (b Board) String() string {
+	var s strings.Builder
+	for cell, p := range b.cells {
+		if p == Nobody {
+			fmt.Fprintf(&amp;s, " %d", cell+1)
+		} else {
+			fmt.Fprintf(&amp;s, " %s", p)
+		}
+		if cell%3 == 2 {
+			fmt.Fprintln(&amp;s)
+		}
+	}
+	return s.String()
+}
+
+// Le moteur : les quatre gestes du chapitre 4.
+
+// Node est un nœud de l'arbre, donc une ligne d'un carnet : ce que l'on a vécu en
+// jouant un coup.
+type Node struct {
+	board    Board   // le plateau après ce coup
+	cell     int     // la case jouée
+	player   Player  // celui qui a joué ce coup
+	visits   float64 // nombre d'essais passés par ici, par exemple 10
+	wins     float64 // les points de player dans ces essais : 1 ou 0,5 par partie
+	parent   *Node   // la ligne du coup d'avant
+	children []*Node // le carnet d'après : une ligne par coup essayé
+}
+
+// newRoot retourne la racine : le plateau d'où part la recherche.
+func newRoot(b Board) *Node {
+	return &amp;Node{board: b, player: b.next.opponent()}
+}
+
+// ucb1 est la note du chapitre 3 : la moyenne, plus un bonus pour le doute.
+func ucb1(n *Node) float64 {
+	return n.wins/n.visits + math.Sqrt2*math.Sqrt(math.Log(n.parent.visits)/n.visits)
+}
+
+// descend suit les meilleures notes, tant que tous les coups permis ont déjà été
+// essayés. Il s'arrête là où il reste un coup neuf, ou à la fin de la partie.
+func descend(n *Node) *Node {
+	for len(n.children) &gt; 0 &amp;&amp; len(n.children) == len(n.board.Moves()) {
+		best := n.children[0]
+		for _, child := range n.children {
+			if ucb1(child) &gt; ucb1(best) {
+				best = child
+			}
+		}
+		n = best
+	}
+	return n
+}
+
+// expand joue le premier coup jamais essayé, et lui ajoute une ligne au carnet. Si
+// la partie est finie, il n'y a rien à ajouter.
+func expand(n *Node) *Node {
+	moves := n.board.Moves()
+	if len(moves) == 0 {
+		return n
+	}
+	cell := moves[len(n.children)]
+	child := &amp;Node{
+		board:  n.board.Play(cell),
+		cell:   cell,
+		player: n.board.next,
+		parent: n,
+	}
+	n.children = append(n.children, child)
+	return child
+}
+
+// simulate finit la partie au hasard, sans rien noter, et retourne le gagnant.
+func simulate(b Board, rng *rand.Rand) Player {
+	for moves := b.Moves(); len(moves) &gt; 0; moves = b.Moves() {
+		b = b.Play(moves[rng.Intn(len(moves))])
+	}
+	return b.Winner()
+}
+
+// backpropagate remonte jusqu'à la racine. Chaque ligne compte un essai de plus. Le
+// joueur de la ligne marque 1 point s'il a gagné, et un demi-point au match nul.
+func backpropagate(n *Node, winner Player) {
+	for ; n != nil; n = n.parent {
+		n.visits++
+		switch winner {
+		case n.player:
+			n.wins++
+		case Nobody:
+			n.wins += 0.5
+		}
+	}
+}
+
+// Search fait des essais depuis un plateau, et retourne la racine de l'arbre.
+func Search(b Board, trials int, rng *rand.Rand) *Node {
+	root := newRoot(b)
+	for range trials {
+		n := expand(descend(root))
+		backpropagate(n, simulate(n.board, rng))
+	}
+	return root
+}
+
+// Best retourne le coup le plus essayé. À égalité, le premier.
+func (n *Node) Best() *Node {
+	best := n.children[0]
+	for _, child := range n.children {
+		if child.visits &gt; best.visits {
+			best = child
+		}
+	}
+	return best
+}
+
+// Notebook montre le premier carnet : pour chaque coup, les essais et les points.
+func (n *Node) Notebook() string {
+	var s strings.Builder
+	fmt.Fprintln(&amp;s, "case  essais  points")
+	for _, child := range n.children {
+		fmt.Fprintf(&amp;s, "%4d  %6g  %4.0f %%\n", child.cell+1, child.visits, 100*child.wins/child.visits)
+	}
+	return s.String()
+}
+
+// Match fait jouer une personne contre le moteur, jusqu'à la fin.
+func Match(in io.Reader, human Player, trials int, rng *rand.Rand) error {
+	b := NewBoard()
+	for !b.Over() {
+		if b.next != human {
+			root := Search(b, trials, rng)
+			b = root.Best().board
+			fmt.Printf("%sLe moteur joue en %d.\n", root.Notebook(), root.Best().cell+1)
+			continue
+		}
+		fmt.Printf("%sVous jouez %s. Quelle case ? ", b, human)
+		var answer string
+		if _, err := fmt.Fscan(in, &amp;answer); err != nil {
+			return fmt.Errorf("partie interrompue : %w", err)
+		}
+		cell := strings.Index("123456789", answer)
+		if len(answer) != 1 || !slices.Contains(b.Moves(), cell) {
+			fmt.Println("Coup impossible : tapez le numéro d'une case vide.")
+			continue
+		}
+		b = b.Play(cell)
+	}
+	switch b.Winner() {
+	case human:
+		fmt.Printf("%sVous avez gagné.\n", b)
+	case Nobody:
+		fmt.Printf("%sMatch nul.\n", b)
+	default:
+		fmt.Printf("%sLe moteur a gagné.\n", b)
+	}
+	return nil
+}
+
+// AgainstRandom fait jouer le moteur contre un joueur qui choisit au hasard. Le
+// moteur commence une partie sur deux.
+func AgainstRandom(games, trials int, rng *rand.Rand) (won, drawn, lost int) {
+	for game := range games {
+		engine := Cross
+		if game%2 == 1 {
+			engine = Circle
+		}
+		b := NewBoard()
+		for !b.Over() {
+			if b.next == engine {
+				b = Search(b, trials, rng).Best().board
+			} else {
+				moves := b.Moves()
+				b = b.Play(moves[rng.Intn(len(moves))])
+			}
+		}
+		switch b.Winner() {
+		case engine:
+			won++
+		case Nobody:
+			drawn++
+		default:
+			lost++
+		}
+	}
+	return won, drawn, lost
+}
+
+// Report mesure le moteur contre le hasard, selon le nombre d'essais. Chaque ligne
+// s'affiche dès qu'elle est prête.
+func Report(games int, trials []int, rng *rand.Rand) {
+	fmt.Printf("Sur %d parties contre le hasard :\nessais  gagnées  nulles  perdues\n", games)
+	for _, n := range trials {
+		won, drawn, lost := AgainstRandom(games, n, rng)
+		fmt.Printf("%6d  %7d  %6d  %7d\n", n, won, drawn, lost)
+	}
+}
+
+func main() {
+	trials := flag.Int("n", 1000, "nombre d'essais avant chaque coup")
+	second := flag.Bool("second", false, "laisser le moteur commencer")
+	match := flag.Bool("match", false, "mesurer le moteur contre le hasard")
+	seed := flag.Int64("seed", 1, "graine du hasard")
+	flag.Parse()
+	rng := rand.New(rand.NewSource(*seed))
+	if *match {
+		Report(1000, []int{1, 10, 100, 1000}, rng)
+		return
+	}
+	human := Cross
+	if *second {
+		human = Circle
+	}
+	if err := Match(os.Stdin, human, *trials, rng); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go                 # jouer, vous commencez
+go run main.go -second         # jouer, le moteur commence
+go run main.go -second -n 10   # le moteur ne fait que 10 essais
+go run main.go -match          # le mesurer contre le hasard</code></pre></div>
+<p>La dernière commande joue 4 000 parties. Comptez une dizaine de secondes, et vous devez retrouver ceci :</p>
+<div class="src out"><pre><code>Sur 1000 parties contre le hasard :
+essais  gagnées  nulles  perdues
+     1      596      48      356
+    10      811      56      133
+   100      927      53       20
+  1000      956      44        0</code></pre></div>
+<h3>Deviner, puis vérifier</h3>
+<p>Avant chaque expérience, pariez sur le résultat.</p>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut faire</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Où aime-t-il commencer ?</td><td><code>go run main.go -second</code>, et regardez son premier carnet</td><td>Le plus souvent au centre. Nous l'avons fait commencer 200 fois : 169 fois au centre, 30 fois dans un coin, une seule fois sur un bord.</td></tr>
+<tr><td>Voit-il plus loin qu'un coup ?</td><td>Lancez <code>go run main.go</code> et jouez en 1. S'il répond au centre, jouez en 9.</td><td>S'il répond ensuite dans un coin, vous jouez dans le dernier coin libre et vous avez deux alignements à la fois. Avec 1 000 essais, il évite ce piège, et joue sur un bord.</td></tr>
+<tr><td>Que change le hasard ?</td><td><code>go run main.go -match -seed 2</code></td><td>Les nombres bougent un peu, l'ordre reste le même.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../explanation/mcts.html">L'algorithme MCTS</a>, tel qu'il est dans le projet</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/mcts">Le package <code>mcts</code></a>, le vrai moteur : les mêmes quatre gestes, pour n'importe quel jeu</li><li><a href="../../reference/formules.html#application-aux-arbres-uct">UCB1 appliqué aux arbres</a>, la formule et ses paramètres</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1x">Les moteurs MCTS ont d'abord fait leurs preuves au go. En 2006, celui de Rémi Coulom, Crazy Stone, a gagné un tournoi entre programmes, sur un plateau de 9 lignes sur 9. Voir <a href="https://doi.org/10.1007/978-3-540-75538-8_7">« Efficient Selectivity and Backup Operators in Monte-Carlo Tree Search »</a> (en anglais). <a href="#r1n" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2x">Le vrai moteur du projet a la même structure, avec des noms un peu différents. <a href="https://github.com/owulveryck/alphazego/blob/main/mcts/backpropagate.go"><code>backpropagate.go</code></a> contient le même demi-point pour le match nul. <a href="#r2n" aria-label="Retour au texte, note 2">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre5/">Chapitre 5. Écrire les règles du morpion</a></p><p>Ensuite<br><a href="../chapitre7/">Chapitre 7. Il joue, mais joue-t-il bien ?</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const BL={2:[711,58],3:[69,27],5:[61,25],6:[72,28],7:[42,14],8:[45,17]},MENACE=from('XX..O....');
+// du papier au jaune, selon la part des essais
+const teinte=p=>{const q=Math.sqrt(p);return`rgb(255 ${Math.round(253-45*q)} ${Math.round(243-197*q)})`};
+const carnet=(x,y,s,c,k,o={})=>{const n=Math.max(1,Object.values(k).reduce((a,b)=>a+b[0],0));return plate(x,y,s,c,{...o,hi:Object.fromEntries(Object.entries(k).map(([i,[v]])=>[i,teinte(v/n)])),txt:Object.fromEntries(Object.entries(k).map(([i,[v,w]])=>[i,[nb(v),w+' %']]))})};
+// en haut : une barre par case, haute comme son nombre d'essais
+{let s=`<path d="M0 220h1200v16H0z" fill="${PL}"/>${plate(40,36,168,MENACE,{num:1,w:3})}<path d="M232 120h54m-14-12l14 12l-14 12" fill="none" stroke="${PL}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+Object.entries(BL).forEach(([i,[v]],k)=>{const x=330+k*142,h=v*.205;s+=`<rect x="${x}" y="${220-h}" width="112" height="${h}" fill="${i==2?RO:VI}"/><text x="${x+56}" y="${220-h-10}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="24" fill="${PL}">${v}</text>`+(h>40?`<text x="${x+56}" y="204" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="600" font-size="20" fill="#fff">case ${+i+1}</text><g transform="translate(${x+31} ${92}) scale(.5)"><circle cx="50" cy="50" r="31" fill="none" stroke="#fff" stroke-width="15"/></g>`:`<text x="${x+56}" y="${220-h-38}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="600" font-size="20" fill="${PL}">case ${+i+1}</text>`)});
+$('haut').innerHTML=s+`<text x="500" y="58" font-family="Gabarito,sans-serif" font-weight="600" font-size="24" fill="${PL}">Où sont allés ses 1 000 essais</text>`}
+// le même carnet, sur le plateau
+$('blocage').innerHTML=plate(60,42,204,MENACE,{num:1})+arrow(292,144,352,144)+carnet(384,42,204,MENACE,BL,{fs:18})+T(162,24,'Au tour des ronds',mid)+T(486,24,'1 000 essais plus tard',mid);
+// contre le hasard
+$('res').innerHTML=[[1,596,48,356],[10,811,56,133],[100,927,53,20],[1000,956,44,0]].map(([n,g,u,p])=>`<div><strong>${nb(n)} essai${n>1?'s':''}<small>${u} nulles, ${p} perdue${p>1?'s':''}</small></strong><div class="bar"><span class="a" style="width:${g/10}%">${g}</span><span class="s" style="width:${u/10}%;padding:0"></span></div></div>`).join('');
+// la partie
+{let c=from('.........'),me=1,n=1000,L=null,tm=0;
+const show=()=>{const w=winner(c),mine=turn(c)==me&&!over(c);grid($('jeu'),c,i=>over(c)?'':i+1,i=>{c=play(c,i);L=null;show();go()},!mine);
+$('tour').textContent=w?(w==me?'Vous avez gagné.':'Le moteur a gagné.'):over(c)?'Match nul.':mine?`À vous. Vous jouez les ${me==1?'croix':'ronds'}.`:'Le moteur réfléchit…';
+if(L){$('dit').textContent=`Le moteur a joué en ${L.i+1}. Voici son carnet :`;$('car').innerHTML=carnet(0,0,300,L.c,L.k,{fs:21})}else{$('dit').textContent=over(c)&&w==me?'Il n\'a pas eu le temps de répondre.':'Son carnet s\'affichera ici, après son coup.';$('car').innerHTML=plate(0,0,300,c)}};
+const go=()=>{clearTimeout(tm);if(over(c)||turn(c)==me)return;tm=setTimeout(()=>{const r=search(c,n),b=best(r);L={c,i:b.i,k:Object.fromEntries(r.kids.map(k=>[k.i,[k.v,Math.round(100*k.w/k.v)]]))};c=play(c,b.i);show()},350)};
+const start=p=>{me=p;c=from('.........');L=null;show();go()};$('neuf').onclick=()=>start(1);$('lui').onclick=()=>start(2);
+for(const v of [1,10,100,1000])$('n'+v).onchange=()=>n=v;
+c=play(c,0);$('n'+n).checked=true;show();go()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Cinq chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), et [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Six chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), et [le chapitre 6, « Le programme joue »](chapitre6/index.html).
 
 ## L'idée
 
@@ -104,13 +104,15 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 ### Chapitre 6. Le programme joue
 
+[Lire le brouillon du chapitre](chapitre6/index.html)
+
 **Dans ce chapitre, nous allons voir comment** écrire les quatre gestes de MCTS en Go, une fonction chacun. Pour aller au plus simple, le moteur est écrit pour le morpion, et pour lui seul.
 
 **À la fin du chapitre, vous aurez** un adversaire. Il ne contient aucune stratégie de morpion, et pourtant il bloque vos alignements.
 
 **Vers le chapitre 7.** Il a l'air de bien jouer. Mais « avoir l'air » n'est pas une mesure, et une recherche fausse joue souvent des coups raisonnables.
 
-*Matière : le package [`mcts`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts), dans une version réduite à écrire.*
+*Matière : le package [`mcts`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts), dans une version réduite. Le programme est dans `livre/chapitre06`.*
 
 ### Chapitre 7. Il joue, mais joue-t-il bien ?
 
@@ -342,7 +344,6 @@ L'essentiel de la matière existe. Il manque :
 
 | Chapitre | À créer |
 |---|---|
-| 6 | Un moteur réduit, écrit pour le morpion seul, que le chapitre 8 rendra générique |
 | 7 | La seconde erreur, à reconstituer, et la mesure de ce que chacune coûte |
 | 10 | Le programme qui mesure les réussites au taquin |
 | 12 | L'évaluateur du taquin, et la mesure de ce qu'il change |

@@ -91,6 +91,14 @@ A board that can be met in a game. Counting the positions gives an idea of the w
 
 A function that calls itself. **For example**, to give a score to a situation, minimax asks for the score of the situations that follow, which ask the same question of theirs, down to the endings. [Chapter 2 of the book](../livre/chapitre2/index.html#code), [Wikipedia](https://en.wikipedia.org/wiki/Recursion_(computer_science)).
 
+### Game space
+
+All the situations that can be met in a game, and the paths that lead from one to another. **For example**, the game space of tic-tac-toe starts from the empty board, and contains 5,478 boards. MCTS explores part of it. [Chapter 6 of the book](../livre/chapitre6/index.html#carnet).
+
+### Game engine
+
+A program that plays a whole game: at each turn, it looks for the best move, then plays it. **For example**, the engine of chapter 6 connects MCTS to the rules of tic-tac-toe. [Chapter 6 of the book](../livre/chapitre6/index.html#gestes), [Wikipedia](https://en.wikipedia.org/wiki/Chess_engine) for chess.
+
 ### Perft
 
 A test of the rules of a game, which comes from chess programs: we count every possible sequence of moves, and compare with the expected number. **For example**, in tic-tac-toe, there are 9 first moves, 72 sequences of two moves, and 549,945 sequences in all. [Chapter 5 of the book](../livre/chapitre5/index.html#compter), [Chess Programming Wiki](https://www.chessprogramming.org/Perft).
