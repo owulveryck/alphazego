@@ -24,15 +24,18 @@ type Place struct {
 
 // House est la maison du chapitre. Vous ouvrez la première porte, l'adversaire la
 // deuxième, et vous la troisième. Vous gagnez si vous arrivez au trésor.
+//
+// Le nom d'une porte commence par celui de la porte d'avant : on arrive à B.2.1 en
+// ouvrant B, puis B.2, puis B.2.1.
 var House = &Place{name: "départ", doors: []*Place{
 	{name: "A", doors: []*Place{
-		{name: "A1", treasure: true},
-		{name: "A2", treasure: true},
-		{name: "A3"},
+		{name: "A.1", treasure: true},
+		{name: "A.2", treasure: true},
+		{name: "A.3"},
 	}},
 	{name: "B", doors: []*Place{
-		{name: "B1", doors: []*Place{{name: "B1a"}, {name: "B1b", treasure: true}}},
-		{name: "B2", doors: []*Place{{name: "B2a", treasure: true}, {name: "B2b"}}},
+		{name: "B.1", doors: []*Place{{name: "B.1.1"}, {name: "B.1.2", treasure: true}}},
+		{name: "B.2", doors: []*Place{{name: "B.2.1", treasure: true}, {name: "B.2.2"}}},
 	}},
 }}
 
@@ -129,19 +132,10 @@ func favorite(n *Node) *Node {
 	return best
 }
 
-// Path retourne les portes ouvertes pour arriver à cette page, par exemple
-// « A > A3 ».
-func (n *Node) Path() string {
-	if n.parent == nil || n.parent.parent == nil {
-		return n.place.name
-	}
-	return n.parent.Path() + " > " + n.place.name
-}
-
 // Trace déroule les premiers essais, un par ligne, avec les compteurs de A et de B.
 func Trace(trials int, curiosity float64, seed int64) string {
 	var table strings.Builder
-	fmt.Fprintln(&table, "essai  chemin          fin au hasard  résultat     A      B")
+	fmt.Fprintln(&table, "essai  chemin  fin au hasard  résultat     A      B")
 	root, rng := &Node{place: House}, rand.New(rand.NewSource(seed))
 	for i := range trials {
 		n, last := Trial(root, true, curiosity, rng)
@@ -152,7 +146,7 @@ func Trace(trials int, curiosity float64, seed int64) string {
 		if last != n.place {
 			end = last.name
 		}
-		fmt.Fprintf(&table, "%5d  %-14s  %-13s  %-8s", i+1, n.Path(), end, result)
+		fmt.Fprintf(&table, "%5d  %-6s  %-13s  %-8s", i+1, n.place.name, end, result)
 		for _, child := range root.children {
 			fmt.Fprintf(&table, "  %5s", fmt.Sprintf("%g/%g", child.wins, child.visits))
 		}

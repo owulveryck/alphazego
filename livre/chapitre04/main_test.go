@@ -8,19 +8,19 @@ import (
 	"testing"
 )
 
-// Après cinq essais, A semble parfaite. Au sixième, l'adversaire trouve A3.
+// Après cinq essais, A semble parfaite. Au sixième, l'adversaire trouve A.3.
 func ExampleTrace() {
 	fmt.Print(Trace(8, math.Sqrt2, 5))
 	// Output:
-	// essai  chemin          fin au hasard  résultat     A      B
-	//     1  A               A1             gagné       1/1
-	//     2  B               B1b            gagné       1/1    1/1
-	//     3  A > A1          -              gagné       2/2    1/1
-	//     4  B > B1          B1a            perdu       2/2    1/2
-	//     5  A > A2          -              gagné       3/3    1/2
-	//     6  A > A3          -              perdu       3/4    1/2
-	//     7  B > B2          B2b            perdu       3/4    1/3
-	//     8  A > A3          -              perdu       3/5    1/3
+	// essai  chemin  fin au hasard  résultat     A      B
+	//     1  A       A.1            gagné       1/1
+	//     2  B       B.1.2          gagné       1/1    1/1
+	//     3  A.1     -              gagné       2/2    1/1
+	//     4  B.1     B.1.1          perdu       2/2    1/2
+	//     5  A.2     -              gagné       3/3    1/2
+	//     6  A.3     -              perdu       3/4    1/2
+	//     7  B.2     B.2.2          perdu       3/4    1/3
+	//     8  A.3     -              perdu       3/5    1/3
 }
 
 // Sans arbre, on suppose que l'adversaire joue au hasard, et l'on tombe dans le
@@ -41,7 +41,7 @@ func TestBackpropagate(t *testing.T) {
 	a1 := expand(a)
 	backpropagate(a1, true)
 	if a.wins != 1 || a1.wins != 0 {
-		t.Errorf("vous gagnez : A = %g, A1 = %g, attendu 1 et 0", a.wins, a1.wins)
+		t.Errorf("vous gagnez : A = %g, A.1 = %g, attendu 1 et 0", a.wins, a1.wins)
 	}
 	if root.visits != 1 || a.visits != 1 || a1.visits != 1 {
 		t.Errorf("visites : %g %g %g, attendu 1 partout", root.visits, a.visits, a1.visits)
