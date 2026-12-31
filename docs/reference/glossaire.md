@@ -69,7 +69,19 @@ Le réglage de la **curiosité** dans PUCT. Petit, la recherche insiste sur ce q
 
 ### Minimax
 
-La façon de jouer parfaite dans un jeu où l'un gagne ce que l'autre perd : choisir le coup qui laisse le moins de chances à l'adversaire, en supposant qu'il répond au mieux. **Par exemple**, au morpion, deux joueurs parfaits font toujours match nul. [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_minimax).
+La façon de jouer parfaite dans un jeu où l'un gagne ce que l'autre perd : choisir le coup qui assure le meilleur résultat, même si l'adversaire répond au mieux. On part des fins, et l'on remonte : la plus grande note quand c'est à vous, la plus petite quand c'est à l'autre. **Par exemple**, au morpion, deux joueurs parfaits font toujours match nul. [Le chapitre 2 du livre](../livre/chapitre2/index.html#remonter), [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_minimax).
+
+### Coup parfait
+
+Un coup après lequel vous pouvez encore obtenir un aussi bon résultat qu'avant, même contre un adversaire qui ne se trompe jamais. Il peut y en avoir plusieurs. **Par exemple**, au morpion, les neuf cases du plateau vide sont des coups parfaits : le match nul reste assuré. [Le chapitre 2 du livre](../livre/chapitre2/index.html#parfait).
+
+### Position
+
+Un plateau que l'on peut rencontrer dans un jeu. Compter les positions donne une idée du travail à faire pour tout calculer. **Par exemple**, le morpion en a 5 478, et le go environ 10^170, un 1 suivi de 170 zéros. [Le chapitre 2 du livre](../livre/chapitre2/index.html#compter).
+
+### Fonction récursive
+
+Une fonction qui s'appelle elle-même. **Par exemple**, pour noter une situation, le minimax demande la note des situations suivantes, qui posent la même question aux leurs, jusqu'aux fins. [Le chapitre 2 du livre](../livre/chapitre2/index.html#code), [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_r%C3%A9cursif).
 
 ## Le réseau de neurones
 

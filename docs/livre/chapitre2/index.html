@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Tout calculer, et pourquoi cela ne suffit pas | AlphaZeGo</title>
+<meta name="description" content="Le coup parfait d'une fin de partie de morpion, trouvé en partant de la fin, et la raison pour laquelle les échecs et le go ne se calculent pas, avec un programme en Go.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre2/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+.bulle{max-width:88%;width:fit-content;border-radius:16px;padding:9px 15px;margin:0 0 10px!important;font-size:17px;line-height:1.4}.bulle small{display:block;font:600 14px/1.3 var(--title);opacity:.85}
+.lui{background:var(--bg);border:2px solid var(--line)}.moi{background:var(--sun);color:var(--plum);margin-left:auto!important}
+.choix{display:grid;gap:8px;margin-top:18px}.choix button{text-align:left;padding-block:10px;line-height:1.25}
+.cinq th{width:42%;border-bottom:1px solid var(--line);font-size:16px}.cinq td{height:3.9em}
+.tq button{font:800 34px/1 var(--title);color:var(--plum);background:var(--sun)}.tq .trou{background:#2a1638!important}
+.champs{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:12px 24px;align-items:start}.champs label{font:600 18px/1.3 var(--title);padding-top:8px}.champs small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+textarea{width:100%;font:17px/1.45 Figtree,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 13px;resize:vertical;field-sizing:content;min-height:4em}
+.grille td:first-child{font-weight:700}#etat{font:600 16px/1.3 var(--title)}
+.zeros{font:600 17px/1.5 var(--code);overflow-wrap:anywhere;margin:4px 0 0!important}.jx{border-top:1px solid var(--line);padding-block:14px}.jx h3{margin:0;font-size:20px}.jx p{margin:0!important}.jx b{font-family:var(--title)}
+#vit{width:min(100%,420px);accent-color:var(--rose)}
+@media(max-width:600px){.grille td[data-l]::before{content:attr(data-l) ' : ';font-weight:700;color:var(--mute)}.champs{grid-template-columns:1fr;gap:6px}.champs textarea{margin-bottom:12px}.cinq th{width:36%}}
+.ctl.mode legend{font:600 16px/1.3 var(--title);padding:0;margin-bottom:8px}
+.large{overflow-x:auto}.glisse{display:none}#dessin,#velos{max-width:none}
+@media(max-width:600px){.large svg{width:640px}.large .k{font-size:19px}.glisse{display:block;font:600 15px/1.4 var(--title);margin:8px 0 0}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie I, chapitre 2 (brouillon) · <a href="../../en/livre/chapitre2/" hreflang="en" lang="en">English</a></p>
+<h1>Tout calculer, et pourquoi cela ne suffit pas</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> trouver le meilleur coup en partant de la fin, et en supposant que l'autre joue toujours au mieux. Nous le ferons à la main, sur une partie de morpion où il reste trois cases.</p>
+<p><b>À la fin du chapitre, vous aurez</b> la définition d'un coup parfait, qui servira à noter tous les programmes du livre. Et vous saurez pourquoi ce calcul marche au morpion, et jamais au jeu de go.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 270" role="img" aria-label="Un plateau de morpion, un échiquier et un plateau de go, de plus en plus grands. En dessous, leur nombre de positions : 5 478, puis 10 puissance 44, puis 10 puissance 170"></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#trois">Trois cases</a><a href="#fins">Toutes les fins</a><a href="#remonter">Remonter</a><a href="#parfait">Le coup parfait</a><a href="#velo">Le vélo</a><a href="#compter">Compter</a><a href="#code">Le code</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="trois">Il reste trois cases</h2>
+<p>Voici une partie de morpion presque finie. Vous avez les croix, et c'est à vous. Il reste les cases 1, 3 et 4.</p>
+<figure><svg id="depart" class="fig" viewBox="0 0 720 236" role="img" aria-label="Le plateau. Ligne du haut : case 1 vide, croix, case 3 vide. Ligne du milieu : case 4 vide, rond, croix. Ligne du bas : croix, rond, rond."></svg></figure>
+<p>Où jouez-vous ?</p>
+<p>Au <a href="../chapitre1/">chapitre 1</a>, nous avons eu une idée : dessiner toutes les suites possibles, regarder les fins, et remonter vers la meilleure. Neuf cases feraient un arbre énorme. Avec trois, il tient sur la page.</p>
+
+<h2 id="fins">Regarder toutes les fins</h2>
+<p>Vous avez trois choix. Il reste ensuite deux cases, donc deux réponses possibles. Puis il n'en reste qu'une. Cela fait six suites :</p>
+<figure class="panel"><p id="pas" class="say" aria-live="polite"></p><svg id="arbre" class="fig" viewBox="0 0 622 654" role="img" aria-label="L'arbre des six suites. Si vous jouez en 1, vous gagnez quelle que soit la réponse. Si vous jouez en 3 ou en 4, l'autre joue en 1 et gagne, sinon vous gagnez."></svg>
+<div class="ctl"><button id="avance" type="button" class="main">Étape suivante</button><button id="recule" type="button">Étape précédente</button></div>
+<figcaption>On lit l'arbre de gauche à droite, et on le calcule de droite à gauche. La case colorée est celle qui vient d'être jouée.</figcaption></figure>
+<p>Donnons d'abord une note à chaque fin : <strong>1</strong> si vous gagnez, <strong>0</strong> pour un match nul, <strong>-1</strong> si vous perdez. Ici, quatre fins sur six sont des victoires.</p>
+<p>Attention au piège. Si vous jouez en 3, il y a une victoire et une défaite. On pourrait se dire : une chance sur deux. Mais ce n'est pas une pièce que l'on lance. C'est l'autre qui choisit, et s'il voit la case 1, il la prendra. <strong>Une fin heureuse ne compte que si l'autre vous laisse y aller.</strong></p>
+
+<h2 id="remonter">Remonter depuis la fin</h2>
+<p>Pour l'instant, seules les fins ont une note : 1, 0 ou -1. Mais vous ne choisissez pas une fin, vous choisissez un coup. Il faut donc donner une note aux <strong>situations du milieu</strong> aussi, celles où la partie n'est pas finie.</p>
+<p>On remonte pour cela depuis les fins. Chaque situation reprend l'une des notes de celles qui la suivent. Laquelle ? Cela dépend de celui qui choisit :</p>
+<ul><li><strong>quand c'est à vous</strong>, vous irez vers la suite la mieux notée. La situation reprend donc <strong>la plus grande note</strong> de ses suites. Par exemple, si elles sont notées 1, -1 et -1, elle reçoit 1 ;</li><li><strong>quand c'est à l'autre</strong>, il ira vers la suite la pire pour vous. La situation reprend donc <strong>la plus petite note</strong> de ses suites. Par exemple, si elles sont notées -1 et 1, elle reçoit -1.</li></ul>
+<p>Avancez dans la figure ci-dessus avec le bouton. On écrit les notes des fins, puis on remonte d'une colonne à chaque étape. Le résultat est net : la case 1 vaut 1, les deux autres valent -1.</p>
+<p>La case 1 fait deux choses à la fois. Elle bloque la diagonale des ronds (1, 5, 9). Et elle vous donne deux alignements presque finis : 1, 2, 3 et 1, 4, 7. L'autre ne peut en bloquer qu'un. Nous n'avons pourtant rien dit de tout cela au calcul. Il l'a trouvé tout seul, en regardant les fins.</p>
+<p>Cette méthode s'appelle le <strong>minimax</strong><sup><a href="#n1" id="r1">1</a></sup>. Le nom réunit deux mots, <em>minimum</em> et <em>maximum</em>, parce que le calcul prend tantôt la plus petite note, tantôt la plus grande, selon celui qui choisit. Par exemple :</p>
+<ul><li><strong>le minimum, quand l'autre choisit.</strong> Vous avez joué en 3. S'il répond en 1, il gagne : la note est -1. S'il répond en 4, vous gagnez : la note est 1. Il prendra ce qui l'arrange, donc la plus petite des deux. Jouer en 3 vaut -1 ;</li><li><strong>le maximum, quand vous choisissez.</strong> Vous comparez vos trois coups : jouer en 1 vaut 1, jouer en 3 vaut -1, jouer en 4 vaut -1. Vous prenez la plus grande note : vous jouez en 1.</li></ul>
+
+<h2 id="parfait">Qu'est-ce qu'un coup parfait ?</h2>
+<p>Après ce calcul, chaque situation a une note. On l'appelle sa <strong>valeur</strong> : c'est le résultat que vous obtiendrez si, à partir de là, chacun joue au mieux. Notre position de départ vaut 1 : vous pouvez gagner, quoi que fasse l'autre.</p>
+<p>Regardons ce que devient cette valeur une fois que vous avez joué :</p>
+<ul><li><strong>vous jouez en 1.</strong> La nouvelle situation vaut encore 1. Vous pouvez toujours gagner, quoi que fasse l'autre. C'est un coup parfait ;</li><li><strong>vous jouez en 3.</strong> La nouvelle situation vaut -1. Si l'autre joue bien, vous perdez. La victoire était à vous, et vous l'avez laissée partir. C'est une erreur.</li></ul>
+<p>D'où une définition, qui nous servira jusqu'à la fin du livre :</p>
+<p class="keep">Un coup est parfait si, après l'avoir joué, vous pouvez encore obtenir un aussi bon résultat qu'avant, même contre un adversaire qui ne se trompe jamais. Sinon, c'est une erreur.</p>
+<p>Que veut dire « un aussi bon résultat qu'avant » ? On compare le résultat dont vous êtes <strong>sûr</strong>, quoi que fasse l'autre, avant et après votre coup :</p>
+<ul><li>si vous étiez sûr de pouvoir gagner, vous l'êtes encore ;</li><li>si vous étiez sûr d'obtenir au moins un match nul, vous l'êtes encore.</li></ul>
+<p>Ce n'est pas la même chose que vos <strong>chances</strong> de gagner. Avoir une chance sur deux, c'est gagner environ une fois sur deux si l'on recommence souvent, comme à pile ou face. Imaginons donc que vous rejouiez cent fois la même partie, avec toujours le même coup en 3 :</p>
+<ul><li><strong>contre quelqu'un qui répond au hasard</strong>, vous gagnez environ cinquante fois ;</li><li><strong>contre quelqu'un qui voit la case 1</strong>, vous perdez les cent parties.</li></ul>
+<p>Le plateau est le même, le coup aussi, et pourtant vos chances passent d'une sur deux à zéro. <strong>Elles dépendent de l'adversaire.</strong> Le résultat dont vous êtes sûr ne dépend, lui, que du plateau. En jouant en 1, vous gagnez les cent parties, contre l'un comme contre l'autre.</p>
+<p>Une erreur ne se voit pas toujours. Vous jouez en 3, l'autre ne remarque pas la case 1, et vous gagnez quand même. Votre coup n'était pas bon pour autant : vous avez eu de la chance.</p>
+<p>Quatre conséquences, parfois surprenantes :</p>
+<ul><li>Il peut y avoir <strong>plusieurs</strong> coups parfaits. Sur un plateau vide, les neuf cases le sont : la partie finira par un match nul si personne ne se trompe.</li><li>Un coup parfait ne gagne pas toujours. Si la situation est perdue, tous les coups se valent, et tous sont parfaits.</li><li>Un coup parfait n'est pas toujours le plus rapide. Gagner tout de suite ou deux coups plus tard, c'est la même note.</li><li>Un coup parfait suppose un adversaire parfait. Il ne tente pas de piège.</li></ul>
+<p>Essayez. C'est à vous, avec les croix. Trouvez un coup parfait :</p>
+<figure class="panel" id="sim"><div class="duoj"><div><h3 id="num"></h3><div id="jeu" class="jeu" role="group" aria-label="Le plateau, à vous de jouer avec les croix"></div></div><div><p id="rep" class="say" aria-live="polite"></p><p id="aide"></p></div></div>
+<div class="ctl"><button id="autre" type="button" class="main">Position suivante</button><button id="refaire" type="button">Réessayer</button></div>
+<figcaption>Cinq positions. Une fois que vous avez joué, votre case est colorée, et chaque case libre montre sa valeur, calculée ici même par le minimax. Aucune erreur n'est possible : toutes les suites ont été regardées.</figcaption></figure>
+
+<h2 id="velo">Le même calcul, pour le vélo</h2>
+<p>Le minimax ne sait rien du morpion. Il lui faut des choix, des tours et des gains. Reprenons donc l'arbre du chapitre 1, sans rien changer :</p>
+<figure><div class="large" tabindex="0" role="group" aria-label="L'arbre du vélo, à faire défiler"><svg id="velos" class="fig" viewBox="0 0 890 560" role="img" aria-label="L'arbre du vélo avec les valeurs. Proposer 500 vaut 0, proposer 700 vaut 150, proposer 850 vaut 100. Le chemin retenu : 700, puis 850, puis oui, gain 150."></svg></div><p class="glisse">Faites glisser l'arbre pour voir la suite.</p>
+<figcaption>Au bout des branches, le gain, comme au chapitre 1 : ce que vous économisez sur les 1 000 € affichés. Dans chaque point, la valeur de la situation : ce que vous économiserez, en euros, si le vendeur vous répond toujours au pire. Le trait épais est le chemin que suit le calcul.</figcaption></figure>
+<p>Que nous dit ce calcul ? Pour chaque première offre, il cherche la réponse du vendeur la pire pour vous, puis ce que vous économisez malgré tout :</p>
+<ul><li><strong>vous proposez 500 €.</strong> Au pire, le vendeur se tait. Vous n'avez pas de vélo, et vous économisez 0 € ;</li><li><strong>vous proposez 700 €.</strong> Au pire, il contre-propose 850 €. Vous acceptez : vous payez 850 € au lieu de 1 000 €, et vous économisez 150 € ;</li><li><strong>vous proposez 850 €.</strong> Au pire, il contre-propose 900 €. Vous acceptez, et vous économisez 100 €.</li></ul>
+<p>Le calcul garde la plus grande de ces trois économies, 150 €. Il vous conseille donc de proposer 700 €.</p>
+<p>Regardez maintenant la fin à 300 € d'économie, la plus belle de l'arbre. Le calcul ne compte pas dessus, car c'est au vendeur de l'accorder. De même, il vous conseille d'accepter 850 € plutôt que de tenter 800 € : le vendeur pourrait refuser.</p>
+<p>Est-ce un bon conseil ? C'est un conseil <strong>prudent</strong>. Au morpion, ce que l'un gagne, l'autre le perd, et supposer le pire est juste. Un vendeur, lui, n'est pas votre ennemi : s'il refuse 800 €, il garde son vélo et n'a rien gagné non plus. Il a ses propres envies, qu'il faudra deviner. Nous y viendrons plus loin dans le livre. Pour l'instant, gardons le morpion, où le meilleur coup se discute moins.</p>
+
+<h2 id="compter">Et si l'on calculait tout ?</h2>
+<p>Nous avons une méthode qui donne le coup parfait. Le livre pourrait s'arrêter ici. Il suffit de donner toutes les parties à un ordinateur, et d'attendre.</p>
+<p>Attendre combien de temps ? Comptons les <strong>positions</strong> de quelques jeux, c'est-à-dire les plateaux différents que l'on peut rencontrer. Si l'on n'est pas plus malin, le calcul doit regarder chacune au moins une fois. Voici ces nombres, écrits en entier :</p>
+<figure><div id="jeux"></div><figcaption>Pour les échecs, on ne connaît qu'une estimation : 48 suivi de 43 zéros. Pour les autres jeux, le nombre est exact.</figcaption></figure>
+<p>Avec autant de chiffres, on préfère compter les zéros. <strong>10<sup>170</sup></strong> se lit « dix puissance cent soixante-dix » : un 1 suivi de 170 zéros. C'est à peu près le nombre de positions du go<sup><a href="#n2" id="r2">2</a></sup>. Aux échecs<sup><a href="#n3" id="r3">3</a></sup>, on est vers 10<sup>44</sup>.</p>
+<p>Prenons maintenant une machine très rapide, et réglez sa vitesse :</p>
+<figure class="panel"><label for="vit" class="say" style="display:block;min-height:0">Positions regardées par seconde : <span id="vitn"></span></label><input id="vit" type="range" min="6" max="30" step="1" value="9">
+<table class="num" style="margin-bottom:0!important"><thead><tr><th>Le jeu</th><th>Temps pour tout regarder</th></tr></thead><tbody id="temps" aria-live="polite"></tbody></table>
+<figcaption>Un milliard par seconde est déjà beaucoup pour un seul ordinateur. Pour comparer, l'univers a environ 14 milliards d'années.</figcaption></figure>
+<p>Le morpion se calcule en entier, tout de suite. Le puissance 4 aussi, avec un peu de patience : il a été résolu en 1988, et le premier joueur gagne s'il joue parfaitement<sup><a href="#n4" id="r4">4</a></sup>. Pour le go, poussez la vitesse au maximum : le nombre d'années perd quelques zéros, et il en reste plus de 130.</p>
+<h3>Une machine plus rapide n'y changerait rien ?</h3>
+<p>Non, car une machine dix fois plus rapide n'enlève qu'<strong>un seul zéro</strong> à la durée. Mille fois plus rapide, elle en enlève trois. Or, avec un milliard de positions par seconde, la durée du go, en années, a 153 zéros.</p>
+<p>Imaginons même l'impossible. L'univers visible contient environ 10<sup>80</sup> atomes<sup><a href="#n5" id="r5">5</a></sup>. Transformons chaque atome en un ordinateur aussi rapide, et faisons-les travailler tous ensemble. Il leur faudrait encore plus de 10<sup>73</sup> années, alors que l'univers en a environ 10<sup>10</sup>.</p>
+<p>Le problème ne vient donc pas de la lenteur des machines, mais du nombre de positions. <strong>Il faut une autre méthode, pas une machine plus rapide.</strong></p>
+<h3>Ne peut-on pas en sauter ?</h3>
+<p>Si, et c'est très utile. Si un coup fait déjà perdre à coup sûr, inutile de regarder ses autres suites. C'est ainsi que des chercheurs ont résolu les dames anglaises en 2007, sur 64 cases : environ 10<sup>14</sup> calculs, au lieu de regarder 5 × 10<sup>20</sup> positions<sup><a href="#n6" id="r6">6</a></sup>. Cela a pris des années, et jusqu'à deux cents ordinateurs. Mais sauter des positions ne suffit pas quand il y en a 10<sup>170</sup>.</p>
+<h3>Et dans la vie ?</h3>
+<p>C'est souvent pire, car les choix ne sont pas des cases. Dans l'arbre du vélo, nous n'avions gardé que trois premières offres. Prenons tous les prix entre 500 € et 1 000 €, à un euro près : cela fait 501 prix. Une suite de quatre prix, deux chez vous et deux chez le vendeur, donne 501 × 501 × 501 × 501 suites, soit 63 milliards. Pour un vélo.</p>
+
+<h2 id="code">Le calcul, en langage Go</h2>
+<p>Au chapitre 1, nous avons écrit une <code>Situation</code> : où l'on en est (<code>where</code>), qui agit (<code>actor</code>), ses choix (<code>choices</code>), et le gain à la fin (<code>gain</code>). Voici tout le minimax :</p>
+<div class="src" data-go><pre><code>func value(s *Situation) int {
+	if s.Over() {
+		return s.gain // c'est fini : la note est connue
+	}
+	best := value(s.choices[0].next) // la valeur du premier choix
+	for _, c := range s.choices[1:] { // puis celle des autres
+		if s.actor == "vous" {
+			best = max(best, value(c.next)) // à vous : la plus grande
+		} else {
+			best = min(best, value(c.next)) // à l'autre : la plus petite
+		}
+	}
+	return best
+}</code></pre></div>
+<p>Lisez-le comme une consigne que l'on se passe. Pour connaître la valeur d'une situation (<code>value</code>), on demande celle de chacune des situations suivantes. Chacune pose la même question aux suivantes, et ainsi de suite, jusqu'aux fins (<code>Over</code>), où la réponse est écrite. Puis les réponses remontent. <code>best</code> garde la meilleure trouvée jusque-là, pour celui qui choisit.</p>
+<p>Une fonction qui s'appelle elle-même est dite <strong>récursive</strong>. Elle finit par s'arrêter, parce que l'arbre a des fins. C'était la quatrième question du chapitre 1.</p>
+<h3>De la note au coup à jouer</h3>
+<p><code>value</code> répond par une note. Pour notre fin de partie, elle répond 1 : vous pouvez gagner. Mais elle ne dit pas <strong>quelle case jouer</strong>, et c'est ce que nous voulons savoir.</p>
+<p>Il faut donc une seconde étape. On essaie chaque choix, et on garde ceux après lesquels la situation vaut autant qu'avant : ce sont les coups parfaits définis plus haut. Par exemple, notre situation vaut 1. Après un coup en 1, elle vaut encore 1 : on le garde. Après un coup en 3 ou en 4, elle vaut -1 : on ne les garde pas. La réponse est donc : jouez en 1.</p>
+<div class="src" data-go><pre><code>for _, c := range s.choices {
+	if value(c.next) == value(s) {
+		actions = append(actions, c.action)
+	}
+}</code></pre></div>
+<p><code>actions</code> est la liste des coups gardés, et <code>append</code> y ajoute un élément. C'est une liste, car il peut y avoir plusieurs coups parfaits. Si vous devez jouer, prenez n'importe lequel.</p>
+
+<h2 id="suite">Vers le chapitre 3 : lesquelles regarder ?</h2>
+<p>Nous avons donc une méthode parfaite, et inutilisable dès que le problème grandit. Nous ne la jetons pas pour autant. Au morpion, elle connaît toutes les réponses. Elle servira d'<strong>arbitre</strong> : quand nos programmes joueront, c'est elle qui dira s'ils jouent bien.</p>
+<p>Pour tout le reste, il faut renoncer à tout regarder. Si l'on ne peut suivre que quelques branches, <strong>lesquelles choisir ?</strong> C'est la question que l'on se pose devant les restaurants d'une ville inconnue. Le <a href="../chapitre3/">chapitre 3</a> commence là.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://go.dev/dl/">Go</a> 1.22 ou plus, et rien d'autre. Copiez le programme dans un fichier <code>main.go</code>, puis lancez-le.</p>
+<details><summary>Le programme complet (182 lignes)</summary><div class="src"><pre><code>// Le programme du chapitre 2 : trouver le meilleur choix en partant de la fin, sur
+// une fin de partie de morpion, puis sur le vélo du chapitre 1. Il calcule aussi
+// combien de temps il faudrait pour regarder toutes les positions d'un jeu.
+//
+// Il n'utilise que la bibliothèque standard : on peut copier ce fichier seul,
+// puis lancer « go run main.go ».
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math"
+	"strings"
+)
+
+// Situation est un moment de la décision. Ses champs répondent aux cinq questions.
+type Situation struct {
+	where   string   // où en est-on ?
+	actor   string   // qui doit agir ?
+	choices []Choice // que peut-il faire ? Aucun choix : c'est fini
+	gain    int      // si c'est fini, qu'avez-vous gagné ?
+}
+
+// Choice est un choix possible, et la situation où il mène.
+type Choice struct {
+	action string
+	next   *Situation
+}
+
+// Over répond à « est-ce fini ? » : oui, s'il n'y a plus rien à choisir.
+func (s *Situation) Over() bool {
+	return len(s.choices) == 0
+}
+
+// end est une fin : plus personne n'agit, et l'on compte ce que l'on a gagné.
+func end(where string, gain int) *Situation {
+	return &amp;Situation{where: where, gain: gain}
+}
+
+// EndGame est la fin de partie du chapitre. Il reste trois cases, et c'est à vous,
+// avec les croix. Le gain est 1 si vous gagnez, 0 au match nul, -1 si vous perdez.
+//
+//	1 X 3
+//	4 O X
+//	X O O
+var EndGame = &amp;Situation{where: "il reste 1, 3 et 4", actor: "vous", choices: []Choice{
+	{"jouer en 1", &amp;Situation{where: "il reste 3 et 4", actor: "l'autre", choices: []Choice{
+		{"jouer en 3", &amp;Situation{where: "il reste 4", actor: "vous", choices: []Choice{
+			{"jouer en 4", end("vous alignez 1, 4, 7", 1)},
+		}}},
+		{"jouer en 4", &amp;Situation{where: "il reste 3", actor: "vous", choices: []Choice{
+			{"jouer en 3", end("vous alignez 1, 2, 3", 1)},
+		}}},
+	}}},
+	{"jouer en 3", &amp;Situation{where: "il reste 1 et 4", actor: "l'autre", choices: []Choice{
+		{"jouer en 1", end("il aligne 1, 5, 9", -1)},
+		{"jouer en 4", &amp;Situation{where: "il reste 1", actor: "vous", choices: []Choice{
+			{"jouer en 1", end("vous alignez 1, 2, 3", 1)},
+		}}},
+	}}},
+	{"jouer en 4", &amp;Situation{where: "il reste 1 et 3", actor: "l'autre", choices: []Choice{
+		{"jouer en 1", end("il aligne 1, 5, 9", -1)},
+		{"jouer en 3", &amp;Situation{where: "il reste 1", actor: "vous", choices: []Choice{
+			{"jouer en 1", end("vous alignez 1, 4, 7", 1)},
+		}}},
+	}}},
+}}
+
+// Bike est l'achat du vélo, affiché 1 000 €. Le gain est ce que l'on économise sur
+// ce prix, et 0 si l'on repart sans vélo. Les réponses du vendeur sont inventées.
+var Bike = &amp;Situation{where: "le vélo est affiché 1 000 €", actor: "vous", choices: []Choice{
+	{"proposer 500 €", &amp;Situation{where: "vous proposez 500 €", actor: "le vendeur", choices: []Choice{
+		{"ne plus répondre", end("pas de vélo", 0)},
+		{"contre-proposer 950 €", &amp;Situation{where: "il contre-propose 950 €", actor: "vous", choices: []Choice{
+			{"accepter", end("payé 950 €", 50)},
+			{"partir", end("pas de vélo", 0)},
+		}}},
+	}}},
+	{"proposer 700 €", &amp;Situation{where: "vous proposez 700 €", actor: "le vendeur", choices: []Choice{
+		{"accepter", end("payé 700 €", 300)},
+		{"contre-proposer 850 €", &amp;Situation{where: "il contre-propose 850 €", actor: "vous", choices: []Choice{
+			{"accepter", end("payé 850 €", 150)},
+			{"proposer 800 €", &amp;Situation{where: "vous proposez 800 €", actor: "le vendeur", choices: []Choice{
+				{"accepter", end("payé 800 €", 200)},
+				{"refuser", end("pas de vélo", 0)},
+			}}},
+			{"partir", end("pas de vélo", 0)},
+		}}},
+	}}},
+	{"proposer 850 €", &amp;Situation{where: "vous proposez 850 €", actor: "le vendeur", choices: []Choice{
+		{"accepter", end("payé 850 €", 150)},
+		{"contre-proposer 900 €", &amp;Situation{where: "il contre-propose 900 €", actor: "vous", choices: []Choice{
+			{"accepter", end("payé 900 €", 100)},
+			{"partir", end("pas de vélo", 0)},
+		}}},
+	}}},
+}}
+
+// value est ce que vous obtiendrez à partir d'une situation, si chacun joue au
+// mieux : vous choisissez la plus grande valeur, l'autre choisit la plus petite.
+func value(s *Situation) int {
+	if s.Over() {
+		return s.gain
+	}
+	best := value(s.choices[0].next)
+	for _, c := range s.choices[1:] {
+		if s.actor == "vous" {
+			best = max(best, value(c.next))
+		} else {
+			best = min(best, value(c.next))
+		}
+	}
+	return best
+}
+
+// Perfect retourne les coups parfaits : ceux après lesquels la situation vaut
+// autant qu'avant.
+func Perfect(s *Situation) []string {
+	var actions []string
+	for _, c := range s.choices {
+		if value(c.next) == value(s) {
+			actions = append(actions, c.action)
+		}
+	}
+	return actions
+}
+
+// Report donne la valeur de chaque premier choix, et les coups parfaits.
+func Report(s *Situation) string {
+	var out strings.Builder
+	fmt.Fprintln(&amp;out, s.where)
+	for _, c := range s.choices {
+		fmt.Fprintf(&amp;out, "   %s : %d\n", c.action, value(c.next))
+	}
+	fmt.Fprintln(&amp;out, "   coup parfait :", strings.Join(Perfect(s), ", "))
+	return out.String()
+}
+
+// games donne le nombre de positions de quelques jeux.
+var games = []struct {
+	name      string
+	positions float64
+}{
+	{"morpion", 5478},
+	{"puissance 4", 4.531985219092e12},
+	{"dames (8 x 8)", 5.00995484682338672639e20},
+	{"échecs", 4.8e44},
+	{"go", 2.08168199382e170},
+}
+
+// Duration écrit une durée en secondes, ou en années si elle est longue.
+func Duration(seconds float64) string {
+	const hour, year = 3600, 365.25 * 24 * 3600
+	switch {
+	case seconds &lt; 1:
+		return "moins d'une seconde"
+	case seconds &lt; 48*hour:
+		return fmt.Sprintf("%.1f heures", seconds/hour)
+	case seconds &lt; 1e6*year:
+		return fmt.Sprintf("%.0f ans", seconds/year)
+	}
+	return fmt.Sprintf("10^%.0f ans", math.Floor(math.Log10(seconds/year)))
+}
+
+// Sizes dit combien de temps il faut pour regarder toutes les positions de chaque
+// jeu, à la vitesse donnée, en positions par seconde.
+func Sizes(speed float64) string {
+	var out strings.Builder
+	fmt.Fprintf(&amp;out, "À %.0e positions par seconde :\n", speed)
+	for _, g := range games {
+		fmt.Fprintf(&amp;out, "   %-14s %s\n", g.name, Duration(g.positions/speed))
+	}
+	return out.String()
+}
+
+func main() {
+	speed := flag.Float64("speed", 1e9, "positions regardées par seconde")
+	flag.Parse()
+	fmt.Println(Report(EndGame))
+	fmt.Println(Report(Bike))
+	fmt.Print(Sizes(*speed))
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go</code></pre></div>
+<p>Il calcule la fin de partie, puis le vélo, puis les durées :</p>
+<div class="src out"><pre><code>il reste 1, 3 et 4
+   jouer en 1 : 1
+   jouer en 3 : -1
+   jouer en 4 : -1
+   coup parfait : jouer en 1
+
+le vélo est affiché 1 000 €
+   proposer 500 € : 0
+   proposer 700 € : 150
+   proposer 850 € : 100
+   coup parfait : proposer 700 €
+
+À 1e+09 positions par seconde :
+   morpion        moins d&#x27;une seconde
+   puissance 4    1.3 heures
+   dames (8 x 8)  15876 ans
+   échecs         10^28 ans
+   go             10^153 ans</code></pre></div>
+<p><code>1e+09</code> est la façon dont le langage Go écrit un milliard : un 1 suivi de 9 zéros.</p>
+<h3>Deviner, puis vérifier</h3>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut faire</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Combien d'années gagne-t-on au go avec une machine mille milliards de fois plus rapide ?</td><td><code>go run main.go -speed 1e21</code></td><td>Douze zéros de moins : 10<sup>141</sup> ans au lieu de 10<sup>153</sup>.</td></tr>
+<tr><td>Et si l'autre voulait vous aider ?</td><td>Dans <code>value</code>, remplacez <code>min</code> par <code>max</code></td><td>Tous les coups de la fin de partie valent 1, et proposer 700 € vaut 300. C'est ce que calcule une personne trop optimiste.</td></tr>
+<tr><td>Et si le vendeur ne refusait jamais 800 € ?</td><td>Dans <code>Bike</code>, retirez le choix <code>{"refuser", end("pas de vélo", 0)}</code></td><td>Proposer 700 € vaut maintenant 200 : tenter 800 € n'est plus risqué.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../reference/glossaire.html">Les mots du projet</a>, avec une définition courte du minimax</li><li><a href="../../explanation/alphago-et-reseaux-de-neurones.html">AlphaGo et les réseaux de neurones</a> : comment on joue au go sans tout calculer</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">L'idée vient de la théorie des jeux, et d'un article de John von Neumann paru en 1928. Voir <a href="https://fr.wikipedia.org/wiki/Algorithme_minimax">Algorithme minimax</a>, sur Wikipédia. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2">Le nombre exact, de 171 chiffres, a été trouvé en 2016. John Tromp raconte ce calcul dans <a href="https://tromp.github.io/go/legal.html"><span lang="en">Number of legal Go positions</span></a> (en anglais). <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+<li id="n3">Environ 4,8 × 10<sup>44</sup>, estimé en tirant des positions au hasard et en comptant celles qui respectent les règles. Voir <a href="https://github.com/tromp/ChessPositionRanking"><span lang="en">Chess Position Ranking</span></a> (en anglais). Compter par des essais au hasard : c'est justement l'idée du chapitre 3. <a href="#r3" aria-label="Retour au texte, note 3">Retour</a></li>
+<li id="n4">Par James Allen et Victor Allis, à quelques jours d'écart. Voir <a href="https://fr.wikipedia.org/wiki/Puissance_4">Puissance 4</a> et, pour le nombre de positions, <a href="https://en.wikipedia.org/wiki/Connect_Four"><span lang="en">Connect Four</span></a> (en anglais). <a href="#r4" aria-label="Retour au texte, note 4">Retour</a></li>
+<li id="n5">C'est un ordre de grandeur, obtenu en divisant la masse de la matière par celle d'un atome d'hydrogène. Voir <a href="https://en.wikipedia.org/wiki/Observable_universe"><span lang="en">Observable universe</span></a>, sur Wikipédia (en anglais). <a href="#r5" aria-label="Retour au texte, note 5">Retour</a></li>
+<li id="n6">Jonathan Schaeffer et sept autres auteurs, <a href="https://doi.org/10.1126/science.1144079"><cite lang="en">Checkers Is Solved</cite></a>, <cite>Science</cite>, 2007 (en anglais). Résultat : si personne ne se trompe, c'est un match nul. Les chiffres sont repris dans <a href="https://en.wikipedia.org/wiki/English_draughts"><span lang="en">English draughts</span></a> (en anglais). <a href="#r6" aria-label="Retour au texte, note 6">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre1/">Chapitre 1. Qu'est-ce qu'une décision ?</a></p><p>Ensuite<br><a href="../partie2/">Partie II : MCTS</a></p></nav>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// l'arbre du vélo. a : qui choisit (0 vous, 1 le vendeur), k : ses choix [message, étiquette, suite], g : le gain à la fin
+const fin=(g,w)=>({g,w}),RIEN='vous repartez sans vélo';
+const VELO={a:0,w:'',k:[
+['Je vous propose 500 €.','500 €',{a:1,w:'vous proposez 500 €',k:[['(pas de réponse)','silence',fin(0,RIEN)],['Je peux descendre à 950 €.','950 €',{a:0,w:'il contre-propose 950 €',k:[['D\'accord pour 950 €.','oui',fin(50,'vous payez 950 €')],['Non merci, au revoir.','partir',fin(0,RIEN)]]}]]}],
+['Je vous propose 700 €.','700 €',{a:1,w:'vous proposez 700 €',k:[['D\'accord pour 700 €.','oui',fin(300,'vous payez 700 €')],['Je peux descendre à 850 €.','850 €',{a:0,w:'il contre-propose 850 €',k:[['D\'accord pour 850 €.','oui',fin(150,'vous payez 850 €')],['Et si l\'on disait 800 € ?','800 €',{a:1,w:'vous proposez 800 €',k:[['D\'accord pour 800 €.','oui',fin(200,'vous payez 800 €')],['Non, désolé.','non',fin(0,RIEN)]]}],['Non merci, au revoir.','partir',fin(0,RIEN)]]}]]}],
+['Je vous propose 850 €.','850 €',{a:1,w:'vous proposez 850 €',k:[['D\'accord pour 850 €.','oui',fin(150,'vous payez 850 €')],['Je peux descendre à 900 €.','900 €',{a:0,w:'il contre-propose 900 €',k:[['D\'accord pour 900 €.','oui',fin(100,'vous payez 900 €')],['Non merci, au revoir.','partir',fin(0,RIEN)]]}]]}]]};
+const val=n=>n.k?Math[n.a?'min':'max'](...n.k.map(k=>val(k[2]))):n.g;
+// le dessin de l'arbre ; avec o.v, chaque point porte sa valeur, et le chemin retenu est épais
+const arbreVelo=o=>{const X=[30,210,438,624,780],DIT=[{oui:'j\'accepte',partir:'je pars'},{oui:'il accepte',non:'il refuse',silence:'il se tait'}],H=49;let row=0,s='',t='';
+const go=(n,d,on)=>{const x=X[d];if(!n.k){const y=26+H*row++;t+=`<rect x="${x-6}" y="${y-18}" width="112" height="36" rx="9" fill="${n.g?'#ffd02e':'#fffdf3'}" stroke="#ffd02e" stroke-width="2"/>`+gab(x+50,y+7,`gain ${n.g} €`,20,n.g?800:600,PL,'middle');return y}
+const v=val(n);let pris=false;const ys=n.k.map(([,l,c])=>{const ok=o.v&&on&&!pris&&val(c)==v;pris||=ok;return[go(c,d+1,ok),l,ok]}),y=(ys[0][0]+ys.at(-1)[0])/2;
+for(const[a,l,ok]of ys){const x2=X[d+1]-8;s+=`<path d="M${x} ${y}C${x+34} ${y} ${x2-[148,194,148,116][d]} ${a} ${x2-[122,168,122,92][d]} ${a}H${x2}" fill="none" stroke="${n.a?'var(--avg)':'var(--rose)'}" stroke-width="${ok?8:3}" stroke-linecap="round"/>`;const z=x2-(o.v&&n.k.find(k=>k[1]==l)[2].k?24:8),e='text-anchor="end"';t+=T(z,a-9,DIT[n.a][l]||(n.a?'il contre-propose':'je propose'),e)+(DIT[n.a][l]?'':T(z,a+23,l,e))}
+t+=o.v?`<circle cx="${x}" cy="${y}" r="25" fill="${n.a?VI:RO}" stroke="var(--bg)" stroke-width="3"/>`+gab(x,y+6,v,19,800,'#fff','middle'):`<circle cx="${x}" cy="${y}" r="13" fill="${n.a?VI:RO}" stroke="var(--bg)" stroke-width="3"/>`;return y};go(VELO,0,true);return s+t};
+// la valeur d'une position pour les croix, si chacun joue au mieux
+const vu={},vx=c=>{const k=c.join('');if(k in vu)return vu[k];const g=winner(c);return vu[k]=over(c)?(g==1?1:g?-1:0):Math[turn(c)==1?'max':'min'](...moves(c).map(i=>vx(play(c,i))))};
+const DEB=from('.X..OXXOO');
+// en haut : trois plateaux, de plus en plus grands
+{let s=plate(80,112,120,from('X.O.X..O.'),{w:4});const u=24;s+=`<rect x="342" y="24" width="208" height="208" fill="${PL}"/>`;for(let i=0;i<64;i++)if((i%8+(i/8|0))%2==0)s+=`<rect x="${350+i%8*u}" y="${32+(i/8|0)*u}" width="${u}" height="${u}" fill="#fffdf3"/>`;
+const p=30,x0=704,y0=-318;s+=`<rect x="${x0-26}" y="-10" width="${18*p+52}" height="242" fill="#fffdf3" stroke="${PL}" stroke-width="4"/>`;for(let i=0;i<19;i++)s+=`<path d="M${x0+i*p} -10V${y0+18*p}M${x0} ${y0+i*p}H${x0+18*p}" stroke="${PL}" stroke-width="1.6"/>`;
+for(const[a,b,c]of[[3,15,1],[4,16,0],[3,14,0],[2,15,1],[5,16,1],[4,14,1],[15,15,0],[16,13,1],[14,16,1],[15,13,0],[16,16,0],[13,15,1],[9,16,0],[10,14,1],[9,13,0],[7,15,1],[11,16,0]])s+=`<circle cx="${x0+a*p}" cy="${y0+b*p}" r="13.5" fill="${c?PL:'#fff'}" stroke="${PL}" stroke-width="2.5"/>`;
+const n=(x,t,e='')=>`<text class="c" x="${x}" y="263" text-anchor="middle" style="fill:#ffd02e;font-size:34px">${t}${e&&`<tspan dy="-9" font-size="24">${e}</tspan>`}</text>`;
+$('haut').innerHTML=s+`<path d="M0 232h1200v38H0z" fill="${PL}"/>`+n(140,'5 478')+n(446,'10','44')+n(974,'10','170')}
+$('depart').innerHTML=plate(40,14,208,DEB,{num:1,w:3,fs:26})+T(290,62,'Vous : les croix. C\'est à vous.')+T(290,104,'L\'autre : les ronds.')+T(290,164,'Pour gagner, alignez trois croix :')+T(290,192,'en ligne, en colonne ou en diagonale.');
+// l'arbre des six suites, et les notes qui remontent
+{let e=0;const SAY=['L\'arbre complet : trois choix, puis deux réponses, puis la dernière case. Aucune note pour l\'instant.','Étape 1. On note les fins : 1 si vous gagnez, -1 si l\'autre gagne.','Étape 2. Quand il ne reste qu\'une case, il n\'y a pas de choix : la note remonte telle quelle.','Étape 3. Colonne « l\'autre choisit » : il garde la note la plus petite pour vous.','Étape 4. À vous : la plus grande. C\'est la case 1, et la position vaut 1.'];
+const X=[6,170,334,498],Z=84,row=104;
+const show=()=>{let s='',t='',r=0;const go=(c,d,j,on)=>{const f=over(c),m=moves(c),v=vx(c),k=m.map((i,n)=>go(play(c,i),d+1,i,on&&(d?vx(play(c,i))==v:i==0)));const y=k.length?(k[0]+k.at(-1))/2:86+row*r++;
+k.forEach((b,n)=>{const g=e==4&&on&&(d||m[n]==0);s+=`<path d="M${X[d]+Z} ${y}C${X[d]+Z+42} ${y} ${X[d+1]-42} ${b} ${X[d+1]-4} ${b}" fill="none" stroke="${turn(c)==1?'var(--rose)':'var(--avg)'}" stroke-width="${g?9:3}" stroke-linecap="round"/>`});
+t+=plate(X[d],y-Z/2,Z,c,{win:1,w:2,num:d<2,hi:j>=0&&!line(c)?{[j]:'#ffe58f'}:{},fs:18});
+const see=f?e>=1:d==2?e>=2:d==1?e>=3:e>=4;if(see){const q=v<0?PL:'#ffd02e';t+=`<circle cx="${X[d]+Z+13}" cy="${y-Z/2-3}" r="19" fill="${q}" stroke="var(--soft)" stroke-width="3"/>`+gab(X[d]+Z+13,y-Z/2+4,v,20,800,v<0?'#fff':PL,'middle')}return y};
+go(DEB,0,-1,true);['À vous','À l\'autre','À vous','Fin'].forEach((l,i)=>t+=`<text class="b" x="${X[i]+Z/2}" y="20" ${mid}>${l}</text>`);$('arbre').innerHTML=s+t;$('pas').textContent=SAY[e];$('avance').disabled=e==4;$('recule').disabled=!e};
+$('avance').onclick=()=>{e=Math.min(4,e+1);show()};$('recule').onclick=()=>{e=Math.max(0,e-1);show()};show()}
+$('velos').innerHTML=arbreVelo({v:1});
+// les tailles des jeux
+const G=[['Le morpion','5478',5478],['Le puissance 4','4531985219092',4.531985219092e12],['Les dames anglaises (64 cases)','500995484682338672639',5.0099548468e20],['Les échecs','48'+'0'.repeat(43),4.8e44],['Le go','208168199381979984699478633344862770286522453884530548425639456820927419612738015378525648451698519643907259916015628128546089888314427129715319317557736620397247064840935',2.08168e170]];
+$('jeux').innerHTML=G.map(([n,d])=>`<div class="jx"><h3>${n}</h3><p class="zeros">${d.replace(/\B(?=(\d{3})+$)/g,' ')}</p></div>`).join('');
+{const AN=365.25*864e2,puis=n=>`10<sup>${n}</sup>`,MOT={6:'un million',9:'un milliard',12:'mille milliards'};
+const dur=l=>{if(l<0)return'moins d\'une seconde';const s=10**l;if(s<120)return`${nb(Math.round(s))} seconde${Math.round(s)>1?'s':''}`;if(s<7200)return`${nb(Math.round(s/60))} minutes`;if(s<172800)return`${nb(Math.round(s/3600))} heures`;if(s<2*AN)return`${nb(Math.round(s/86400))} jours`;const a=l-Math.log10(AN);return a<6?`${nb(+(10**a).toPrecision(2))} ans`:a<9?`${nb(Math.round(10**a/1e6))} millions d'années`:`plus de ${puis(Math.floor(a))} ans`};
+const show=()=>{const v=+$('vit').value;$('vitn').innerHTML=puis(v)+(MOT[v]?`, soit ${MOT[v]}`:'');$('temps').innerHTML=G.map(([n,,p])=>`<tr><td>${n}</td><td>${dur(Math.log10(p)-v)}</td></tr>`).join('')};$('vit').oninput=show;
+// trouver le coup parfait
+const P=['XO.OX....','X..XO.O..','XOX.....O','XXO..O...','..OX.OOXX'].map(from);let q=0,j=-1;
+const mot=v=>v>0?'vous gagnez':v?'vous perdez':'match nul';
+const jeu=()=>{const c=P[q],v=vx(c),m=moves(c),w=i=>vx(play(c,i)),d=j<0?c:play(c,j);$('num').textContent=`Position ${q+1} sur ${P.length}`;
+grid($('jeu'),d,i=>j<0?i+1:`${w(i)}<small>${mot(w(i))}</small>`,i=>{j=i;jeu();$('autre').focus({preventScroll:true})},j>=0);if(j>=0)$('jeu').children[j].style.background='#ffe58f';
+$('rep').textContent=j<0?'Où jouez-vous ?':w(j)==v?`La case ${j+1} est parfaite : elle vaut ${w(j)}, comme la position.`:`La case ${j+1} vaut ${w(j)}, et la position valait ${v}.`;
+const pf=m.filter(i=>w(i)==v).map(i=>i+1);$('aide').textContent=j<0?`Il reste ${m.length} cases libres. Demandez-vous d'abord ce que l'autre fera ensuite.`:(pf.length==m.length?'Ici, tous les coups se valent.':pf.length==1?`Le seul coup parfait : la case ${pf[0]}.`:`Les coups parfaits : ${pf.slice(0,-1).join(', ')} et ${pf.at(-1)}.`)+(v>0?' Bien jouée, cette position est gagnée.':v?' Contre un joueur parfait, cette position est perdue.':' Si chacun joue bien, ce sera un match nul.');$('refaire').disabled=j<0};
+$('autre').onclick=()=>{q=(q+1)%P.length;j=-1;jeu()};$('refaire').onclick=()=>{j=-1;jeu()};
+show();jeu()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

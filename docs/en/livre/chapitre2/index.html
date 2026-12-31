@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Computing everything, and why it is not enough | AlphaZeGo</title>
+<meta name="description" content="The perfect move at the end of a tic-tac-toe game, found by starting from the end, and why chess and Go cannot be computed in full, with a Go program.">
+<link rel="alternate" hreflang="fr" href="https://owulveryck.github.io/alphazego/livre/chapitre2/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+.bulle{max-width:88%;width:fit-content;border-radius:16px;padding:9px 15px;margin:0 0 10px!important;font-size:17px;line-height:1.4}.bulle small{display:block;font:600 14px/1.3 var(--title);opacity:.85}
+.lui{background:var(--bg);border:2px solid var(--line)}.moi{background:var(--sun);color:var(--plum);margin-left:auto!important}
+.choix{display:grid;gap:8px;margin-top:18px}.choix button{text-align:left;padding-block:10px;line-height:1.25}
+.cinq th{width:42%;border-bottom:1px solid var(--line);font-size:16px}.cinq td{height:3.9em}
+.tq button{font:800 34px/1 var(--title);color:var(--plum);background:var(--sun)}.tq .trou{background:#2a1638!important}
+.champs{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:12px 24px;align-items:start}.champs label{font:600 18px/1.3 var(--title);padding-top:8px}.champs small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+textarea{width:100%;font:17px/1.45 Figtree,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 13px;resize:vertical;field-sizing:content;min-height:4em}
+.grille td:first-child{font-weight:700}#etat{font:600 16px/1.3 var(--title)}
+.zeros{font:600 17px/1.5 var(--code);overflow-wrap:anywhere;margin:4px 0 0!important}.jx{border-top:1px solid var(--line);padding-block:14px}.jx h3{margin:0;font-size:20px}.jx p{margin:0!important}.jx b{font-family:var(--title)}
+#vit{width:min(100%,420px);accent-color:var(--rose)}
+@media(max-width:600px){.grille td[data-l]::before{content:attr(data-l) ': ';font-weight:700;color:var(--mute)}.champs{grid-template-columns:1fr;gap:6px}.champs textarea{margin-bottom:12px}.cinq th{width:36%}}
+.ctl.mode legend{font:600 16px/1.3 var(--title);padding:0;margin-bottom:8px}
+.large{overflow-x:auto}.glisse{display:none}#dessin,#velos{max-width:none}
+@media(max-width:600px){.large svg{width:640px}.large .k{font-size:19px}.glisse{display:block;font:600 15px/1.4 var(--title);margin:8px 0 0}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Deciding: from player to negotiator</a>. Part I, chapter 2 (draft) · <a href="../../../livre/chapitre2/" hreflang="fr" lang="fr">Français</a></p>
+<h1>Computing everything, and why it is not enough</h1>
+<div class="goals">
+<p><b>In this chapter, we will see how</b> to find the best move by starting from the end, and assuming that the other side always plays as well as possible. We will do it by hand, on a game of tic-tac-toe with three squares left.</p>
+<p><b>At the end of the chapter, you will have</b> the definition of a perfect move, which will be used to grade every program in the book. And you will know why this calculation works for tic-tac-toe, and never for the game of Go.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 270" role="img" aria-label="A tic-tac-toe board, a chessboard and a Go board, larger and larger. Below them, their number of positions: 5,478, then 10 to the power of 44, then 10 to the power of 170"></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#trois">Three squares</a><a href="#fins">Every ending</a><a href="#remonter">Working back</a><a href="#parfait">The perfect move</a><a href="#velo">The bike</a><a href="#compter">Counting</a><a href="#code">The code</a><a href="#suite">What comes next</a><a href="#tester">Try it</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="trois">Three squares are left</h2>
+<p>Here is a game of tic-tac-toe that is almost over. You have the crosses, and it is your turn. Squares 1, 3 and 4 are left.</p>
+<figure><svg id="depart" class="fig" viewBox="0 0 720 236" role="img" aria-label="The board. Top row: square 1 empty, cross, square 3 empty. Middle row: square 4 empty, circle, cross. Bottom row: cross, circle, circle."></svg></figure>
+<p>Where do you play?</p>
+<p>In <a href="../chapitre1/">chapter 1</a>, we had an idea: draw every possible continuation, look at the endings, and work back to the best one. Nine squares would make an enormous tree. With three, it fits on the page.</p>
+
+<h2 id="fins">Looking at every ending</h2>
+<p>You have three choices. Two squares are then left, so two possible replies. Then only one is left. That makes six continuations:</p>
+<figure class="panel"><p id="pas" class="say" aria-live="polite"></p><svg id="arbre" class="fig" viewBox="0 0 622 654" role="img" aria-label="The tree of the six continuations. If you play in 1, you win whatever the reply. If you play in 3 or in 4, the other side plays in 1 and wins, otherwise you win."></svg>
+<div class="ctl"><button id="avance" type="button" class="main">Next step</button><button id="recule" type="button">Previous step</button></div>
+<figcaption>The tree is read from left to right, and computed from right to left. The coloured square is the one that has just been played.</figcaption></figure>
+<p>Let's first give a score to each ending: <strong>1</strong> if you win, <strong>0</strong> for a draw, <strong>-1</strong> if you lose. Here, four endings out of six are wins.</p>
+<p>Beware of the trap. If you play in 3, there is one win and one loss. You might think: one chance in two. But this is not a coin being tossed. It is the other side who chooses, and if they see square 1, they will take it. <strong>A happy ending only counts if the other side lets you reach it.</strong></p>
+
+<h2 id="remonter">Working back from the end</h2>
+<p>For now, only the endings have a score: 1, 0 or -1. But you do not choose an ending, you choose a move. So we also have to give a score to the <strong>situations in the middle</strong>, those where the game is not over.</p>
+<p>To do so, we work back from the endings. Each situation takes one of the scores of those that follow it. Which one? It depends on who chooses:</p>
+<ul><li><strong>when it is your turn</strong>, you will go to the continuation with the best score. So the situation takes <strong>the largest score</strong> of its continuations. For example, if their scores are 1, -1 and -1, it receives 1;</li><li><strong>when it is the other side's turn</strong>, they will go to the continuation that is worst for you. So the situation takes <strong>the smallest score</strong> of its continuations. For example, if their scores are -1 and 1, it receives -1.</li></ul>
+<p>Move forward in the figure above with the button. We write the scores of the endings, then work back one column at each step. The result is clear: square 1 is worth 1, the other two are worth -1.</p>
+<p>Square 1 does two things at once. It blocks the diagonal of the circles (1, 5, 9). And it gives you two lines that are almost complete: 1, 2, 3 and 1, 4, 7. The other side can only block one of them. Yet we said nothing of all this to the calculation. It found it on its own, by looking at the endings.</p>
+<p>This method is called <strong>minimax</strong><sup><a href="#n1" id="r1">1</a></sup>. The name joins two words, <em>minimum</em> and <em>maximum</em>, because the calculation sometimes takes the smallest score, and sometimes the largest, depending on who chooses. For example:</p>
+<ul><li><strong>the minimum, when the other side chooses.</strong> You have played in 3. If they reply in 1, they win: the score is -1. If they reply in 4, you win: the score is 1. They will take what suits them, so the smaller of the two. Playing in 3 is worth -1;</li><li><strong>the maximum, when you choose.</strong> You compare your three moves: playing in 1 is worth 1, playing in 3 is worth -1, playing in 4 is worth -1. You take the largest score: you play in 1.</li></ul>
+
+<h2 id="parfait">What is a perfect move?</h2>
+<p>After this calculation, each situation has a score. We call it its <strong>value</strong>: it is the result you will obtain if, from there on, both sides play as well as possible. Our starting position is worth 1: you can win, whatever the other side does.</p>
+<p>Let's look at what becomes of this value once you have played:</p>
+<ul><li><strong>you play in 1.</strong> The new situation is still worth 1. You can still win, whatever the other side does. It is a perfect move;</li><li><strong>you play in 3.</strong> The new situation is worth -1. If the other side plays well, you lose. The win was yours, and you let it go. It is a mistake.</li></ul>
+<p>Hence a definition, which we will use until the end of the book:</p>
+<p class="keep">A move is perfect if, after playing it, you can still obtain as good a result as before, even against an opponent who never makes a mistake. Otherwise, it is a mistake.</p>
+<p>What does "as good a result as before" mean? We compare the result you are <strong>sure</strong> of, whatever the other side does, before and after your move:</p>
+<ul><li>if you were sure that you could win, you still are;</li><li>if you were sure of at least a draw, you still are.</li></ul>
+<p>This is not the same thing as your <strong>chances</strong> of winning. Having one chance in two means winning about half the time if you start again often, as when tossing a coin. So imagine that you replay the same game a hundred times, always with the same move in 3:</p>
+<ul><li><strong>against someone who replies at random</strong>, you win about fifty times;</li><li><strong>against someone who sees square 1</strong>, you lose all hundred games.</li></ul>
+<p>The board is the same, so is the move, and yet your chances go from one in two to zero. <strong>They depend on the opponent.</strong> The result you are sure of depends only on the board. By playing in 1, you win all hundred games, against either of them.</p>
+<p>A mistake does not always show. You play in 3, the other side does not notice square 1, and you win all the same. Your move was not a good one for all that: you were lucky.</p>
+<p>Four consequences, some of them surprising:</p>
+<ul><li>There can be <strong>several</strong> perfect moves. On an empty board, all nine squares are: the game will end in a draw if nobody makes a mistake.</li><li>A perfect move does not always win. If the situation is lost, all moves are equal, and all are perfect.</li><li>A perfect move is not always the fastest. Winning at once or two moves later gives the same score.</li><li>A perfect move assumes a perfect opponent. It does not set traps.</li></ul>
+<p>Try it. It is your turn, with the crosses. Find a perfect move:</p>
+<figure class="panel" id="sim"><div class="duoj"><div><h3 id="num"></h3><div id="jeu" class="jeu" role="group" aria-label="The board, your turn to play with the crosses"></div></div><div><p id="rep" class="say" aria-live="polite"></p><p id="aide"></p></div></div>
+<div class="ctl"><button id="autre" type="button" class="main">Next position</button><button id="refaire" type="button">Try again</button></div>
+<figcaption>Five positions. Once you have played, your square is coloured, and each free square shows its value, computed right here by minimax. No mistake is possible: every continuation has been looked at.</figcaption></figure>
+
+<h2 id="velo">The same calculation, for the bike</h2>
+<p>Minimax knows nothing about tic-tac-toe. It needs choices, turns and gains. So let's take the tree of chapter 1 again, without changing anything:</p>
+<figure><div class="large" tabindex="0" role="group" aria-label="The tree of the bike, to scroll"><svg id="velos" class="fig" viewBox="0 0 890 560" role="img" aria-label="The tree of the bike with the values. Offering 500 is worth 0, offering 700 is worth 150, offering 850 is worth 100. The path chosen: 700, then 850, then yes, gain 150."></svg></div><p class="glisse">Slide the tree to see the rest.</p>
+<figcaption>At the end of the branches, the gain, as in chapter 1: what you save on the €1,000 listed. In each dot, the value of the situation: what you will save, in euros, if the seller always gives you the worst reply. The thick line is the path the calculation follows.</figcaption></figure>
+<p>What does this calculation tell us? For each first offer, it looks for the seller's reply that is worst for you, then for what you save in spite of it:</p>
+<ul><li><strong>you offer €500.</strong> At worst, the seller says nothing. You have no bike, and you save €0;</li><li><strong>you offer €700.</strong> At worst, they counter-offer €850. You accept: you pay €850 instead of €1,000, and you save €150;</li><li><strong>you offer €850.</strong> At worst, they counter-offer €900. You accept, and you save €100.</li></ul>
+<p>The calculation keeps the largest of these three savings, €150. So it advises you to offer €700.</p>
+<p>Now look at the ending that saves €300, the finest in the tree. The calculation does not count on it, because it is up to the seller to grant it. In the same way, it advises you to accept €850 rather than try €800: the seller might refuse.</p>
+<p>Is it good advice? It is <strong>cautious</strong> advice. In tic-tac-toe, what one side wins, the other loses, and it is right to assume the worst. A seller is not your enemy: if they refuse €800, they keep their bike and have gained nothing either. They have wishes of their own, which we will have to work out. We will come to that later in the book. For now, let's keep tic-tac-toe, where the best move is less open to debate.</p>
+
+<h2 id="compter">What if we computed everything?</h2>
+<p>We have a method that gives the perfect move. The book could end here. It is enough to give every game to a computer, and wait.</p>
+<p>Wait how long? Let's count the <strong>positions</strong> of a few games, meaning the different boards that can be met. Unless we are cleverer, the calculation has to look at each one at least once. Here are these numbers, written in full:</p>
+<figure><div id="jeux"></div><figcaption>For chess, only an estimate is known: 48 followed by 43 zeros. For the other games, the number is exact.</figcaption></figure>
+<p>With so many digits, it is easier to count the zeros. <strong>10<sup>170</sup></strong> is read "ten to the power of one hundred and seventy": a 1 followed by 170 zeros. It is roughly the number of positions in Go<sup><a href="#n2" id="r2">2</a></sup>. In chess<sup><a href="#n3" id="r3">3</a></sup>, it is around 10<sup>44</sup>.</p>
+<p>Now take a very fast machine, and set its speed:</p>
+<figure class="panel"><label for="vit" class="say" style="display:block;min-height:0">Positions looked at per second: <span id="vitn"></span></label><input id="vit" type="range" min="6" max="30" step="1" value="9">
+<table class="num" style="margin-bottom:0!important"><thead><tr><th>The game</th><th>Time to look at everything</th></tr></thead><tbody id="temps" aria-live="polite"></tbody></table>
+<figcaption>A billion per second is already a lot for a single computer. For comparison, the universe is about 14 billion years old.</figcaption></figure>
+<p>Tic-tac-toe can be computed in full, at once. So can Connect Four, with a little patience: it was solved in 1988, and the first player wins if they play perfectly<sup><a href="#n4" id="r4">4</a></sup>. For Go, push the speed to the maximum: the number of years loses a few zeros, and more than 130 are left.</p>
+<h3>A faster machine would change nothing?</h3>
+<p>No, because a machine ten times faster only removes <strong>a single zero</strong> from the duration. A thousand times faster, it removes three. Yet, at a billion positions per second, the duration for Go, in years, has 153 zeros.</p>
+<p>Let's even imagine the impossible. The visible universe contains about 10<sup>80</sup> atoms<sup><a href="#n5" id="r5">5</a></sup>. Let's turn each atom into a computer just as fast, and make them all work together. They would still need more than 10<sup>73</sup> years, while the universe is about 10<sup>10</sup> years old.</p>
+<p>So the problem is not that machines are slow, but how many positions there are. <strong>We need another method, not a faster machine.</strong></p>
+<h3>Can't we skip some of them?</h3>
+<p>Yes, and it is very useful. If a move is already certain to lose, there is no need to look at its other continuations. This is how researchers solved checkers in 2007, on 64 squares: about 10<sup>14</sup> calculations, instead of looking at 5 × 10<sup>20</sup> positions<sup><a href="#n6" id="r6">6</a></sup>. It took years, and up to two hundred computers. But skipping positions is not enough when there are 10<sup>170</sup> of them.</p>
+<h3>And in real life?</h3>
+<p>It is often worse, because choices are not squares. In the tree of the bike, we had kept only three first offers. Let's take every price between €500 and €1,000, to the nearest euro: that makes 501 prices. A series of four prices, two from you and two from the seller, gives 501 × 501 × 501 × 501 continuations, or 63 billion. For a bike.</p>
+
+<h2 id="code">The calculation, in the Go language</h2>
+<p>In chapter 1, we wrote a <code>Situation</code>: where we are (<code>where</code>), who acts (<code>actor</code>), their choices (<code>choices</code>), and the gain at the end (<code>gain</code>). Here is the whole of minimax:</p>
+<div class="src" data-go><pre><code>func value(s *Situation) int {
+	if s.Over() {
+		return s.gain // it is over: the score is known
+	}
+	best := value(s.choices[0].next) // the value of the first choice
+	for _, c := range s.choices[1:] { // then that of the others
+		if s.actor == "you" {
+			best = max(best, value(c.next)) // your turn: the largest
+		} else {
+			best = min(best, value(c.next)) // the other side: the smallest
+		}
+	}
+	return best
+}</code></pre></div>
+<p>Read it as an instruction passed from one to the next. To know the value of a situation (<code>value</code>), we ask for that of each of the situations that follow. Each one asks the same question of the next ones, and so on, down to the endings (<code>Over</code>), where the answer is written. Then the answers come back up. <code>best</code> keeps the best one found so far, for the one who chooses.</p>
+<p>A function that calls itself is said to be <strong>recursive</strong>. It stops in the end, because the tree has endings. That was the fourth question of chapter 1.</p>
+<h3>From the score to the move to play</h3>
+<p><code>value</code> answers with a score. For our end of game, it answers 1: you can win. But it does not say <strong>which square to play</strong>, and that is what we want to know.</p>
+<p>So we need a second step. We try each choice, and keep those after which the situation is worth as much as before: these are the perfect moves defined above. For example, our situation is worth 1. After a move in 1, it is still worth 1: we keep it. After a move in 3 or in 4, it is worth -1: we do not keep them. So the answer is: play in 1.</p>
+<div class="src" data-go><pre><code>for _, c := range s.choices {
+	if value(c.next) == value(s) {
+		actions = append(actions, c.action)
+	}
+}</code></pre></div>
+<p><code>actions</code> is the list of the moves we keep, and <code>append</code> adds an element to it. It is a list, because there can be several perfect moves. If you have to play, take any of them.</p>
+
+<h2 id="suite">Toward chapter 3: which ones to look at?</h2>
+<p>So we have a perfect method, which is useless as soon as the problem grows. We are not throwing it away for all that. In tic-tac-toe, it knows every answer. It will serve as a <strong>referee</strong>: when our programs play, it is the one that will say whether they play well.</p>
+<p>For everything else, we have to give up looking at everything. If we can only follow a few branches, <strong>which ones should we choose?</strong> It is the question you ask yourself in front of the restaurants of an unknown city. <a href="../chapitre3/">Chapter 3</a> starts there.</p>
+
+<h2 id="tester">Try it</h2>
+<h3>Run the program</h3>
+<p>You need <a href="https://go.dev/dl/">Go</a> 1.22 or later, and nothing else. Copy the program into a file named <code>main.go</code>, then run it.</p>
+<details><summary>The complete program (182 lines)</summary><div class="src"><pre><code>// The program of chapter 2: finding the best choice by starting from the end, on
+// the end of a tic-tac-toe game, then on the bike of chapter 1. It also computes
+// how long it would take to look at every position of a game.
+//
+// It only uses the standard library: you can copy this file alone,
+// then run "go run main.go".
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math"
+	"strings"
+)
+
+// Situation is one moment of the decision. Its fields answer the five questions.
+type Situation struct {
+	where   string   // where are we?
+	actor   string   // who has to act?
+	choices []Choice // what can they do? No choice: it is over
+	gain    int      // if it is over, what was gained?
+}
+
+// Choice is one possible choice, and the situation it leads to.
+type Choice struct {
+	action string
+	next   *Situation
+}
+
+// Over answers "is it over?": yes, if there is nothing left to choose.
+func (s *Situation) Over() bool {
+	return len(s.choices) == 0
+}
+
+// end is an ending: nobody acts any more, and we count what was gained.
+func end(where string, gain int) *Situation {
+	return &amp;Situation{where: where, gain: gain}
+}
+
+// EndGame is the end of the game in the chapter. Three squares are left, and it is
+// your turn, with the crosses. The gain is 1 if you win, 0 for a draw, -1 if you lose.
+//
+//	1 X 3
+//	4 O X
+//	X O O
+var EndGame = &amp;Situation{where: "1, 3 and 4 are left", actor: "you", choices: []Choice{
+	{"play in 1", &amp;Situation{where: "3 and 4 are left", actor: "the other side", choices: []Choice{
+		{"play in 3", &amp;Situation{where: "4 is left", actor: "you", choices: []Choice{
+			{"play in 4", end("you line up 1, 4, 7", 1)},
+		}}},
+		{"play in 4", &amp;Situation{where: "3 is left", actor: "you", choices: []Choice{
+			{"play in 3", end("you line up 1, 2, 3", 1)},
+		}}},
+	}}},
+	{"play in 3", &amp;Situation{where: "1 and 4 are left", actor: "the other side", choices: []Choice{
+		{"play in 1", end("they line up 1, 5, 9", -1)},
+		{"play in 4", &amp;Situation{where: "1 is left", actor: "you", choices: []Choice{
+			{"play in 1", end("you line up 1, 2, 3", 1)},
+		}}},
+	}}},
+	{"play in 4", &amp;Situation{where: "1 and 3 are left", actor: "the other side", choices: []Choice{
+		{"play in 1", end("they line up 1, 5, 9", -1)},
+		{"play in 3", &amp;Situation{where: "1 is left", actor: "you", choices: []Choice{
+			{"play in 1", end("you line up 1, 4, 7", 1)},
+		}}},
+	}}},
+}}
+
+// Bike is the purchase of the bike, listed at €1,000. The gain is what you save on
+// that price, and 0 if you leave without a bike. The seller's replies are invented.
+var Bike = &amp;Situation{where: "the bike is listed at €1,000", actor: "you", choices: []Choice{
+	{"offer €500", &amp;Situation{where: "you offer €500", actor: "the seller", choices: []Choice{
+		{"stop replying", end("no bike", 0)},
+		{"counter-offer €950", &amp;Situation{where: "they counter-offer €950", actor: "you", choices: []Choice{
+			{"accept", end("paid €950", 50)},
+			{"leave", end("no bike", 0)},
+		}}},
+	}}},
+	{"offer €700", &amp;Situation{where: "you offer €700", actor: "the seller", choices: []Choice{
+		{"accept", end("paid €700", 300)},
+		{"counter-offer €850", &amp;Situation{where: "they counter-offer €850", actor: "you", choices: []Choice{
+			{"accept", end("paid €850", 150)},
+			{"offer €800", &amp;Situation{where: "you offer €800", actor: "the seller", choices: []Choice{
+				{"accept", end("paid €800", 200)},
+				{"refuse", end("no bike", 0)},
+			}}},
+			{"leave", end("no bike", 0)},
+		}}},
+	}}},
+	{"offer €850", &amp;Situation{where: "you offer €850", actor: "the seller", choices: []Choice{
+		{"accept", end("paid €850", 150)},
+		{"counter-offer €900", &amp;Situation{where: "they counter-offer €900", actor: "you", choices: []Choice{
+			{"accept", end("paid €900", 100)},
+			{"leave", end("no bike", 0)},
+		}}},
+	}}},
+}}
+
+// value is what you will obtain from a situation if both sides play as well as
+// possible: you choose the largest value, the other side chooses the smallest.
+func value(s *Situation) int {
+	if s.Over() {
+		return s.gain
+	}
+	best := value(s.choices[0].next)
+	for _, c := range s.choices[1:] {
+		if s.actor == "you" {
+			best = max(best, value(c.next))
+		} else {
+			best = min(best, value(c.next))
+		}
+	}
+	return best
+}
+
+// Perfect returns the perfect moves: those after which the situation is worth as
+// much as before.
+func Perfect(s *Situation) []string {
+	var actions []string
+	for _, c := range s.choices {
+		if value(c.next) == value(s) {
+			actions = append(actions, c.action)
+		}
+	}
+	return actions
+}
+
+// Report gives the value of each first choice, and the perfect moves.
+func Report(s *Situation) string {
+	var out strings.Builder
+	fmt.Fprintln(&amp;out, s.where)
+	for _, c := range s.choices {
+		fmt.Fprintf(&amp;out, "   %s: %d\n", c.action, value(c.next))
+	}
+	fmt.Fprintln(&amp;out, "   perfect move:", strings.Join(Perfect(s), ", "))
+	return out.String()
+}
+
+// games gives the number of positions of a few games.
+var games = []struct {
+	name      string
+	positions float64
+}{
+	{"tic-tac-toe", 5478},
+	{"Connect Four", 4.531985219092e12},
+	{"checkers (8x8)", 5.00995484682338672639e20},
+	{"chess", 4.8e44},
+	{"Go", 2.08168199382e170},
+}
+
+// Duration writes a duration given in seconds, in years if it is long.
+func Duration(seconds float64) string {
+	const hour, year = 3600, 365.25 * 24 * 3600
+	switch {
+	case seconds &lt; 1:
+		return "less than a second"
+	case seconds &lt; 48*hour:
+		return fmt.Sprintf("%.1f hours", seconds/hour)
+	case seconds &lt; 1e6*year:
+		return fmt.Sprintf("%.0f years", seconds/year)
+	}
+	return fmt.Sprintf("10^%.0f years", math.Floor(math.Log10(seconds/year)))
+}
+
+// Sizes says how long it takes to look at every position of each game, at the
+// given speed, in positions per second.
+func Sizes(speed float64) string {
+	var out strings.Builder
+	fmt.Fprintf(&amp;out, "At %.0e positions per second:\n", speed)
+	for _, g := range games {
+		fmt.Fprintf(&amp;out, "   %-14s %s\n", g.name, Duration(g.positions/speed))
+	}
+	return out.String()
+}
+
+func main() {
+	speed := flag.Float64("speed", 1e9, "positions looked at per second")
+	flag.Parse()
+	fmt.Println(Report(EndGame))
+	fmt.Println(Report(Bike))
+	fmt.Print(Sizes(*speed))
+}</code></pre></div></details>
+<div class="src"><pre><code>go run main.go</code></pre></div>
+<p>It computes the end of the game, then the bike, then the durations:</p>
+<div class="src out"><pre><code>1, 3 and 4 are left
+   play in 1: 1
+   play in 3: -1
+   play in 4: -1
+   perfect move: play in 1
+
+the bike is listed at €1,000
+   offer €500: 0
+   offer €700: 150
+   offer €850: 100
+   perfect move: offer €700
+
+At 1e+09 positions per second:
+   tic-tac-toe    less than a second
+   Connect Four   1.3 hours
+   checkers (8x8) 15876 years
+   chess          10^28 years
+   Go             10^153 years</code></pre></div>
+<p><code>1e+09</code> is how the Go language writes a billion: a 1 followed by 9 zeros.</p>
+<h3>Guess, then check</h3>
+<table class="stack"><thead><tr><th>The question</th><th>What to do</th><th>The answer</th></tr></thead><tbody>
+<tr><td>How many years do we save on Go with a machine a trillion times faster?</td><td><code>go run main.go -speed 1e21</code></td><td>Twelve zeros fewer: 10<sup>141</sup> years instead of 10<sup>153</sup>.</td></tr>
+<tr><td>What if the other side wanted to help you?</td><td>In <code>value</code>, replace <code>min</code> with <code>max</code></td><td>Every move in the end of the game is worth 1, and offering €700 is worth 300. This is what someone too optimistic computes.</td></tr>
+<tr><td>What if the seller never refused €800?</td><td>In <code>Bike</code>, remove the choice <code>{"refuse", end("no bike", 0)}</code></td><td>Offering €700 is now worth 200: trying €800 is no longer risky.</td></tr></tbody></table>
+<h3>To read in the documentation</h3>
+<ul><li><a href="../../reference/glossaire.html">The words of the project</a>, with a short definition of minimax</li><li><a href="../../explanation/alphago-et-reseaux-de-neurones.html">AlphaGo and neural networks</a>: how to play Go without computing everything</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">The idea comes from game theory, and from an article by John von Neumann published in 1928. See <a href="https://en.wikipedia.org/wiki/Minimax">Minimax</a>, on Wikipedia. <a href="#r1" aria-label="Back to the text, note 1">Back</a></li>
+<li id="n2">The exact number, which has 171 digits, was found in 2016. John Tromp tells the story of this calculation in <a href="https://tromp.github.io/go/legal.html">Number of legal Go positions</a>. <a href="#r2" aria-label="Back to the text, note 2">Back</a></li>
+<li id="n3">About 4.8 × 10<sup>44</sup>, estimated by drawing positions at random and counting those that follow the rules. See <a href="https://github.com/tromp/ChessPositionRanking">Chess Position Ranking</a>. Counting through random trials is precisely the idea of chapter 3. <a href="#r3" aria-label="Back to the text, note 3">Back</a></li>
+<li id="n4">By James Allen and Victor Allis, a few days apart. See <a href="https://en.wikipedia.org/wiki/Connect_Four">Connect Four</a>, on Wikipedia, which also gives the number of positions. <a href="#r4" aria-label="Back to the text, note 4">Back</a></li>
+<li id="n5">This is an order of magnitude, obtained by dividing the mass of matter by that of a hydrogen atom. See <a href="https://en.wikipedia.org/wiki/Observable_universe">Observable universe</a>, on Wikipedia. <a href="#r5" aria-label="Back to the text, note 5">Back</a></li>
+<li id="n6">Jonathan Schaeffer and seven other authors, <a href="https://doi.org/10.1126/science.1144079"><cite>Checkers Is Solved</cite></a>, <cite>Science</cite>, 2007. The result: if nobody makes a mistake, it is a draw. The figures are repeated in <a href="https://en.wikipedia.org/wiki/English_draughts">English draughts</a>, on Wikipedia. <a href="#r6" aria-label="Back to the text, note 6">Back</a></li>
+</ol>
+<nav class="suite" aria-label="Nearby pages"><p>Previous<br><a href="../chapitre1/">Chapter 1. What is a decision?</a></p><p>Next<br><a href="../partie2/">Part II: MCTS</a></p></nav>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('en-US'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['nobody','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Square ${i+1}: ${c[i]?NOM[c[i]]:'empty'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// l'arbre du vélo. a : qui choisit (0 vous, 1 le vendeur), k : ses choix [message, étiquette, suite], g : le gain à la fin
+const fin=(g,w)=>({g,w}),RIEN='you leave without a bike';
+const VELO={a:0,w:'',k:[
+['I offer you €500.','€500',{a:1,w:'you offer €500',k:[['(no reply)','silence',fin(0,RIEN)],['I can come down to €950.','€950',{a:0,w:'they counter-offer €950',k:[['All right for €950.','oui',fin(50,'you pay €950')],['No thank you, goodbye.','partir',fin(0,RIEN)]]}]]}],
+['I offer you €700.','€700',{a:1,w:'you offer €700',k:[['All right for €700.','oui',fin(300,'you pay €700')],['I can come down to €850.','€850',{a:0,w:'they counter-offer €850',k:[['All right for €850.','oui',fin(150,'you pay €850')],['What about €800?','€800',{a:1,w:'you offer €800',k:[['All right for €800.','oui',fin(200,'you pay €800')],['No, sorry.','non',fin(0,RIEN)]]}],['No thank you, goodbye.','partir',fin(0,RIEN)]]}]]}],
+['I offer you €850.','€850',{a:1,w:'you offer €850',k:[['All right for €850.','oui',fin(150,'you pay €850')],['I can come down to €900.','€900',{a:0,w:'they counter-offer €900',k:[['All right for €900.','oui',fin(100,'you pay €900')],['No thank you, goodbye.','partir',fin(0,RIEN)]]}]]}]]};
+const val=n=>n.k?Math[n.a?'min':'max'](...n.k.map(k=>val(k[2]))):n.g;
+// le dessin de l'arbre ; avec o.v, chaque point porte sa valeur, et le chemin retenu est épais
+const arbreVelo=o=>{const X=[30,210,448,632,783],DIT=[{oui:'I accept',partir:'I leave'},{oui:'they accept',non:'they refuse',silence:'they say nothing'}],H=49;let row=0,s='',t='';
+const go=(n,d,on)=>{const x=X[d];if(!n.k){const y=26+H*row++;t+=`<rect x="${x-6}" y="${y-18}" width="112" height="36" rx="9" fill="${n.g?'#ffd02e':'#fffdf3'}" stroke="#ffd02e" stroke-width="2"/>`+gab(x+50,y+7,`gain €${n.g}`,20,n.g?800:600,PL,'middle');return y}
+const v=val(n);let pris=false;const ys=n.k.map(([,l,c])=>{const ok=o.v&&on&&!pris&&val(c)==v;pris||=ok;return[go(c,d+1,ok),l,ok]}),y=(ys[0][0]+ys.at(-1)[0])/2;
+for(const[a,l,ok]of ys){const x2=X[d+1]-8;s+=`<path d="M${x} ${y}C${x+34} ${y} ${x2-[148,204,146,111][d]} ${a} ${x2-[122,178,120,87][d]} ${a}H${x2}" fill="none" stroke="${n.a?'var(--avg)':'var(--rose)'}" stroke-width="${ok?8:3}" stroke-linecap="round"/>`;const z=x2-(o.v&&n.k.find(k=>k[1]==l)[2].k?24:8),e='text-anchor="end"';t+=T(z,a-9,DIT[n.a][l]||(n.a?'they counter-offer':'I offer'),e)+(DIT[n.a][l]?'':T(z,a+23,l,e))}
+t+=o.v?`<circle cx="${x}" cy="${y}" r="25" fill="${n.a?VI:RO}" stroke="var(--bg)" stroke-width="3"/>`+gab(x,y+6,v,19,800,'#fff','middle'):`<circle cx="${x}" cy="${y}" r="13" fill="${n.a?VI:RO}" stroke="var(--bg)" stroke-width="3"/>`;return y};go(VELO,0,true);return s+t};
+// la valeur d'une position pour les croix, si chacun joue au mieux
+const vu={},vx=c=>{const k=c.join('');if(k in vu)return vu[k];const g=winner(c);return vu[k]=over(c)?(g==1?1:g?-1:0):Math[turn(c)==1?'max':'min'](...moves(c).map(i=>vx(play(c,i))))};
+const DEB=from('.X..OXXOO');
+// en haut : trois plateaux, de plus en plus grands
+{let s=plate(80,112,120,from('X.O.X..O.'),{w:4});const u=24;s+=`<rect x="342" y="24" width="208" height="208" fill="${PL}"/>`;for(let i=0;i<64;i++)if((i%8+(i/8|0))%2==0)s+=`<rect x="${350+i%8*u}" y="${32+(i/8|0)*u}" width="${u}" height="${u}" fill="#fffdf3"/>`;
+const p=30,x0=704,y0=-318;s+=`<rect x="${x0-26}" y="-10" width="${18*p+52}" height="242" fill="#fffdf3" stroke="${PL}" stroke-width="4"/>`;for(let i=0;i<19;i++)s+=`<path d="M${x0+i*p} -10V${y0+18*p}M${x0} ${y0+i*p}H${x0+18*p}" stroke="${PL}" stroke-width="1.6"/>`;
+for(const[a,b,c]of[[3,15,1],[4,16,0],[3,14,0],[2,15,1],[5,16,1],[4,14,1],[15,15,0],[16,13,1],[14,16,1],[15,13,0],[16,16,0],[13,15,1],[9,16,0],[10,14,1],[9,13,0],[7,15,1],[11,16,0]])s+=`<circle cx="${x0+a*p}" cy="${y0+b*p}" r="13.5" fill="${c?PL:'#fff'}" stroke="${PL}" stroke-width="2.5"/>`;
+const n=(x,t,e='')=>`<text class="c" x="${x}" y="263" text-anchor="middle" style="fill:#ffd02e;font-size:34px">${t}${e&&`<tspan dy="-9" font-size="24">${e}</tspan>`}</text>`;
+$('haut').innerHTML=s+`<path d="M0 232h1200v38H0z" fill="${PL}"/>`+n(140,'5,478')+n(446,'10','44')+n(974,'10','170')}
+$('depart').innerHTML=plate(40,14,208,DEB,{num:1,w:3,fs:26})+T(290,62,'You: the crosses. It is your turn.')+T(290,104,'The other side: the circles.')+T(290,164,'To win, line up three crosses:')+T(290,192,'in a row, a column or a diagonal.');
+// l'arbre des six suites, et les notes qui remontent
+{let e=0;const SAY=['The whole tree: three choices, then two replies, then the last square. No score yet.','Step 1. We score the endings: 1 if you win, -1 if the other side wins.','Step 2. When only one square is left, there is no choice: the score goes back up as it is.','Step 3. "Their turn" column: the other side keeps the smallest score for you.','Step 4. Your turn: the largest. It is square 1, and the position is worth 1.'];
+const X=[6,170,334,498],Z=84,row=104;
+const show=()=>{let s='',t='',r=0;const go=(c,d,j,on)=>{const f=over(c),m=moves(c),v=vx(c),k=m.map((i,n)=>go(play(c,i),d+1,i,on&&(d?vx(play(c,i))==v:i==0)));const y=k.length?(k[0]+k.at(-1))/2:86+row*r++;
+k.forEach((b,n)=>{const g=e==4&&on&&(d||m[n]==0);s+=`<path d="M${X[d]+Z} ${y}C${X[d]+Z+42} ${y} ${X[d+1]-42} ${b} ${X[d+1]-4} ${b}" fill="none" stroke="${turn(c)==1?'var(--rose)':'var(--avg)'}" stroke-width="${g?9:3}" stroke-linecap="round"/>`});
+t+=plate(X[d],y-Z/2,Z,c,{win:1,w:2,num:d<2,hi:j>=0&&!line(c)?{[j]:'#ffe58f'}:{},fs:18});
+const see=f?e>=1:d==2?e>=2:d==1?e>=3:e>=4;if(see){const q=v<0?PL:'#ffd02e';t+=`<circle cx="${X[d]+Z+13}" cy="${y-Z/2-3}" r="19" fill="${q}" stroke="var(--soft)" stroke-width="3"/>`+gab(X[d]+Z+13,y-Z/2+4,v,20,800,v<0?'#fff':PL,'middle')}return y};
+go(DEB,0,-1,true);['Your turn','Their turn','Your turn','End'].forEach((l,i)=>t+=`<text class="b" x="${X[i]+Z/2}" y="20" ${mid}>${l}</text>`);$('arbre').innerHTML=s+t;$('pas').textContent=SAY[e];$('avance').disabled=e==4;$('recule').disabled=!e};
+$('avance').onclick=()=>{e=Math.min(4,e+1);show()};$('recule').onclick=()=>{e=Math.max(0,e-1);show()};show()}
+$('velos').innerHTML=arbreVelo({v:1});
+// les tailles des jeux
+const G=[['Tic-tac-toe','5478',5478],['Connect Four','4531985219092',4.531985219092e12],['Checkers (64 squares)','500995484682338672639',5.0099548468e20],['Chess','48'+'0'.repeat(43),4.8e44],['Go','208168199381979984699478633344862770286522453884530548425639456820927419612738015378525648451698519643907259916015628128546089888314427129715319317557736620397247064840935',2.08168e170]];
+$('jeux').innerHTML=G.map(([n,d])=>`<div class="jx"><h3>${n}</h3><p class="zeros">${d.replace(/\B(?=(\d{3})+$)/g,',<wbr>')}</p></div>`).join('');
+{const AN=365.25*864e2,puis=n=>`10<sup>${n}</sup>`,MOT={6:'a million',9:'a billion',12:'a trillion'};
+const dur=l=>{if(l<0)return'less than a second';const s=10**l;if(s<120)return`${nb(Math.round(s))} second${Math.round(s)>1?'s':''}`;if(s<7200)return`${nb(Math.round(s/60))} minutes`;if(s<172800)return`${nb(Math.round(s/3600))} hours`;if(s<2*AN)return`${nb(Math.round(s/86400))} days`;const a=l-Math.log10(AN);return a<6?`${nb(+(10**a).toPrecision(2))} years`:a<9?`${nb(Math.round(10**a/1e6))} million years`:`more than ${puis(Math.floor(a))} years`};
+const show=()=>{const v=+$('vit').value;$('vitn').innerHTML=puis(v)+(MOT[v]?`, or ${MOT[v]}`:'');$('temps').innerHTML=G.map(([n,,p])=>`<tr><td>${n}</td><td>${dur(Math.log10(p)-v)}</td></tr>`).join('')};$('vit').oninput=show;
+// trouver le coup parfait
+const P=['XO.OX....','X..XO.O..','XOX.....O','XXO..O...','..OX.OOXX'].map(from);let q=0,j=-1;
+const mot=v=>v>0?'you win':v?'you lose':'draw';
+const jeu=()=>{const c=P[q],v=vx(c),m=moves(c),w=i=>vx(play(c,i)),d=j<0?c:play(c,j);$('num').textContent=`Position ${q+1} of ${P.length}`;
+grid($('jeu'),d,i=>j<0?i+1:`${w(i)}<small>${mot(w(i))}</small>`,i=>{j=i;jeu();$('autre').focus({preventScroll:true})},j>=0);if(j>=0)$('jeu').children[j].style.background='#ffe58f';
+$('rep').textContent=j<0?'Where do you play?':w(j)==v?`Square ${j+1} is perfect: it is worth ${w(j)}, like the position.`:`Square ${j+1} is worth ${w(j)}, and the position was worth ${v}.`;
+const pf=m.filter(i=>w(i)==v).map(i=>i+1);$('aide').textContent=j<0?`${m.length} squares are free. First ask yourself what the other side will do next.`:(pf.length==m.length?'Here, all moves are equal.':pf.length==1?`The only perfect move: square ${pf[0]}.`:`The perfect moves: ${pf.slice(0,-1).join(', ')} and ${pf.at(-1)}.`)+(v>0?' Played well, this position is won.':v?' Against a perfect player, this position is lost.':' If both sides play well, it will be a draw.');$('refaire').disabled=j<0};
+$('autre').onclick=()=>{q=(q+1)%P.length;j=-1;jeu()};$('refaire').onclick=()=>{j=-1;jeu()};
+show();jeu()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',()=>{getSelection().selectAllChildren(e);b.textContent='Selected'});c.append(b)}
+}
+</script></body></html>

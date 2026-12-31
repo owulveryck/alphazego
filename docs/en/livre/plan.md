@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). Three chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), and [chapter 4, "A growing tree"](chapitre4/index.html).
+This is a working outline, next to the [contents of the book](README.md). Four chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), and [chapter 4, "A growing tree"](chapitre4/index.html).
 
 ## The idea
 
@@ -52,13 +52,15 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 ### Chapter 2. Computing everything, and why it is not enough
 
+[Read the draft of the chapter](chapitre2/index.html)
+
 **In this chapter, we will see how** to find the best move by starting from the end, assuming the other side always plays its best. This is [minimax](../reference/glossaire.md#minimax). We will do it by hand on the end of a tic-tac-toe game, with three squares left.
 
 **At the end of the chapter, you will have** the definition of a perfect move, which will be used to grade every program in the book. You will also have counted: tic-tac-toe can be computed in full, the game of Go never, with its roughly 10^170 positions.
 
 **Toward chapter 3.** If we cannot look at every continuation, we have to pick a few. Which ones? It is the question you ask yourself in front of the restaurants of an unknown city.
 
-*Material: [AlphaGo and neural networks](../explanation/alphago-et-reseaux-de-neurones.md) for the orders of magnitude.*
+*Material: [AlphaGo and neural networks](../explanation/alphago-et-reseaux-de-neurones.md) for the orders of magnitude. The minimax program is in `livre/chapitre02`.*
 
 ## Part II: MCTS
 

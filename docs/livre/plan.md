@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Trois chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), et [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). Quatre chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), et [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html).
 
 ## L'idée
 
@@ -52,13 +52,15 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 ### Chapitre 2. Tout calculer, et pourquoi cela ne suffit pas
 
+[Lire le brouillon du chapitre](chapitre2/index.html)
+
 **Dans ce chapitre, nous allons voir comment** trouver le meilleur coup en partant de la fin, en supposant que l'autre joue toujours au mieux. C'est le [minimax](../reference/glossaire.md#minimax). Nous le ferons à la main sur une fin de partie de morpion où il reste trois cases.
 
 **À la fin du chapitre, vous aurez** la définition d'un coup parfait, qui servira à noter tous les programmes du livre. Vous aurez aussi compté : le morpion se calcule en entier, le jeu de go jamais, avec ses 10^170 positions environ.
 
 **Vers le chapitre 3.** Si l'on ne peut pas regarder toutes les suites, il faut en choisir quelques-unes. Lesquelles ? C'est la question que l'on se pose devant les restaurants d'une ville inconnue.
 
-*Matière : [AlphaGo et les réseaux de neurones](../explanation/alphago-et-reseaux-de-neurones.md) pour les ordres de grandeur.*
+*Matière : [AlphaGo et les réseaux de neurones](../explanation/alphago-et-reseaux-de-neurones.md) pour les ordres de grandeur. Le programme du minimax est dans `livre/chapitre02`.*
 
 ## Partie II : MCTS
 
