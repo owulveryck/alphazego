@@ -68,7 +68,7 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 **Vers le chapitre 4.** Un restaurant est un choix unique. Dans une partie, chaque choix en ouvre d'autres. Il faut donc appliquer cette idée à chaque étage d'un arbre.
 
-*Matière : [UCB1 et son exemple chiffré](../reference/formules.md#ucb1-upper-confidence-bound-1). Le programme des restaurants est à écrire.*
+*Matière : [UCB1 et son exemple chiffré](../reference/formules.md#ucb1-upper-confidence-bound-1). Le programme des restaurants est dans `livre/chapitre03`.*
 
 ### Chapitre 4. Un arbre qui pousse
 
@@ -332,7 +332,6 @@ L'essentiel de la matière existe. Il manque :
 
 | Chapitre | À créer |
 |---|---|
-| 3 | Le programme des dix restaurants |
 | 6 | Un moteur réduit, écrit pour le morpion seul, que le chapitre 8 rendra générique |
 | 7 | La seconde erreur, à reconstituer, et la mesure de ce que chacune coûte |
 | 10 | Le programme qui mesure les réussites au taquin |

@@ -68,7 +68,7 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 **Toward chapter 4.** A restaurant is a single choice. In a game, each choice opens others. So this idea has to be applied at each level of a tree.
 
-*Material: [UCB1 and its worked example](../reference/formules.md#ucb1-upper-confidence-bound-1). The restaurant program is still to be written.*
+*Material: [UCB1 and its worked example](../reference/formules.md#ucb1-upper-confidence-bound-1). The restaurant program is in `livre/chapitre03`.*
 
 ### Chapter 4. A growing tree
 
@@ -332,7 +332,6 @@ Most of the material exists. What is missing:
 
 | Chapter | To be created |
 |---|---|
-| 3 | The program with the ten restaurants |
 | 6 | A reduced engine, written for tic-tac-toe only, which chapter 8 will make generic |
 | 7 | The second mistake, to be rebuilt, and the measurement of what each one costs |
 | 10 | The program that measures the success rate on the sliding puzzle |

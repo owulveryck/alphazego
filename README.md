@@ -165,6 +165,8 @@ exp/                               Expériences
 ├── realseller/                    Un réseau répond comme un vrai vendeur, et l'acheteur cherche sa meilleure offre
 ├── benchmark/                     Raisonnement par LLM : problèmes, Vertex AI et Ollama (modules séparés)
 └── wardley/                       Exploration de cartes Wardley avec un LLM (module séparé)
+livre/                             Les programmes du livre, un dossier par chapitre
+└── chapitre03/                    Dix restaurants : exploration, exploitation et UCB1
 ```
 
 ## Documentation
