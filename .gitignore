@@ -22,6 +22,8 @@ go.work
 
 # Build output
 bin/
+# Local secrets written by `elevenlabs onboard`
+/.env
 
 # Réseau enregistré par exp/realseller/cmd/train
 /vendeur.json
