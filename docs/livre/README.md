@@ -1,6 +1,6 @@
-# Plan du livre : de jouer à décider
+# Plan du livre « Décider : du joueur au négociateur »
 
-**Titre provisoire** : *De jouer à décider. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
+**Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
 Ceci est un plan de travail : le livre n'est pas écrit.
 

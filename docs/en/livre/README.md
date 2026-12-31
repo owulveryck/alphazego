@@ -1,6 +1,6 @@
-# Book outline: from playing to deciding
+# Outline of the book "Deciding: from player to negotiator"
 
-**Working title**: *From playing to deciding. Building a learning machine, brick by brick, with the principles of AlphaZero.*
+**Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
 This is a working outline: the book is not written.
 
