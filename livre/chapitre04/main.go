@@ -39,8 +39,9 @@ var House = &Place{name: "départ", doors: []*Place{
 	}},
 }}
 
-// Node est une ligne d'un carnet : ce que l'on a vécu en ouvrant une porte. Chaque
-// lieu qui a des portes a son carnet, qui sert au joueur dont c'est le tour.
+// Node est un nœud de l'arbre, donc une ligne d'un carnet : ce que l'on a vécu en
+// ouvrant une porte. Chaque lieu qui a des portes a son carnet, qui sert au joueur
+// dont c'est le tour.
 type Node struct {
 	place    *Place
 	yours    bool    // vrai si c'est vous qui ouvrez la porte menant ici
