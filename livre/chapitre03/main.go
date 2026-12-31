@@ -26,10 +26,10 @@ func (r Restaurant) Dinner(rng *rand.Rand) bool {
 	return rng.Float64() < r.chance
 }
 
-// Record est ce que l'on retient d'un restaurant.
+// Record est une ligne du carnet : ce que l'on a vécu dans un restaurant.
 type Record struct {
-	visits float64 // soirées passées ici
-	good   float64 // celles qui étaient bonnes
+	visits float64 // nombre de soirées passées ici, par exemple 60
+	good   float64 // parmi elles, nombre de bonnes, par exemple 36
 }
 
 // Average est la part de bonnes soirées, de 0 à 1, comme la chance cachée.
