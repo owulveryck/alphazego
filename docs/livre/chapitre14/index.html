@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Jouer contre soi-même | AlphaZeGo</title>
+<meta name="description" content="Le programme joue au morpion contre lui-même, et recopie dans un cahier ce que la recherche a trouvé. C'est la boucle d'AlphaZero, écrite en Go, sans réseau de neurones.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre14/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.formule{margin:0 0 1.2em;padding:14px 20px;border-radius:12px;overflow-x:auto;font-size:1.15em}
+.formule math{display:block;width:max-content;margin:10px auto}.formule mtext,.formule mn{font-family:Figtree,sans-serif}.formule mfrac>*{padding:.18em .25em}
+@media(max-width:560px){main .formule{font-size:.84em;padding:10px 8px!important}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie VII, chapitre 14 (brouillon) · <a href="../../en/livre/chapitre14/" hreflang="en" lang="en">English</a></p>
+<h1>Jouer contre soi-même</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> un programme devient son propre professeur, en rejouant et en prenant des notes.</p>
+<p><b>À la fin du chapitre, vous aurez</b> la boucle complète d'AlphaZero, et un cahier de morpion que personne n'a écrit à la main.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 240" role="img" aria-label="Le cahier grossit. Aucune page avant de jouer, 55 après 10 parties, 422 après 100, 1 097 après 500, et 1 834 après 1 500."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#seul">Pourquoi</a><a href="#boucle">La boucle</a><a href="#cahier">Le cahier</a><a href="#partie">Une partie</a><a href="#essai">Premier essai</a><a href="#audace">L'audace</a><a href="#sim">À vous</a><a href="#appris">Ce qu'il sait</a><a href="#blanche">La page blanche</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="seul">Un joueur, deux chaises</h2>
+<p>Un dimanche de pluie, vous jouez au morpion, seul. Vous posez une croix, vous changez de chaise, vous posez un rond. Personne ne vous apprend rien. Pourtant, au bout de vingt parties, vous ne jouez plus comme à la première. Vous avez remarqué des choses : « quand je fais ça, l'autre me coince ».</p>
+<p>L'autre, c'est vous. <strong>Vous êtes devenu votre propre professeur</strong>, à une condition : vous souvenir de ce que vous avez remarqué.</p>
+<p>Notre moteur, lui, ne se souvient de rien. À chaque coup, il remplit un carnet avec ses essais, choisit, puis <strong>jette le carnet</strong>. À la partie suivante, il refait tout le travail.</p>
+<h3>Un instinct ne s'écrit pas</h3>
+<p>Au <a href="../chapitre13/">chapitre 13</a>, nous avons donné au moteur un <strong>instinct</strong> : un conseil qui lui dit quels choix regarder d'abord. Nous l'avions écrit à la main : le centre, puis les coins, puis les bords, et un coup qui gagne s'il y en a un. Rappelez-vous sa note à l'examen, comparée à celle de la recherche, qui essaie des coups avant de choisir :</p>
+<table class="num"><thead><tr><th>Qui joue</th><th>Coups parfaits, sur 100</th></tr></thead><tbody>
+<tr><td>Notre meilleur instinct écrit à la main, seul</td><td>79</td></tr><tr class="hot"><td>La recherche, sans aucun instinct, avec 100 essais</td><td>98</td></tr></tbody></table>
+<p>Nous connaissons pourtant bien le morpion. Mais <strong>écrire un instinct qui vaille la recherche est très difficile</strong>, et le mot dit pourquoi. Un instinct, c'est ce que l'on sait faire sans pouvoir l'expliquer. Demandez à quelqu'un qui vend des vélos depuis vingt ans comment il devine, en trois phrases, qu'un acheteur va partir. Il vous répondra : « je le sens ». Il ne peut pas vous donner la règle, donc personne ne peut la programmer.</p>
+<p>Mais cet instinct, d'où lui vient-il ? Il ne l'a pas lu dans un livre. Il l'a <strong>trouvé</strong>, à force d'essayer et de voir comment cela finissait.</p>
+<h3>Il se trouve</h3>
+<p>Or nous avons justement une pièce qui essaie, et qui regarde comment cela finit : la recherche. Souvenez-vous du piège du chapitre 13. Notre habitude conseillait les deux coins, qui font perdre. Après 1 000 essais, la recherche les avait abandonnés, et elle avait partagé son attention entre les quatre bords, les bons coups. <strong>Cette répartition, c'est un instinct</strong>, et un meilleur que le nôtre. Personne ne l'a programmé. La recherche l'a trouvé, puis nous l'avons jeté avec le carnet.</p>
+<p>Il suffit donc de le garder. Nous n'écrirons plus l'instinct : nous noterons, pour chaque situation, ce que la recherche y a trouvé. La prochaine fois, le moteur n'aura pas à tout recommencer. Il partira de ce conseil, et cherchera plus loin.</p>
+<p class="keep">L'instinct de demain, c'est ce que la recherche trouve aujourd'hui.</p>
+
+<h3>Ce qui est nouveau, et ce que nous cherchons</h3>
+<p>Jusqu'ici, tout ce que savait le programme, nous le lui avions donné. À partir d'ici, <strong>il apprend</strong>. Nous saurons que nous avons réussi si, en partant d'un cahier vide, sans aucun conseil de notre part :</p>
+<ul><li>le cahier, <strong>seul et sans recherche</strong>, trouve les coups parfaits ;</li>
+<li>il fait match nul contre lui-même, comme deux joueurs parfaits au morpion.</li></ul>
+<h3>Ce que nous allons faire</h3>
+<ol><li><strong>Écrire un cahier</strong>, qui se souvient d'une partie à l'autre.</li>
+<li><strong>Faire jouer le moteur contre lui-même</strong>, et recopier ses découvertes dans le cahier.</li>
+<li><strong>Le voir s'enfermer</strong> dans une erreur, et comprendre pourquoi.</li>
+<li><strong>Lui donner de l'audace</strong>, pour qu'il en sorte.</li>
+<li><strong>Mesurer</strong> ce qu'il sait, et ce qu'il ne sait pas.</li></ol>
+
+<h2 id="boucle">La boucle</h2>
+<p>Voici tout le chapitre en un dessin. Il se lit en partant du cahier :</p>
+<figure><svg id="boucler" class="fig" viewBox="0 0 720 300" role="img" aria-label="Le cahier conseille la recherche. La recherche choisit un coup. Les coups font une partie. La partie est recopiée dans le cahier, et l'on recommence."></svg>
+<figcaption>À chaque tour, le cahier conseille un peu mieux, donc la recherche trouve un peu mieux, donc le cahier s'améliore encore.</figcaption></figure>
+<p>Cela s'appelle l'<strong>auto-jeu</strong>, <em>self-play</em> en anglais. Notez ce que l'on n'y voit pas : ni parties de champions, ni conseils, ni exemples venus de l'extérieur. Il n'y a que les règles du jeu.</p>
+<p>Faisons bien la différence entre deux mots proches. Le <strong>carnet</strong> est celui de la recherche : il sert à choisir un coup, puis on le jette. Le <strong>cahier</strong> est nouveau : on le garde d'une partie à l'autre.</p>
+
+<h2 id="cahier">Le cahier</h2>
+<h3>Une page par situation</h3>
+<p>Ouvrons-le. Cette page a été écrite par le programme, après 1 500 parties contre lui-même. Vous reconnaissez peut-être le plateau : c'est le piège du <a href="../chapitre13/">chapitre 13</a>. Aux ronds de jouer, et les deux coins libres, 3 et 7, font perdre.</p>
+<figure><svg id="pagef" class="fig" viewBox="0 0 720 290" role="img" aria-label="Une page du cahier. L'instinct : case 2, 12 % ; case 3, 3 % ; case 4, 33 % ; case 6, 26 % ; case 7, 5 % ; case 8, 22 %. La valeur : 0,61 pour les croix, 0,39 pour les ronds."></svg>
+<figcaption>Une page du cahier. À gauche, l'instinct : la part conseillée pour chaque case. À droite, la valeur.</figcaption></figure>
+<p>Sur chaque page, il y a deux choses, celles que le moteur sait demander depuis le chapitre 13 :</p>
+<ul><li><strong>l'instinct</strong> : la part d'attention que chaque case mérite. Ici, 33 % pour la case 4, et seulement 3 % pour la case 3 ;</li>
+<li><strong>la valeur</strong> : ce que chacun peut espérer, entre 0 et 1. Ici, 0,39 pour les ronds.</li></ul>
+<p>L'habitude écrite à la main, au chapitre 13, donnait la moitié de l'attention aux deux coins qui perdent. Le cahier ne leur en laisse que 8 %. <strong>Il a découvert le piège, et personne ne le lui a montré.</strong></p>
+<p>En langage Go, voici ces deux choses :</p>
+<div class="src" data-go><pre><code>type Page struct {
+	// L'instinct : une part par choix, et la somme fait 1.
+	Policy []float64
+	// La valeur : ce que chacun peut espérer, entre 0 et 1.
+	Values map[decision.ActorID]float64
+}</code></pre></div>
+<p>Le cahier range ces pages. Mais comment retrouver la bonne ? Depuis le <a href="../chapitre8/">chapitre 8</a>, chaque situation sait donner son nom, avec sa méthode <code>ID</code>. La nôtre s'appelle <code>X...O...X O1</code> : les neuf cases, puis les ronds, qui ont 1 signe à poser. Ce nom n'est que du texte, et Go appelle un texte <code>string</code>. Pour que le code dise clairement de quel texte il s'agit, nous lui donnons un second nom :</p>
+<div class="src" data-go><pre><code>// Le nom d'une situation, celui que donne sa méthode ID.
+type ID = string</code></pre></div>
+<p>C'est un <a href="https://go.dev/ref/spec#Alias_declarations">alias</a>, comme un surnom : partout où nous écrirons <code>ID</code>, Go lira <code>string</code>. Le cahier peut maintenant s'écrire comme on le dit, une page par <code>ID</code> :</p>
+<div class="src" data-go><pre><code>type Table struct {
+	pages map[ID]*Page
+}</code></pre></div>
+<p>C'est encore un tableau à deux colonnes : à gauche le nom de la situation, à droite sa page. Nous l'appelons <code>Table</code>, comme une table de multiplication : on y cherche une question, on y lit la réponse.</p>
+
+<h3>Le cahier répond au moteur</h3>
+<p>Quand le moteur lui demande un avis, trois cas peuvent se présenter :</p>
+<table class="stack"><thead><tr><th>La situation</th><th>Ce que répond le cahier</th></tr></thead><tbody>
+<tr><td>La partie est finie</td><td data-l="Le cahier répond">Le résultat : 1 au gagnant, 0 à l'autre, ou 0,5 chacun</td></tr>
+<tr><td>Il a une page sur cette situation</td><td data-l="Le cahier répond">Ce qui est écrit sur la page</td></tr>
+<tr><td>Il n'a pas de page</td><td data-l="Le cahier répond">« Je ne sais pas » : la même part pour chaque choix, et 0,5 pour chacun</td></tr></tbody></table>
+<p>Dans le code, ce sont les trois cas, dans le même ordre :</p>
+<div class="src" data-go><pre><code>func (t *Table) Evaluate(s decision.State) (
+	policy []float64,
+	values map[decision.ActorID]float64,
+) {
+	if s.Evaluate() != decision.Undecided {
+		return nil, Result(s)
+	}
+	if page := t.pages[s.ID()]; page != nil {
+		return page.Policy, page.Values
+	}
+	unsure := map[decision.ActorID]float64{1: 0.5, 2: 0.5}
+	return mcts.Uniform(len(s.PossibleMoves())), unsure
+}</code></pre></div>
+<p>Et du côté du moteur, que faut-il changer ? Rien. Imaginez que vous téléphoniez à un ami pour savoir ce que vaut un vélo. Il vous répond « 300 € ». Il le sait peut-être de tête, ou il vient de le lire dans un cahier. Au téléphone, vous ne faites pas la différence : <strong>vous posez la même question, et vous recevez le même genre de réponse.</strong></p>
+<p>Le moteur est dans la même position. Au chapitre 13, l'interface <code>Evaluator</code> a fixé la question, <code>Evaluate</code>, et les deux réponses attendues, l'instinct et la valeur. Le cahier sait répondre à cette question, donc il peut prendre la place de l'habitude écrite à la main :</p>
+<div class="src"><pre><code>mcts.Search(s, trials, player) // chapitre 13 : notre habitude répond
+mcts.Search(s, trials, table)  // chapitre 14 : le cahier répond</code></pre></div>
+<p>Seul le dernier mot change, celui qui dit à qui demander. <strong>Nous n'avons pas touché au moteur.</strong></p>
+<p>Remarquez ce qui a disparu. Depuis le chapitre 4, quand le moteur ne savait pas, il finissait la partie au hasard. Maintenant, il lit le cahier, et si la page est blanche, il cherche plus loin.</p>
+
+<h2 id="partie">Une partie contre soi-même</h2>
+<h3>Jouer, et garder la réponse de la recherche</h3>
+<p>À chaque tour, le moteur fait 200 essais, puis nous regardons où il les a dépensés. Par exemple, s'il a consacré 150 essais sur 200 à la case 5, elle reçoit 150 ÷ 200, soit 75 %. Ces parts sont un instinct, et un meilleur que celui du départ, puisque la recherche a vérifié. C'est lui que nous recopierons.</p>
+<p>Le programme joue les croix, puis les ronds, puis les croix, jusqu'à la fin :</p>
+<div class="src" data-go><pre><code>for s.Evaluate() == decision.Undecided {
+	advice := &amp;Daring{Evaluator: table, share: daring, rng: rng}
+	policy := Shares(mcts.Search(s, trials, advice))
+	game = append(game, Lesson{State: s, Policy: policy})
+	s = s.PossibleMoves()[Draw(policy, rng)]
+}</code></pre></div>
+<p>Ligne par ligne :</p>
+<ul><li><code>advice</code> est l'avis donné au moteur : celui du cahier. <code>Daring</code> est un intermédiaire, que nous présenterons <a href="#audace">plus bas</a>. Pour l'instant, il rend l'avis du cahier sans y toucher ;</li>
+<li><code>Shares</code> calcule les parts, après la recherche ;</li>
+<li><code>game</code> garde ce qui vient de se passer : la situation, et ce que la recherche y a préféré. C'est le début d'une <strong>leçon</strong>, <code>Lesson</code>. Nous la compléterons quand la partie sera finie ;</li>
+<li><code>Draw</code> tire le coup au sort, selon ces parts. Une case à 75 % est jouée trois fois sur quatre, et non à tous les coups. Sinon, le programme jouerait presque toujours la même partie.</li></ul>
+
+<h3>Attendre la fin pour connaître la valeur</h3>
+<p>Une page du cahier contient deux choses : l'instinct et la valeur. Pour l'instinct, c'est fait : la recherche vient de nous donner les parts. Reste la valeur, ce que chacun peut espérer dans cette situation.</p>
+<p>Qui peut nous la dire ? Pensez à une vente. L'acheteur propose 250 €, et vous refusez. Était-ce une bonne idée ? <strong>Sur le moment, vous n'en savez rien.</strong> Le soir, la vente est faite à 280 €, ou l'acheteur est parti. Alors seulement, vous pouvez repenser à chaque étape de la discussion, et vous dire : « à ce moment-là, j'étais sur le chemin d'une vente », ou « j'étais en train de le perdre ».</p>
+<p>Notre programme fait pareil. Il joue la partie jusqu'au bout, il regarde qui a gagné, puis il revient sur toutes les situations traversées. Voici par exemple une partie que les ronds ont gagnée :</p>
+<figure><svg id="finf" class="fig" viewBox="0 0 720 452" role="img" aria-label="Une partie en six coups : croix en 2, rond en 5, croix en 1, rond en 3, croix en 9, rond en 7. Les ronds gagnent. Les six situations où il fallait jouer reçoivent toutes la même valeur : 0 pour les croix, 1 pour les ronds."></svg>
+<figcaption>Les six situations où il fallait jouer, puis la fin. Le résultat est connu à la fin, et recopié sous chacune.</figcaption></figure>
+<p>Les ronds ont gagné : ils reçoivent 1, et les croix 0. Le programme écrit ce résultat <strong>sous les six situations</strong>, même la première. Dans le code, cela se passe après la partie. <code>s</code> est alors la dernière situation, et <code>Result(s)</code>, son résultat :</p>
+<div class="src" data-go><pre><code>for i := range game {
+	game[i].Values = Result(s)
+}</code></pre></div>
+<p>Après une vente ratée, on en tire les leçons. Notre programme vient de tirer celles de sa partie, une par situation. Chaque <strong>leçon</strong> dit trois choses : « dans cette situation, voici ce que la recherche a préféré, et voici comment la partie a fini ». Cette partie en a donné six :</p>
+<div class="src" data-go><pre><code>type Lesson struct {
+	State  decision.State               // la situation
+	Policy []float64                    // ce que la recherche y a préféré
+	Values map[decision.ActorID]float64 // comment la partie a fini
+}</code></pre></div>
+<p>C'est d'elles que le cahier va apprendre. Dans les articles et les documentations, vous lirez plutôt « exemple d'entraînement » : c'est la même chose.</p>
+<p>Mais donner 0 aux croix dans les six leçons, n'est-ce pas injuste ? Si. Regardez la situation 5 : elles n'avaient encore rien perdu. Il leur suffisait de jouer en 7 pour bloquer la diagonale. C'est leur coup suivant, en 9, qui a tout gâché. Et pourtant, toutes les situations d'avant reçoivent 0 pour elles.</p>
+<p>Une seule partie ne dit donc pas grand-chose. Mais la situation 5 reviendra, et un autre jour les croix joueront en 7. Le résultat sera différent. <strong>C'est la moyenne de toutes ces parties qui donnera une valeur juste.</strong> Voyons comment le cahier la calcule.</p>
+
+<h3>Recopier dans le cahier</h3>
+<p>Restons sur la situation 5, et regardons seulement ce que les croix peuvent en espérer. Supposons que cinq parties passent par là : le cahier reçoit donc cinq leçons pour la même page. Quand les croix jouent en 9, elles perdent : 0. Quand elles jouent en 7, la partie finit par un match nul : 0,5. Après chaque partie, la page garde la <strong>moyenne</strong> des résultats :</p>
+<table class="num"><thead><tr><th>La partie</th><th>Les croix jouent en</th><th>Leur résultat</th><th>La page dit</th></tr></thead><tbody>
+<tr><td>1</td><td>9</td><td>0</td><td>0</td></tr><tr><td>2</td><td>7</td><td>0,5</td><td>0,25</td></tr><tr><td>3</td><td>7</td><td>0,5</td><td>0,33</td></tr><tr><td>4</td><td>9</td><td>0</td><td>0,25</td></tr><tr class="hot"><td>5</td><td>7</td><td>0,5</td><td>0,30</td></tr></tbody></table>
+<p>La première partie disait aux croix : « ici, c'est perdu ». Au bout de cinq, la page est plus juste : « c'est difficile, mais pas perdu ». Et quand le programme aura compris qu'il faut jouer en 7, elle se rapprochera de 0,5.</p>
+<p>Comment passe-t-on de 0,25 à 0,30 à la cinquième partie ? Elle a donné 0,5, mais ce n'est qu'une partie sur cinq. La page fait donc <strong>un cinquième du chemin</strong> entre 0,25 et 0,5. Le chemin entier mesure 0,25, un cinquième fait 0,05, et l'on arrive bien à 0,30. Pas besoin de garder les anciens résultats : la page et le nouveau suffisent.</p>
+<p>Il faut pourtant savoir que c'était la cinquième partie. Nous ajoutons donc un compteur à chaque page, à côté de l'instinct et de la valeur. Nous l'appelons <code>Seen</code>, « vue » :</p>
+<div class="src" data-go><pre><code>// Combien de fois cette situation a été jouée.
+Seen int</code></pre></div>
+<p>Il y a une difficulté : les premières parties ont été jouées par un cahier qui ne savait rien. Faut-il les garder pour toujours ? Nous décidons qu'une nouvelle leçon comptera toujours pour au moins 2 %. Les vieux souvenirs s'effacent ainsi peu à peu, sous les nouveaux.</p>
+<div class="src" data-go><pre><code>page.Seen++
+step := max(1/float64(page.Seen), Forget)
+for _, actor := range []decision.ActorID{1, 2} {
+	page.Values[actor] += step * (lesson.Values[actor] - page.Values[actor])
+}</code></pre></div>
+<p>Dans ce code, <code>lesson</code> est la leçon que la dernière partie vient d'apporter, et <code>page</code> est la page de la même situation. À la cinquième partie de notre tableau, <code>lesson</code> dit 0,5 pour les croix, et la page dit encore 0,25. Ligne par ligne :</p>
+<ul><li><code>page.Seen++</code> compte une partie de plus : cinq ;</li>
+<li><code>step</code> est la part du chemin à faire, de ce que dit la page vers ce que dit la leçon. Ici, 1 ÷ 5. À la toute première partie, c'est 1 ÷ 1, le chemin entier : la page recopie la leçon. Et ce n'est jamais moins que <code>Forget</code>, « oublier », qui vaut 0,02 ;</li>
+<li>la dernière ligne fait ce bout de chemin, pour les croix puis pour les ronds : 0,25 devient 0,30.</li></ul>
+<p>L'instinct se corrige de la même façon, case par case : la page avance vers les parts que la recherche a trouvées.</p>
+<p>Il ne reste qu'à recommencer, autant de fois que l'on veut :</p>
+<div class="src" data-go><pre><code>for range games {
+	table.Learn(Play(s, table, trials, daring, rng))
+}</code></pre></div>
+<p class="keep">Jouer, recopier, rejouer. C'est la boucle d'AlphaZero.</p>
+<p>La phrase est forte, alors vérifions-la. AlphaZero est le programme de DeepMind qui a appris seul les échecs, le shogi et le go. Voici ce que dit <a href="https://arxiv.org/abs/1712.01815">son article</a>, à côté de ce que nous venons d'écrire :</p>
+<table class="stack"><thead><tr><th>Ce que fait AlphaZero</th><th>Notre programme</th></tr></thead><tbody>
+<tr><td>Il joue contre lui-même, et choisit chaque coup avec une recherche</td><td data-l="Le nôtre">Pareil : <code>Play</code></td></tr>
+<tr><td>Il garde, pour chaque situation, la part des essais reçue par chaque coup, et le résultat de la partie</td><td data-l="Le nôtre">Pareil : <code>Lesson</code></td></tr>
+<tr><td>Il s'en sert pour corriger l'instinct et la valeur qui guideront la recherche suivante</td><td data-l="Le nôtre">Pareil : <code>Learn</code></td></tr>
+<tr class="hot"><td>Il range ce qu'il apprend dans un réseau de neurones</td><td data-l="Le nôtre"><strong>Nous avons un cahier</strong></td></tr></tbody></table>
+<p>La boucle est donc bien la même. Il reste une différence, et elle compte : aux échecs, aucun cahier n'aurait assez de pages. Le réseau de neurones prendra sa place au chapitre 15, et nous l'écrirons nous-mêmes. Mais d'abord, voyons si la boucle marche.</p>
+
+<h2 id="essai">Premier essai : il s'enferme</h2>
+<p>Lançons le programme du chapitre (la partie <a href="#tester">Pour tester</a> explique comment faire de même) :</p>
+<div class="src"><pre><code>go run ./livre/chapitre14</code></pre></div>
+<p>Comme les coups sont tirés au sort, un seul apprentissage ne prouverait rien. Le programme en fait donc huit, chacun avec son propre hasard : huit cahiers vides, 1 500 parties chacun. Puis il pose à chaque cahier une question dont nous connaissons la réponse depuis le <a href="../chapitre2/">chapitre 2</a> : que vaut une feuille vide ? Entre joueurs parfaits, c'est match nul. Il faudrait donc lire à peu près 0,5 pour les croix.</p>
+<table class="num"><thead><tr><th>Le cahier</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead><tbody>
+<tr><td>Ce que les croix espèrent</td><td>0,50</td><td>0,51</td><td class="hot">1,00</td><td>0,49</td><td>0,51</td><td class="hot">1,00</td><td class="hot">1,00</td><td>0,51</td></tr></tbody></table>
+<p>Cinq cahiers ont raison. Mais trois sont <strong>certains que les croix gagnent toujours</strong>. Que s'est-il passé ? Ouvrons le cahier 3, à la page où les croix viennent de prendre un coin :</p>
+<figure><svg id="enferme" class="fig" viewBox="0 0 720 290" role="img" aria-label="Les croix sont dans le coin 1. À gauche, ce que dit le cahier 3 : 0 % pour le centre, 35 % pour la case 3, 25 % pour la case 8. À droite, la vérité : seul le centre fait match nul, toutes les autres cases perdent."></svg>
+<figcaption>Aux ronds de jouer. À gauche, ce que dit le cahier 3. À droite, la vérité : seul le centre les sauve.</figcaption></figure>
+<p>Une seule case sauve les ronds, le centre, et <strong>c'est la seule que le cahier met à 0 %</strong>.</p>
+<p>Nous avons relu ses 1 500 parties. Les croix y prennent ce coin 1 428 fois, et les ronds répondent au centre <strong>une seule fois</strong>, à la 48<sup>e</sup> partie. Ce jour-là, ils font une faute plus loin, et perdent. Le cahier ouvre une page pour ce plateau, et note : « 0 pour les ronds ». Aux parties suivantes, la recherche lit cette page, et regarde ailleurs. L'instinct du centre tombe à 3 %, puis à 1, puis à 0. Or, avec la formule du chapitre 13, un choix sans instinct n'a pas de bonus : il passe après tous les autres. Plus personne n'ira corriger la page.</p>
+<p>Les ronds ont donc perdu, et perdu encore, sans jamais réessayer le seul bon coup.</p>
+<p class="keep">« J'ai essayé une fois, ça n'a pas marché. » Un programme qui n'apprend que de lui-même peut se convaincre de n'importe quoi.</p>
+<p>Le cahier 6 raconte exactement la même histoire : le centre essayé une fois, perdu une fois, abandonné pour toujours.</p>
+
+<h2 id="audace">Un quart d'audace</h2>
+<p>Que diriez-vous à quelqu'un qui s'est découragé après un seul essai ? « Retente, de temps en temps, même ce que tu crois mauvais. » C'est ce que nous allons faire. Avant chaque coup, nous mêlerons un peu de hasard à l'instinct du cahier : <strong>trois quarts de cahier, un quart de hasard</strong>.</p>
+<p>Prenons la page du cahier 3. L'instinct du centre y est de 0 %. Le hasard lui donne, disons, 20 %. Le mélange fait ¾ × 0 + ¼ × 20 = 5 %. C'est peu, mais ce n'est plus zéro : la recherche ira voir. Et si le coup est bon, elle y restera.</p>
+<h3>Un intermédiaire qui ose</h3>
+<p>Où mettre ce hasard ? Pas dans le cahier : il doit garder ce qu'il sait. Pas dans le moteur : nous n'y touchons plus. Nous allons donc placer quelqu'un <strong>entre les deux</strong>. Le moteur lui pose ses questions, comme il les posait au cahier. Lui ouvre le cahier, lit l'instinct, y mêle un peu de hasard, et rend le tout.</p>
+<p>Nous l'appelons <code>Daring</code>, « qui ose ». Voici ce qu'il lui faut :</p>
+<div class="src" data-go><pre><code>type Daring struct {
+	mcts.Evaluator            // celui à qui il demande d'abord : le cahier
+	share          float64    // la part du hasard, par exemple 0,25
+	rng            *rand.Rand // de quoi tirer au sort
+	done           bool       // a-t-il déjà osé, pour ce coup ?
+}</code></pre></div>
+<p>Nous l'avons déjà croisé, dans la boucle de jeu. C'est là que le programme le crée, un nouveau pour chaque coup, et lui confie le cahier :</p>
+<div class="src" data-go><pre><code>advice := &amp;Daring{Evaluator: table, share: daring, rng: rng}</code></pre></div>
+<p>Pour que le moteur puisse l'interroger, il doit répondre à la même question que le cahier, <code>Evaluate</code>. Voici sa réponse. La lettre <code>d</code>, au début, désigne le <code>Daring</code> à qui l'on parle : <code>d.share</code> est donc sa part de hasard.</p>
+<div class="src" data-go><pre><code>func (d *Daring) Evaluate(s decision.State) (
+	policy []float64,
+	values map[decision.ActorID]float64,
+) {
+	policy, values = d.Evaluator.Evaluate(s)
+	if d.done || d.share == 0 {
+		return policy, values
+	}
+	d.done = true
+	noise := Noise(len(policy), d.rng)
+	mixed := make([]float64, len(policy))
+	for i := range mixed {
+		mixed[i] = (1-d.share)*policy[i] + d.share*noise[i]
+	}
+	return mixed, values
+}</code></pre></div>
+<p>Suivons la case du centre, dans le cahier 3 :</p>
+<ul><li><code>policy</code> est l'instinct lu dans le cahier : 0 pour le centre ;</li>
+<li><code>noise</code>, « bruit », est un instinct tiré au sort : disons 0,20 pour le centre ;</li>
+<li><code>mixed</code> est le mélange : (1 − 0,25) × 0 + 0,25 × 0,20 = 0,05. Ce sont nos 5 %.</li></ul>
+<p>Pourquoi <code>done</code> ? Parce qu'il n'ose qu'<strong>une fois par coup</strong>. Pendant ses 200 essais, le moteur pose beaucoup de questions. La première porte sur le coup à jouer maintenant, et c'est là qu'il faut tout regarder. Les suivantes portent sur ce qui pourrait arriver ensuite. Pour elles, il rend l'avis du cahier tel quel : leur tour viendra, quand la partie en sera là.</p>
+<p>Et le cahier n'est pas modifié. L'audace change ce que l'on <em>regarde</em>, et c'est encore la recherche qui décide.</p>
+<p>Cette idée n'est pas de nous. C'est celle d'AlphaGo Zero, et avec la même dose : un quart<sup><a href="#n1" id="r1">1</a></sup>.</p>
+<h3>Huit nouveaux cahiers</h3>
+<p>Le programme recommence ses huit apprentissages, avec les mêmes hasards de départ et un quart d'audace :</p>
+<table class="num"><thead><tr><th>Ce que les croix espèrent</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead><tbody>
+<tr><td>Sans audace</td><td>0,50</td><td>0,51</td><td class="hot">1,00</td><td>0,49</td><td>0,51</td><td class="hot">1,00</td><td class="hot">1,00</td><td>0,51</td></tr>
+<tr><td>Avec audace</td><td>0,54</td><td>0,55</td><td>0,53</td><td>0,53</td><td>0,55</td><td>0,49</td><td>0,55</td><td>0,55</td></tr></tbody></table>
+<p>Plus aucun cahier ne s'enferme. L'audace a un prix : les nombres sont un peu moins justes, souvent 0,55 au lieu de 0,50. C'est normal, car en osant, chacun fait aussi des fautes, et les croix, qui commencent, en profitent un peu plus. Mais elle a aussi un second avantage : les cahiers sont plus gros, entre 1 620 et 1 834 pages, contre 414 à 903. En osant, le programme a vu plus de situations.</p>
+
+<h2>Entraînez votre propre cahier</h2>
+<p>Voici le même programme, dans la page. Le cahier est vide. Faites-le jouer contre lui-même, puis jouez contre lui. Attention, il joue <strong>seul, sans recherche</strong> : il ouvre son cahier à la bonne page, et prend la case la mieux notée. S'il n'a pas de page, il prend la première case libre.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><div id="jeu" class="jeu" style="width:min(56vw,290px);margin:auto"></div>
+<div class="ctl" style="margin-top:8px;justify-content:center"><button id="moi" type="button">Je commence</button><button id="lui" type="button">Il commence</button></div></div>
+<div><div class="ctl" style="margin-top:0"><button type="button" class="main" data-n="1">1 partie</button><button type="button" class="main" data-n="10">10</button><button type="button" class="main" data-n="100">100</button><button type="button" class="main" data-n="500">500</button></div>
+<div class="ctl" style="margin-top:8px"><label style="display:inline-flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="ose" checked> Un quart d'audace</label><button id="vide" type="button">Nouveau cahier</button></div>
+<table class="num" style="margin:8px 0 12px!important"><tbody id="bilan"></tbody></table>
+<p id="etat" class="say" style="margin:0!important;min-height:4.2em" aria-live="polite"></p></div></div>
+<figcaption>Dans les cases vides, ce que le cahier conseille pour ce plateau. « Coups parfaits » compte, parmi les plateaux où l'on peut se tromper et dont il a la page, ceux où il joue juste.</figcaption></figure>
+<p>Trois choses à essayer :</p>
+<ul><li>battez le cahier vide, puis recommencez après 500 parties ;</li>
+<li>décochez l'audace, prenez un nouveau cahier, et lancez 500 parties. Environ une fois sur six, il finit par croire que les croix gagnent toujours, et leur donne près de 1,00. Recommencez jusqu'à en voir un ;</li>
+<li>contre un cahier bien rempli, jouez un coup <strong>absurde</strong>. Vous tomberez vite sur une page blanche.</li></ul>
+
+<h2 id="appris">Ce qu'il sait</h2>
+<p>Revenons au programme. Il suit maintenant le cahier 1, avec son quart d'audace, et lui fait passer l'examen du <a href="../chapitre7/">chapitre 7</a> : les 3 191 plateaux où l'on peut se tromper. Le cahier passe l'examen seul. Pour chaque plateau, nous regardons d'abord s'il a une page.</p>
+<table class="num"><thead><tr><th>Parties jouées</th><th>Plateaux de l'examen qui ont une page</th><th>Coups parfaits sur ceux-là</th><th>Coups parfaits sur les autres</th><th>Contre lui-même</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td></td><td>41 sur 100</td><td>les croix gagnent</td></tr>
+<tr><td>10</td><td>40</td><td>80 sur 100</td><td>41 sur 100</td><td>les croix gagnent</td></tr>
+<tr><td>100</td><td>282</td><td>94 sur 100</td><td>42 sur 100</td><td>les croix gagnent</td></tr>
+<tr><td>500</td><td>758</td><td>98 sur 100</td><td>43 sur 100</td><td>match nul</td></tr>
+<tr class="hot"><td>1 500</td><td>1 281</td><td>99 sur 100</td><td>43 sur 100</td><td>match nul</td></tr></tbody></table>
+<p>Commençons par la bonne nouvelle. Nos deux buts sont atteints. Là où il a une page, le cahier joue presque parfaitement, sans chercher. Et contre lui-même, il fait match nul. <strong>Personne ne lui a montré un seul bon coup.</strong></p>
+<p>Contre quelqu'un qui joue au hasard, la différence se voit aussi. Sur 1 000 parties, le cahier vide en perd 352, et le cahier rempli 49. Avec seulement 30 essais de recherche avant chaque coup, le cahier rempli n'en perd plus que 2. Le cahier vide, avec les mêmes 30 essais, en perd 94.</p>
+<h2 id="zero">Repartir de zéro, en grand</h2>
+<p>Apprendre seul, à partir des seules règles : DeepMind l'a fait au go. En octobre 2017, l'équipe présente AlphaGo Zero. Les versions précédentes avaient étudié des parties humaines. Celle-ci ne connaît que les règles du go. Elle joue 4,9 millions de parties contre elle-même en trois jours, avec 1 600 essais avant chaque coup<sup><a href="#n1">1</a></sup>. Puis elle affronte la version qui avait battu Lee Sedol au <a href="../chapitre13/#go">chapitre 13</a>. Résultat : 100 à 0<sup><a href="#n2" id="r2">2</a></sup>.</p>
+<p>La boucle est celle que vous venez d'écrire : jouer contre soi-même, garder ce que la recherche préfère, retenir qui a gagné, oser un peu. À une différence près : <strong>AlphaGo Zero n'a pas de cahier.</strong> Pourquoi s'en passer, s'il marche si bien ? La réponse est dans une colonne de notre tableau que nous n'avons pas encore lue.</p>
+
+<h2 id="blanche">Devant une page blanche</h2>
+<p>Retournez à l'examen de notre cahier, et regardez la quatrième colonne, « Coups parfaits sur les autres ». Sur les plateaux sans page, le cahier passe de 41 à 43 coups parfaits sur 100. <strong>Autant dire rien.</strong> Il a joué 1 500 parties, et devant un plateau nouveau, il n'est pas plus malin qu'au premier jour. Nous avons revu ses 49 défaites contre le hasard : <strong>toutes</strong> passent par une page blanche. Quelqu'un qui joue n'importe quoi l'emmène là où il n'est jamais allé.</p>
+<p>Voilà la limite de notre cahier : <strong>ce qu'il a appris sur un plateau ne lui sert à rien sur un autre</strong>. Jouer plus longtemps remplirait d'autres pages, mais ne rendrait pas une page blanche plus utile.</p>
+<p>Au morpion, c'est un défaut. Au go, c'est un mur : il y a bien plus de situations que d'atomes dans l'univers visible, et presque chaque plateau serait une page blanche. Voilà pourquoi AlphaGo Zero se passe de cahier.</p>
+
+<h2 id="suite">Vers le chapitre 15 : retenir, ou comprendre ?</h2>
+<p>Revenons à nos 43 coups parfaits sur 100, devant une page blanche. Pourquoi le cahier ne fait-il pas mieux ? Montrez-lui un plateau qu'il connaît par cœur, puis le même, tourné d'un quart de tour. Vous, vous voyez tout de suite que c'est le même. Lui cherche la page. S'il n'a jamais joué dans ce sens-là, il ne la trouve pas, et prend la première case libre. Il a <strong>retenu</strong>, il n'a pas <strong>compris</strong>.</p>
+<p>Devant une annonce de vélo que vous n'avez jamais lue, vous ne répondez pas « je n'ai pas de page ». Vous reconnaissez une bonne marque, un cadre abîmé, et vous estimez un prix. Ce que vous avez appris sur cent autres vélos vous sert pour celui-là.</p>
+<p>C'est ce que nous voulons donner à notre programme, et nous le ferons en deux temps :</p>
+<ul><li><strong>au chapitre 15</strong>, nous remplacerons le cahier par un calcul, qui répond devant n'importe quel plateau, même nouveau. C'est un <strong>réseau de neurones</strong>, et nous l'écrirons en entier ;</li>
+<li><strong>au chapitre 16</strong>, nous lui ferons passer le même examen, sur des plateaux que le cahier n'a jamais vus. Fera-t-il mieux que 43 ?</li></ul>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://git-scm.com/">Git</a> et <a href="https://go.dev/dl/">Go</a> 1.26 ou plus. Si vous avez déjà récupéré le projet, lancez <code>git pull</code> dans son dossier, puis la dernière ligne :</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre14</code></pre></div>
+<p>Comptez moins d'une minute :</p>
+<div class="src out"><pre><code>Huit cahiers, 1 500 parties chacun, sans audace. Ce qu&#x27;ils pensent de la feuille vide :
+hasard  pages  croix  ronds
+     1    734   0.50   0.50
+     2    643   0.51   0.49
+     3    414   1.00   0.00
+     4    750   0.49   0.51
+     5    785   0.51   0.49
+     6    462   1.00   0.00
+     7    673   1.00   0.00
+     8    903   0.51   0.49
+
+Le cahier 3, quand les croix ont pris le coin 1 :
+case         2    3    4    5    6    7    8    9
+instinct    8%  35%   6%   0%   7%   9%  25%  11%
+valeur    croix 1.00, ronds 0.00
+
+Les mêmes, avec un quart d&#x27;audace :
+hasard  pages  croix  ronds
+     1   1834   0.54   0.46
+     2   1650   0.55   0.45
+     3   1706   0.53   0.47
+     4   1724   0.53   0.47
+     5   1724   0.55   0.45
+     6   1786   0.49   0.51
+     7   1729   0.55   0.45
+     8   1620   0.55   0.45
+
+Le cahier 1, partie après partie.
+L&#x27;examen : 3191 plateaux. Coups parfaits sur 100, sans recherche :
+parties  pages  à l&#x27;examen  avec page  sans page  contre lui-même
+      0      0           0          -       41.4            croix
+     10     55          40       80.0       41.4            croix
+    100    422         282       93.6       42.0            croix
+    500   1097         758       97.6       42.5              nul
+   1500   1834        1281       98.8       42.8              nul
+
+Le piège du chapitre 13, dans ce cahier :
+case         2    3    4    6    7    8
+instinct   12%   3%  33%  26%   5%  22%
+valeur    croix 0.61, ronds 0.39
+
+Défaites en 1 000 parties contre le hasard :
+cahier vide, seul          352
+cahier rempli, seul         49
+cahier vide, 30 essais      94
+cahier rempli, 30 essais     2</code></pre></div>
+<details><summary>Le cahier, <code>selfplay/table.go</code></summary><div class="src"><pre><code>// Package selfplay contient le cahier du chapitre 14, les parties que le programme joue
+// contre lui-même pour le remplir, et l'examen qui dit ce qu'il sait.
+package selfplay
+
+import (
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre13/mcts"
+)
+
+// Page est ce que le cahier a retenu d'une situation.
+type Page struct {
+	// L'instinct : une part par choix, et la somme fait 1.
+	Policy []float64
+	// La valeur : ce que chacun peut espérer, entre 0 et 1.
+	Values map[decision.ActorID]float64
+	// Combien de fois cette situation a été jouée.
+	Seen int
+}
+
+// ID est le nom d'une situation, celui que donne sa méthode ID : du texte, par exemple
+// "X...O...X O1". Le signe = en fait un autre nom pour string, et non un nouveau type.
+type ID = string
+
+// Table est le cahier : une page par situation, rangée sous son ID. C'est un
+// évaluateur, que le moteur du chapitre 13 peut donc interroger.
+type Table struct {
+	pages map[ID]*Page
+}
+
+// NewTable retourne un cahier vide.
+func NewTable() *Table {
+	return &amp;Table{pages: map[ID]*Page{}}
+}
+
+// Len retourne le nombre de pages écrites.
+func (t *Table) Len() int {
+	return len(t.pages)
+}
+
+// Knows dit si le cahier a une page sur cette situation.
+func (t *Table) Knows(s decision.State) bool {
+	return t.pages[s.ID()] != nil
+}
+
+// Evaluate répond au moteur. Si la partie est finie, elle donne le résultat. Si la
+// situation a une page, elle la lit. Sinon, le cahier ne sait rien, et il le dit : la
+// même part pour chaque choix, et 0,5 pour chacun.
+func (t *Table) Evaluate(s decision.State) (
+	policy []float64,
+	values map[decision.ActorID]float64,
+) {
+	if s.Evaluate() != decision.Undecided {
+		return nil, Result(s)
+	}
+	if page := t.pages[s.ID()]; page != nil {
+		return page.Policy, page.Values
+	}
+	unsure := map[decision.ActorID]float64{1: 0.5, 2: 0.5}
+	return mcts.Uniform(len(s.PossibleMoves())), unsure
+}
+
+// Result donne 1 au gagnant et 0 à l'autre, ou 0,5 à chacun sans gagnant.
+func Result(s decision.State) map[decision.ActorID]float64 {
+	if winner := s.Evaluate(); winner != decision.Stalemate {
+		return map[decision.ActorID]float64{winner: 1}
+	}
+	return map[decision.ActorID]float64{1: 0.5, 2: 0.5}
+}
+
+// Lesson est une ligne à recopier dans le cahier : dans cette situation, voici ce que
+// la recherche a préféré, et comment la partie a fini.
+type Lesson struct {
+	State  decision.State               // la situation
+	Policy []float64                    // ce que la recherche y a préféré
+	Values map[decision.ActorID]float64 // comment la partie a fini
+}
+
+// Forget est la plus petite correction permise : une leçon compte toujours pour au
+// moins 2 %. Les premières, écrites par un cahier ignorant, finissent ainsi par s'effacer.
+const Forget = 0.02
+
+// Learn recopie une partie dans le cahier. Chaque page retient la moyenne de ce
+// qu'on lui montre.
+func (t *Table) Learn(game []Lesson) {
+	for _, lesson := range game {
+		id := lesson.State.ID()
+		page := t.pages[id]
+		if page == nil {
+			page = &amp;Page{Policy: make([]float64, len(lesson.Policy)), Values: map[decision.ActorID]float64{}}
+			t.pages[id] = page
+		}
+		page.Seen++
+		step := max(1/float64(page.Seen), Forget)
+		for i := range page.Policy {
+			page.Policy[i] += step * (lesson.Policy[i] - page.Policy[i])
+		}
+		for _, actor := range []decision.ActorID{1, 2} {
+			page.Values[actor] += step * (lesson.Values[actor] - page.Values[actor])
+		}
+	}
+}</code></pre></div></details>
+<details><summary>Les parties contre soi-même, <code>selfplay/selfplay.go</code></summary><div class="src"><pre><code>package selfplay
+
+import (
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre13/mcts"
+)
+
+// Play joue une partie contre soi-même. À chaque tour, le moteur cherche en demandant
+// son avis à un évaluateur, ici le cahier, et l'on garde sa réponse. Le résultat est
+// ajouté à la fin. daring est la part de hasard mêlée à l'instinct de chaque coup.
+func Play(s decision.State, table mcts.Evaluator, trials int, daring float64, rng *rand.Rand) []Lesson {
+	var game []Lesson
+	for s.Evaluate() == decision.Undecided {
+		advice := &amp;Daring{Evaluator: table, share: daring, rng: rng}
+		policy := Shares(mcts.Search(s, trials, advice))
+		game = append(game, Lesson{State: s, Policy: policy})
+		s = s.PossibleMoves()[Draw(policy, rng)]
+	}
+	for i := range game {
+		game[i].Values = Result(s)
+	}
+	return game
+}
+
+// Shares retourne la part des essais reçue par chaque choix. Par exemple, 150 essais
+// sur 200 font 0,75.
+func Shares(root *mcts.Node) []float64 {
+	var policy []float64
+	sum := 0.0
+	for _, n := range root.Children() {
+		policy = append(policy, n.Visits)
+		sum += n.Visits
+	}
+	for i := range policy {
+		policy[i] /= sum
+	}
+	return policy
+}
+
+// Draw tire un choix au sort, selon sa part. Un choix à 0,75 sort trois fois sur
+// quatre.
+func Draw(policy []float64, rng *rand.Rand) int {
+	x := rng.Float64()
+	for i, part := range policy {
+		if x -= part; x &lt; 0 {
+			return i
+		}
+	}
+	return len(policy) - 1
+}
+
+// Train joue des parties, et recopie chacune dans le cahier avant la suivante.
+func Train(s decision.State, table *Table, games, trials int, daring float64, rng *rand.Rand) {
+	for range games {
+		table.Learn(Play(s, table, trials, daring, rng))
+	}
+}
+
+// Daring est un évaluateur qui ose. Il répond comme celui qu'il enveloppe, mais mêle du
+// hasard au premier instinct demandé : celui de la situation où l'on doit jouer.
+type Daring struct {
+	mcts.Evaluator            // celui à qui il demande d'abord : le cahier
+	share          float64    // la part du hasard, par exemple 0,25
+	rng            *rand.Rand // de quoi tirer au sort
+	done           bool       // a-t-il déjà osé, pour ce coup ?
+}
+
+// Evaluate mélange l'instinct et le hasard, la première fois seulement.
+func (d *Daring) Evaluate(s decision.State) (
+	policy []float64,
+	values map[decision.ActorID]float64,
+) {
+	policy, values = d.Evaluator.Evaluate(s)
+	if d.done || d.share == 0 {
+		return policy, values
+	}
+	d.done = true
+	noise := Noise(len(policy), d.rng)
+	mixed := make([]float64, len(policy))
+	for i := range mixed {
+		mixed[i] = (1-d.share)*policy[i] + d.share*noise[i]
+	}
+	return mixed, values
+}
+
+// Noise retourne un instinct tiré au sort : une part par choix, et la somme fait 1.
+func Noise(moves int, rng *rand.Rand) []float64 {
+	parts, sum := make([]float64, moves), 0.0
+	for i := range parts {
+		parts[i] = rng.ExpFloat64()
+		sum += parts[i]
+	}
+	for i := range parts {
+		parts[i] /= sum
+	}
+	return parts
+}</code></pre></div></details>
+<details><summary>L'examen, <code>selfplay/exam.go</code></summary><div class="src"><pre><code>package selfplay
+
+import (
+	"math/rand"
+	"slices"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre13/mcts"
+)
+
+// Position est une situation où l'on peut se tromper, et ses coups parfaits.
+type Position struct {
+	State decision.State
+	Best  []string // les ID des situations où mène un coup parfait
+}
+
+// Exam est l'arbitre du chapitre 7 : il calcule tout, et retourne les situations où un
+// mauvais coup est possible.
+func Exam(start decision.State) []Position {
+	var exam []Position
+	known := map[string]float64{}
+	var solve func(s decision.State) float64
+	solve = func(s decision.State) float64 {
+		if value, ok := known[s.ID()]; ok {
+			return value
+		}
+		value, best := 0.0, []string(nil)
+		moves := s.PossibleMoves()
+		if len(moves) == 0 {
+			value = Result(s)[1]
+		}
+		for i, next := range moves {
+			note := solve(next)
+			better := note &gt; value
+			if s.CurrentActor() == 2 {
+				better = note &lt; value
+			}
+			if i == 0 || better {
+				value, best = note, nil
+			}
+			if note == value {
+				best = append(best, next.ID())
+			}
+		}
+		if len(best) &lt; len(moves) {
+			exam = append(exam, Position{s, best})
+		}
+		known[s.ID()] = value
+		return value
+	}
+	solve(start)
+	return exam
+}
+
+// Alone joue le choix préféré d'un évaluateur, par exemple le cahier, sans aucune
+// recherche.
+func Alone(table mcts.Evaluator) func(decision.State) decision.State {
+	return func(s decision.State) decision.State {
+		policy, _ := table.Evaluate(s)
+		return s.PossibleMoves()[slices.Index(policy, slices.Max(policy))]
+	}
+}
+
+// Checked joue le choix du moteur, guidé par un évaluateur.
+func Checked(table mcts.Evaluator, trials int) func(decision.State) decision.State {
+	return func(s decision.State) decision.State {
+		return mcts.Search(s, trials, table).Best().State
+	}
+}
+
+// Grade retourne la part de coups parfaits, sur 100.
+func Grade(exam []Position, play func(decision.State) decision.State) float64 {
+	right := 0
+	for _, p := range exam {
+		if slices.Contains(p.Best, play(p.State).ID()) {
+			right++
+		}
+	}
+	return 100 * float64(right) / float64(len(exam))
+}
+
+// Duel joue une partie de morpion, et retourne son résultat.
+func Duel(cross, circle func(decision.State) decision.State) decision.ActorID {
+	var s decision.State = tictactoe.NewBoard()
+	for s.Evaluate() == decision.Undecided {
+		if s.CurrentActor() == 1 {
+			s = cross(s)
+		} else {
+			s = circle(s)
+		}
+	}
+	return s.Evaluate()
+}
+
+// Losses compte les défaites d'un joueur en 1 000 parties contre quelqu'un qui joue
+// au hasard. Il a les croix une fois sur deux.
+func Losses(play func(decision.State) decision.State, seed int64) int {
+	rng := rand.New(rand.NewSource(seed))
+	random := func(s decision.State) decision.State {
+		moves := s.PossibleMoves()
+		return moves[rng.Intn(len(moves))]
+	}
+	lost := 0
+	for range 500 {
+		if Duel(play, random) == 2 {
+			lost++
+		}
+		if Duel(random, play) == 1 {
+			lost++
+		}
+	}
+	return lost
+}</code></pre></div></details>
+<details><summary>Le programme principal, <code>main.go</code></summary><div class="src"><pre><code>// Le programme du chapitre 14 : le moteur joue contre lui-même, et recopie dans un
+// cahier ce que la recherche a préféré et comment la partie a fini. À la partie
+// suivante, c'est le cahier qui le conseille.
+package main
+
+import (
+	"fmt"
+	"math/rand"
+	"sync"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre14/selfplay"
+)
+
+const (
+	trials = 200  // les essais avant chaque coup, pendant l'apprentissage
+	daring = 0.25 // la part de hasard mêlée au premier instinct
+)
+
+// Learners remplit un cahier par hasard, de 1 à n, avec le même nombre de parties. Ils
+// apprennent en même temps.
+func Learners(n, games int, daring float64) []*selfplay.Table {
+	tables := make([]*selfplay.Table, n)
+	var wg sync.WaitGroup
+	for i := range tables {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			tables[i] = selfplay.NewTable()
+			selfplay.Train(tictactoe.NewBoard(), tables[i], games, trials, daring, rand.New(rand.NewSource(int64(i+1))))
+		}()
+	}
+	wg.Wait()
+	return tables
+}
+
+// Beliefs montre ce que chaque cahier pense de la feuille vide.
+func Beliefs(tables []*selfplay.Table) {
+	fmt.Println("hasard  pages  croix  ronds")
+	for i, table := range tables {
+		_, values := table.Evaluate(tictactoe.NewBoard())
+		fmt.Printf("%6d  %5d   %.2f   %.2f\n", i+1, table.Len(), values[1], values[2])
+	}
+}
+
+// Show montre la page du cahier sur un plateau.
+func Show(table *selfplay.Table, b tictactoe.Board) {
+	policy, values := table.Evaluate(b)
+	fmt.Print("case     ")
+	for _, cell := range b.Moves() {
+		fmt.Printf("%5d", cell+1)
+	}
+	fmt.Print("\ninstinct ")
+	for _, part := range policy {
+		fmt.Printf("%4.0f%%", 100*part)
+	}
+	fmt.Printf("\nvaleur    croix %.2f, ronds %.2f\n", values[1], values[2])
+}
+
+// Progress montre ce que sait un cahier, à mesure que les parties s'accumulent.
+func Progress(games []int, seed int64) *selfplay.Table {
+	exam := selfplay.Exam(tictactoe.NewBoard())
+	fmt.Printf("L'examen : %d plateaux. Coups parfaits sur 100, sans recherche :\n", len(exam))
+	fmt.Println("parties  pages  à l'examen  avec page  sans page  contre lui-même")
+	table, rng, played := selfplay.NewTable(), rand.New(rand.NewSource(seed)), 0
+	for _, n := range games {
+		selfplay.Train(tictactoe.NewBoard(), table, n-played, trials, daring, rng)
+		played = n
+		var known, unknown []selfplay.Position
+		for _, p := range exam {
+			if table.Knows(p.State) {
+				known = append(known, p)
+			} else {
+				unknown = append(unknown, p)
+			}
+		}
+		fmt.Printf("%7d  %5d  %10d", n, table.Len(), len(known))
+		if len(known) == 0 {
+			fmt.Printf("  %9s", "-")
+		} else {
+			fmt.Printf("  %9.1f", selfplay.Grade(known, selfplay.Alone(table)))
+		}
+		names := map[decision.ActorID]string{1: "croix", 2: "ronds", decision.Stalemate: "nul"}
+		end := selfplay.Duel(selfplay.Alone(table), selfplay.Alone(table))
+		fmt.Printf("  %9.1f  %15s\n", selfplay.Grade(unknown, selfplay.Alone(table)), names[end])
+	}
+	return table
+}
+
+func main() {
+	fmt.Println("Huit cahiers, 1 500 parties chacun, sans audace. Ce qu'ils pensent de la feuille vide :")
+	timid := Learners(8, 1500, 0)
+	Beliefs(timid)
+	fmt.Println("\nLe cahier 3, quand les croix ont pris le coin 1 :")
+	Show(timid[2], tictactoe.NewBoard().Play(0))
+
+	fmt.Println("\nLes mêmes, avec un quart d'audace :")
+	Beliefs(Learners(8, 1500, daring))
+
+	fmt.Println("\nLe cahier 1, partie après partie.")
+	table := Progress([]int{0, 10, 100, 500, 1500}, 1)
+	fmt.Println("\nLe piège du chapitre 13, dans ce cahier :")
+	Show(table, tictactoe.NewBoard().Play(0).Play(4).Play(8))
+
+	fmt.Println("\nDéfaites en 1 000 parties contre le hasard :")
+	blank := selfplay.NewTable()
+	fmt.Printf("cahier vide, seul         %4d\n", selfplay.Losses(selfplay.Alone(blank), 1))
+	fmt.Printf("cahier rempli, seul       %4d\n", selfplay.Losses(selfplay.Alone(table), 1))
+	fmt.Printf("cahier vide, 30 essais    %4d\n", selfplay.Losses(selfplay.Checked(blank, 30), 1))
+	fmt.Printf("cahier rempli, 30 essais  %4d\n", selfplay.Losses(selfplay.Checked(table, 30), 1))
+}</code></pre></div></details>
+<h3>Deviner, puis vérifier</h3>
+<p>Changez un nombre, relancez, et comparez :</p>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut changer</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Et si l'on ne suivait que le hasard, au moment de regarder ?</td><td><code>daring = 1.0</code>, dans <code>main.go</code></td><td>Les cahiers voient bien plus de situations, environ 2 450 pages. Mais ils y jouent moins juste : 97 coups parfaits sur 100 au lieu de 99. Et les croix s'attribuent jusqu'à 0,68.</td></tr>
+<tr><td>Et si la recherche faisait moins d'essais ?</td><td><code>trials = 20</code>, dans <code>main.go</code></td><td>Le professeur devient mauvais, et l'élève aussi : 90 coups parfaits sur 100, et 206 défaites contre le hasard au lieu de 49.</td></tr>
+<tr><td>Et si le cahier n'oubliait jamais rien ?</td><td><code>Forget = 0</code>, dans <code>selfplay/table.go</code></td><td>Les erreurs des premières parties restent dans les moyennes. Les huit cahiers donnent entre 0,57 et 0,59 aux croix, plus loin de la vérité.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../explanation/auto-jeu.html">L'auto-jeu</a>, la même boucle dans le vrai projet</li><li><a href="../../tutorials/apprendre-seul.html">Apprendre seul</a>, le tutoriel</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table"><code>selfplay.Table</code></a>, le cahier du vrai projet</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">D. Silver et autres, <a href="https://discovery.ucl.ac.uk/id/eprint/10045895/1/agz_unformatted_nature.pdf">Mastering the game of Go without human knowledge</a>, <em>Nature</em> 550, 2017. L'audace y est décrite dans les méthodes, sous le nom de « bruit de Dirichlet » : un hasard qui donne à chaque choix une part, et dont la somme fait 1. Le nôtre en est le cas le plus simple. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2"><a href="https://deepmind.google/blog/alphago-zero-starting-from-scratch/">AlphaGo Zero: Starting from scratch</a>, DeepMind, octobre 2017. L'article dit que le programme « devient son propre professeur ». <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../partie7/">Partie VII : Apprendre</a></p><p>Ensuite<br><a href="../chapitre15/">Chapitre 15. Un réseau de neurones, sans bibliothèque</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+const vir=x=>x.toFixed(2).replace('.',',');
+// en haut : le cahier grossit
+{let s=`<path d="M0 224h1200v16H0z" fill="${PL}"/>`;[[0,0],[10,55],[100,422],[500,1097],[1500,1834]].forEach(([g,p],i)=>{const x=66+i*222,h=8+p/1834*112,y=176-h,w=150;s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#fffdf3" stroke="${PL}" stroke-width="5"/>`;for(let k=y+10;k<172;k+=8)s+=`<path d="M${x+7} ${k}h${w-14}" stroke="${PL}" stroke-width="1.5" opacity=".35"/>`;s+=`<rect x="${x-4}" y="${y-7}" width="${w+8}" height="11" rx="4" fill="${RO}"/>`+gab(x,y-16,p?nb(p)+' pages':'vide',24,800)+gab(x,206,nb(g)+' partie'+(g>1?'s':''),22)});$('haut').innerHTML=s}
+// la boucle
+{const B=(x,y,t,u,hot)=>`<rect x="${x}" y="${y}" width="210" height="84" rx="14" fill="${hot?'#ffd02e':'#fffdf3'}" stroke="${PL}" stroke-width="3"/>`+gab(x+105,y+37,t,23,800,PL,'middle')+gab(x+105,y+64,u,17,600,PL,'middle');
+$('boucler').innerHTML=B(20,20,'Le cahier','instinct et valeur',1)+B(490,20,'La recherche','200 essais par coup')+B(490,196,'Une partie','croix et ronds, seul')+B(20,196,'Les leçons','une par coup joué')+arrow(244,62,476,62)+arrow(595,118,595,184)+arrow(476,238,244,238)+arrow(125,184,125,118)+T(360,50,'conseille',mid)+T(584,158,'joue','text-anchor="end"')+T(360,226,'on en tire',mid)+T(136,158,'corrigent')}
+// une page du cahier
+const pct=(c,p,dig)=>{const t=Array(9).fill(null);moves(c).forEach((i,k)=>t[i]=[Math.round(p[k])+' %']);return t},noir=Array(9).fill(PL);
+{const c=from('X...O...X'),hi=[];[3,5,7,1].forEach(i=>hi[i]='#fff3c4');hi[2]=hi[6]='#ffd9e3';
+$('pagef').innerHTML=plate(70,40,230,c,{txt:pct(c,[12,3,33,26,5,22]),fs:23,ink:noir,hi})+T(185,26,"L'instinct",mid)+T(530,26,'La valeur',mid)+[['les croix',.61,RO],['les ronds',.39,VI]].map(([n,v,f],k)=>{const y=86+k*84;return T(390,y-8,n)+`<rect x="390" y="${y}" width="280" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="390" y="${y}" width="${280*v}" height="34" rx="6" fill="${f}"/>`+gab(400,y+25,vir(v),20,800,'#fff')}).join('')}
+// une partie finie : le résultat est recopié sous chaque situation
+{const g=['.........','.X.......','.X..O....','XX..O....','XXO.O....','XXO.O...X','XXO.O.O.X'];
+$('finf').innerHTML=g.map((p,i)=>{const x=24+i%4*176+(i>3?88:0),y=34+(i>3)*226,f=i==6;return T(x+72,y-10,f?'la fin':i+1,mid)+plate(x,y,144,from(p),{win:f})+(f?T(x+72,y+172,'ronds 1, croix 0',mid+' style="font-weight:800"'):`<text x="${x+72}" y="${y+172}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="600" font-size="17" fill="var(--mute)">ronds 1, croix 0</text>`)}).join('')}
+// le cahier 3
+{const c=from('X........'),v=Array(9).fill(null),hi=[];moves(c).forEach(i=>{v[i]=[i==4?'nul':'perd'];hi[i]=i==4?'#ffd02e':'#ffd9e3'});
+$('enferme').innerHTML=plate(80,42,230,c,{txt:pct(c,[8,35,6,0,7,9,25,11]),fs:23,ink:noir,hi:[,,,,'#ffd9e3']})+plate(410,42,230,c,{txt:v,fs:23,ink:noir,hi})+T(195,26,'Ce que dit le cahier 3',mid)+T(525,26,'La vérité',mid)}
+// l'arbitre : 1 pour les croix, -1 pour les ronds
+const VAL={},val=c=>{const k=c.join('');if(k in VAL)return VAL[k];const m=moves(c);return VAL[k]=m.length?Math[turn(c)==1?'max':'min'](...m.map(i=>val(play(c,i)))):[0,1,-1][winner(c)]};
+val(Array(9).fill(0));const EX=new Set(Object.keys(VAL).filter(k=>{const c=[...k].map(Number),v=VAL[k];return moves(c).some(i=>val(play(c,i))!=v)}));
+// le cahier, et le moteur du chapitre 13 qui le lit. La valeur est celle des croix
+const Cahier=()=>({pages:new Map,n:0}),avis=(K,c,k)=>{if(over(c))return[[],[.5,1,0][winner(c)]];const g=K.pages.get(k);if(g)return[g.p,g.v];const m=c.filter(x=>!x).length;return[Array(m).fill(1/m),.5]};
+const cherche=(K,c,t,ose,rnd)=>{const N=(c,k,p,up)=>({c,k,p,up,v:0,w:0,who:3-turn(c),f:null}),r=N(c,c.join(''),0,null);
+for(let j=0;j<t;j++){let n=r;while(n.f&&n.f.length){const q=1.5*Math.sqrt(n.v);let b=null,top=-1;for(const k of n.f){const u=(k.v?k.w/k.v:0)+q*k.p/(1+k.v);if(u>top){top=u;b=k}}n=b}
+let[p,x]=avis(K,n.c,n.k);if(n==r&&ose){const z=p.map(()=>-Math.log(1-rnd())),s=z.reduce((a,b)=>a+b);p=p.map((a,i)=>.75*a+.25*z[i]/s)}
+if(!n.f){const w=turn(n.c);n.f=moves(n.c).map((i,q)=>N(play(n.c,i),n.k.slice(0,i)+w+n.k.slice(i+1),p[q],n))}
+for(;n;n=n.up){n.v++;n.w+=n.who==1?x:1-x}}
+const s=r.f.reduce((a,k)=>a+k.v,0);return r.f.map(k=>k.v/s)};
+const partie=(K,ose,rnd=Math.random)=>{let c=Array(9).fill(0);const g=[];while(!over(c)){const p=cherche(K,c,200,ose,rnd);g.push([c.join(''),p]);let x=rnd(),i=0;while(i<p.length-1&&(x-=p[i])>=0)i++;c=play(c,moves(c)[i])}
+const v=[.5,1,0][winner(c)];for(const[k,p]of g){let e=K.pages.get(k);if(!e)K.pages.set(k,e={p:p.map(()=>0),v:0,n:0});e.n++;const s=Math.max(1/e.n,.02);p.forEach((x,i)=>e.p[i]+=s*(x-e.p[i]));e.v+=s*(v-e.v)}K.n++};
+const seul=(K,c)=>{const[p]=avis(K,c,c.join(''));return moves(c)[p.indexOf(Math.max(...p))]};
+const note=K=>{let n=0,b=0;for(const k of K.pages.keys())if(EX.has(k)){n++;const c=[...k].map(Number);b+=val(play(c,seul(K,c)))==val(c)}return[n,b]};
+const DEPART=Cahier,Moteur=partie;
+{let K=Cahier(),c=Array(9).fill(0),moi=1,blanc=false,occupe=0,enfer=false;
+const show=()=>{const k=c.join(''),g=K.pages.get(k),[p]=avis(K,c,k),m=moves(c),[n,b]=note(K),[,v]=avis(K,Array(9).fill(0),'000000000');
+grid($('jeu'),c,i=>g?`<span style="font:600 17px var(--title);opacity:.85">${Math.round(100*p[m.indexOf(i)])} %</span>`:'<span style="opacity:.4">?</span>',joue,occupe||turn(c)!=moi);
+$('bilan').innerHTML=[['Parties jouées seul',nb(K.n)],['Pages écrites',nb(K.pages.size)],['Coups parfaits, sur ses pages',n?Math.round(100*b/n)+' sur 100':'aucune page'],['Ce que les croix espèrent',vir(v)]].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+const w=winner(c),o=over(c);$('etat').textContent=occupe?`Il joue contre lui-même. Encore ${nb(occupe)} partie${occupe>1?'s':''}.`:o?(w?w==moi?'Vous avez gagné. ':'Le cahier a gagné. ':'Match nul. ')+(blanc?'Il est tombé sur une page blanche pendant la partie.':'Il avait une page pour chaque plateau.'):(blanc?"Il n'avait pas de page : il a pris la première case libre. ":'')+`À vous, avec les ${moi==1?'croix':'ronds'}. `+(g?'Voici ce que le cahier conseille ici.':"Le cahier n'a pas de page sur ce plateau.");
+document.querySelectorAll('[data-n],#vide,#moi,#lui').forEach(b=>b.disabled=!!occupe)};
+const repond=()=>{if(!over(c)&&turn(c)!=moi){if(!K.pages.has(c.join('')))blanc=true;c=play(c,seul(K,c))}};
+const joue=i=>{c=play(c,i);repond();show()},neuf=q=>{moi=q;c=Array(9).fill(0);blanc=false;repond();show()};
+$('moi').onclick=()=>neuf(1);$('lui').onclick=()=>neuf(2);$('vide').onclick=()=>{K=Cahier();neuf(moi)};
+const tour=()=>{const f=performance.now()+40;while(occupe&&performance.now()<f){partie(K,$('ose').checked);occupe--}if(occupe){show();setTimeout(tour)}else neuf(moi)};
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{occupe=+b.dataset.n;tour()};
+show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

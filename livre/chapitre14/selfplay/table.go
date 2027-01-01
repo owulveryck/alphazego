@@ -1,4 +1,6 @@
-package main
+// Package selfplay contient le cahier du chapitre 14, les parties que le programme joue
+// contre lui-même pour le remplir, et l'examen qui dit ce qu'il sait.
+package selfplay
 
 import (
 	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
@@ -15,15 +17,19 @@ type Page struct {
 	Seen int
 }
 
+// ID est le nom d'une situation, celui que donne sa méthode ID : du texte, par exemple
+// "X...O...X O1". Le signe = en fait un autre nom pour string, et non un nouveau type.
+type ID = string
+
 // Table est le cahier : une page par situation, rangée sous son ID. C'est un
 // évaluateur, que le moteur du chapitre 13 peut donc interroger.
 type Table struct {
-	pages map[string]*Page
+	pages map[ID]*Page
 }
 
 // NewTable retourne un cahier vide.
 func NewTable() *Table {
-	return &Table{pages: map[string]*Page{}}
+	return &Table{pages: map[ID]*Page{}}
 }
 
 // Len retourne le nombre de pages écrites.
@@ -61,35 +67,35 @@ func Result(s decision.State) map[decision.ActorID]float64 {
 	return map[decision.ActorID]float64{1: 0.5, 2: 0.5}
 }
 
-// Example est une ligne à recopier dans le cahier : dans cette situation, voici ce que
+// Lesson est une ligne à recopier dans le cahier : dans cette situation, voici ce que
 // la recherche a préféré, et comment la partie a fini.
-type Example struct {
-	State  decision.State
-	Policy []float64
-	Values map[decision.ActorID]float64
+type Lesson struct {
+	State  decision.State               // la situation
+	Policy []float64                    // ce que la recherche y a préféré
+	Values map[decision.ActorID]float64 // comment la partie a fini
 }
 
-// Forget est la plus petite correction permise : un exemple compte toujours pour au
-// moins 2 %. Les premiers, écrits par un cahier ignorant, finissent ainsi par s'effacer.
+// Forget est la plus petite correction permise : une leçon compte toujours pour au
+// moins 2 %. Les premières, écrites par un cahier ignorant, finissent ainsi par s'effacer.
 const Forget = 0.02
 
 // Learn recopie une partie dans le cahier. Chaque page retient la moyenne de ce
 // qu'on lui montre.
-func (t *Table) Learn(game []Example) {
-	for _, ex := range game {
-		id := ex.State.ID()
+func (t *Table) Learn(game []Lesson) {
+	for _, lesson := range game {
+		id := lesson.State.ID()
 		page := t.pages[id]
 		if page == nil {
-			page = &Page{Policy: make([]float64, len(ex.Policy)), Values: map[decision.ActorID]float64{}}
+			page = &Page{Policy: make([]float64, len(lesson.Policy)), Values: map[decision.ActorID]float64{}}
 			t.pages[id] = page
 		}
 		page.Seen++
 		step := max(1/float64(page.Seen), Forget)
 		for i := range page.Policy {
-			page.Policy[i] += step * (ex.Policy[i] - page.Policy[i])
+			page.Policy[i] += step * (lesson.Policy[i] - page.Policy[i])
 		}
 		for _, actor := range []decision.ActorID{1, 2} {
-			page.Values[actor] += step * (ex.Values[actor] - page.Values[actor])
+			page.Values[actor] += step * (lesson.Values[actor] - page.Values[actor])
 		}
 	}
 }
