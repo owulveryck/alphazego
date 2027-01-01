@@ -240,9 +240,13 @@ Une conversation où chacun propose à son tour, jusqu'à un accord ou jusqu'au 
 
 Chacun propose à son tour. **Par exemple** : « 8 pour moi, 2 pour toi. — Non, plutôt 5 et 5. — D'accord. » [Le modèle du projet](../explanation/negociation.md#le-modèle). Dans le code : [`negotiation.Negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Negotiation).
 
+### Information complète
+
+Quand chacun sait tout de l'autre : ce qu'il peut faire, et ce qu'il y gagne. On peut alors calculer sa réponse. **Par exemple**, si vous savez qu'il a 150 € ailleurs, vous savez qu'il refusera 100 €. S'il cache cette somme, l'information est incomplète, et il faut deviner. [Le chapitre 11 du livre](../livre/chapitre11/index.html), et [Wikipédia, en anglais](https://en.wikipedia.org/wiki/Complete_information).
+
 ### BATNA
 
-*Best Alternative To a Negotiated Agreement* : ce que vous ferez si la négociation échoue. C'est votre solution de repli. **Par exemple**, vous vendez une voiture, et un garage vous en offre déjà 4 000 € : refusez toute offre plus basse. Plus votre BATNA est bonne, plus vous pouvez être exigeant. [Wikipédia, en anglais](https://en.wikipedia.org/wiki/Best_alternative_to_a_negotiated_agreement). Dans le code : [`negotiation.Params.BATNA`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.BATNA).
+*Best Alternative To a Negotiated Agreement* : ce que vous ferez si la négociation échoue. C'est votre solution de repli, et l'on dit aussi MESORE en français. **Par exemple**, vous vendez une voiture, et un garage vous en offre déjà 4 000 € : refusez toute offre plus basse. Plus votre BATNA est bonne, plus vous pouvez être exigeant. [Wikipédia, en anglais](https://en.wikipedia.org/wiki/Best_alternative_to_a_negotiated_agreement). Dans le code : [`negotiation.Params.BATNA`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.BATNA).
 
 ### Actualisation
 

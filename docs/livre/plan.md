@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et dix chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), et [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et onze chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), et [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html).
 
 ## L'idée
 
@@ -178,13 +178,15 @@ Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzz
 
 ### Chapitre 11. Partager 1 000 €
 
+[Lire le brouillon du chapitre](chapitre11/index.html)
+
 **Dans ce chapitre, nous allons voir comment** décrire une première négociation : A propose un partage, B accepte, ou refuse et propose à son tour. Sans accord, chacun se rabat sur son autre option, sa [BATNA](../reference/glossaire.md#batna). Par exemple, un autre client qui rapporterait 150 €. L'abstraction tient, même quand la même personne refuse puis propose.
 
 **À la fin du chapitre, vous aurez** un problème bien décrit et un échec net. Le moteur a 10 000 essais pour choisir entre onze partages, et il essaie chacun 909 ou 910 fois : il n'a aucune préférence. Pour lui, gagner 800 € ou 200 €, c'est toujours « match nul ».
 
-**Vers le chapitre 12.** Au taquin, les essais au hasard ne trouvent rien. Ici, ils trouvent, mais le moteur ne sait pas lire le résultat. Les deux échecs ont le même remède : il faut quelqu'un pour dire ce que vaut une situation.
+**Vers le chapitre 12.** Au taquin, les essais au hasard ne trouvent rien. Ici, ils trouvent, mais le moteur ne sait pas lire le résultat. Les deux échecs ont le même remède : il faut quelqu'un pour dire ce que vaut une situation. La question à lui poser n'est pas « qui a gagné ? », mais « combien cette situation vaut-elle, pour chacun ? ».
 
-*Matière : [négocier avec MCTS](../explanation/negociation.md#relier-la-négociation-au-moteur), le package [`negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation).*
+*Matière : [négocier avec MCTS](../explanation/negociation.md#relier-la-négociation-au-moteur), le package [`negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation). Le programme est dans `livre/chapitre11`.*
 
 ## Partie VI : L'évaluateur
 
