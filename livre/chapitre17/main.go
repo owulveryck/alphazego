@@ -52,10 +52,10 @@ func NewLearner(method Method, seed int64) *Learner {
 // Round joue une partie, puis corrige le réseau.
 func (l *Learner) Round() {
 	start := Opening(tictactoe.NewBoard(), l.method.Opening, l.rng)
-	var lessons []neural.Example
-	for _, ex := range selfplay.Play(start, l.net, trials, daring, l.rng) {
-		lessons = append(lessons, evaluator.Lesson(ex))
-		l.seen[ex.State.ID()] = true
+	var lessons []neural.Lesson
+	for _, lesson := range selfplay.Play(start, l.net, trials, daring, l.rng) {
+		lessons = append(lessons, evaluator.Translate(lesson))
+		l.seen[lesson.State.ID()] = true
 	}
 	l.memory.Add(lessons)
 	for range steps {

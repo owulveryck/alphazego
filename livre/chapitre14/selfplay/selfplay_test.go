@@ -11,33 +11,33 @@ import (
 	"github.com/owulveryck/alphazego/livre/chapitre13/mcts"
 )
 
-// Une partie contre soi-même donne un exemple par coup, avec le même résultat.
+// Une partie contre soi-même donne une leçon par coup, avec le même résultat.
 func TestPlay(t *testing.T) {
 	game := Play(tictactoe.NewBoard(), NewTable(), 50, 0.25, rand.New(rand.NewSource(1)))
 	if len(game) < 5 || len(game) > 9 {
 		t.Fatalf("une partie a de 5 à 9 coups, pas %d", len(game))
 	}
-	for _, ex := range game {
+	for _, lesson := range game {
 		sum := 0.0
-		for _, part := range ex.Policy {
+		for _, part := range lesson.Policy {
 			sum += part
 		}
-		if len(ex.Policy) != len(ex.State.PossibleMoves()) || math.Abs(sum-1) > 1e-9 {
-			t.Errorf("instinct %v", ex.Policy)
+		if len(lesson.Policy) != len(lesson.State.PossibleMoves()) || math.Abs(sum-1) > 1e-9 {
+			t.Errorf("instinct %v", lesson.Policy)
 		}
-		if ex.Values[1]+ex.Values[2] != 1 {
-			t.Errorf("valeurs %v", ex.Values)
+		if lesson.Values[1]+lesson.Values[2] != 1 {
+			t.Errorf("valeurs %v", lesson.Values)
 		}
 	}
 }
 
-// Après 50 exemples, une page n'oublie jamais complètement les nouveaux.
+// Après 50 leçons, une page n'oublie jamais complètement les nouvelles.
 func TestTable_Learn_forget(t *testing.T) {
 	table, b := NewTable(), tictactoe.NewBoard()
 	for range 1000 {
-		table.Learn([]Example{{b, mcts.Uniform(9), map[decision.ActorID]float64{1: 1}}})
+		table.Learn([]Lesson{{b, mcts.Uniform(9), map[decision.ActorID]float64{1: 1}}})
 	}
-	table.Learn([]Example{{b, mcts.Uniform(9), map[decision.ActorID]float64{2: 1}}})
+	table.Learn([]Lesson{{b, mcts.Uniform(9), map[decision.ActorID]float64{2: 1}}})
 	if _, values := table.Evaluate(b); math.Abs(values[1]-(1-Forget)) > 1e-9 {
 		t.Errorf("croix %v, attendu %v", values[1], 1-Forget)
 	}
@@ -48,7 +48,7 @@ func TestDaring(t *testing.T) {
 	table, b := NewTable(), tictactoe.NewBoard()
 	policy := make([]float64, 9)
 	policy[0] = 1
-	table.Learn([]Example{{b, policy, map[decision.ActorID]float64{1: 1}}})
+	table.Learn([]Lesson{{b, policy, map[decision.ActorID]float64{1: 1}}})
 	d := &Daring{Evaluator: table, share: 0.25, rng: rand.New(rand.NewSource(1))}
 	first, _ := d.Evaluate(b)
 	sum := 0.0

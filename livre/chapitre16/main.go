@@ -23,7 +23,7 @@ const (
 
 // Study montre toutes les leçons, dans un ordre tiré au sort, et corrige le réseau après
 // chaque paquet de 32.
-func Study(net *evaluator.Net, lessons []neural.Example, rng *rand.Rand) {
+func Study(net *evaluator.Net, lessons []neural.Lesson, rng *rand.Rand) {
 	lessons = slices.Clone(lessons)
 	rng.Shuffle(len(lessons), func(i, j int) {
 		lessons[i], lessons[j] = lessons[j], lessons[i]
@@ -35,7 +35,7 @@ func Study(net *evaluator.Net, lessons []neural.Example, rng *rand.Rand) {
 
 // Cram montre chaque leçon plusieurs fois de suite, puis passe à la suivante et n'y
 // revient jamais.
-func Cram(net *evaluator.Net, lessons []neural.Example, times int) {
+func Cram(net *evaluator.Net, lessons []neural.Lesson, times int) {
 	for i := range lessons {
 		for range times {
 			net.Network.Learn(lessons[i:i+1], rate)

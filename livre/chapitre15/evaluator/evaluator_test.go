@@ -28,13 +28,13 @@ func ExampleInputs() {
 func TestNet(t *testing.T) {
 	net := New(64, rand.New(rand.NewSource(1)))
 	b := tictactoe.NewBoard().Play(0).Play(4).Play(8)
-	want := selfplay.Example{
+	want := selfplay.Lesson{
 		State:  b,
 		Policy: []float64{0.25, 0, 0.25, 0.25, 0, 0.25},
 		Values: map[decision.ActorID]float64{1: 0.6, 2: 0.4},
 	}
 	for range 2000 {
-		net.Network.Learn([]neural.Example{Lesson(want)}, 0.1)
+		net.Network.Learn([]neural.Lesson{Translate(want)}, 0.1)
 	}
 	policy, values := net.Evaluate(b)
 	for i := range policy {

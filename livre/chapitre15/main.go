@@ -31,7 +31,7 @@ func Show(net *evaluator.Net, b tictactoe.Board) {
 // Check bouge chaque nombre du réseau, un par un, d'un cent-millième. Elle regarde ce que
 // fait la perte, et le compare avec ce qu'annonce un calcul du gradient. Elle retourne
 // combien de nombres ne sont pas d'accord.
-func Check(n *neural.Network, lessons []neural.Example, gradient func(*neural.Network, []neural.Example) *neural.Network) int {
+func Check(n *neural.Network, lessons []neural.Lesson, gradient func(*neural.Network, []neural.Lesson) *neural.Network) int {
 	const nudge = 1e-5
 	blame, wrong := gradient(n, lessons).Numbers(), 0
 	for i, number := range n.Numbers() {
@@ -50,7 +50,7 @@ func Check(n *neural.Network, lessons []neural.Example, gradient func(*neural.Ne
 
 // Broken est un calcul du gradient avec une erreur de signe : il corrige la première
 // rangée à l'envers.
-func Broken(n *neural.Network, lessons []neural.Example) *neural.Network {
+func Broken(n *neural.Network, lessons []neural.Lesson) *neural.Network {
 	blame := n.Gradient(lessons)
 	for i, neuron := range blame.Hidden {
 		for j := range neuron.Weights {
@@ -63,7 +63,7 @@ func Broken(n *neural.Network, lessons []neural.Example) *neural.Network {
 
 // Repeat montre la même leçon à deux réseaux jumeaux. L'un apprend avec le bon calcul,
 // l'autre avec le calcul faux.
-func Repeat(moments []int, lessons []neural.Example, seed int64) *evaluator.Net {
+func Repeat(moments []int, lessons []neural.Lesson, seed int64) *evaluator.Net {
 	good := evaluator.New(64, rand.New(rand.NewSource(seed)))
 	bad := evaluator.New(64, rand.New(rand.NewSource(seed)))
 	fmt.Println("corrections  perte  perte avec l'erreur de signe")
@@ -84,13 +84,13 @@ func main() {
 
 	// Le piège du chapitre 13, et ce qu'en dit le cahier du chapitre 14.
 	trap := tictactoe.NewBoard().Play(0).Play(4).Play(8)
-	page := selfplay.Example{
+	page := selfplay.Lesson{
 		State:  trap,
 		Policy: []float64{0.12, 0.03, 0.33, 0.26, 0.05, 0.21},
 		Values: map[decision.ActorID]float64{1: 0.61, 2: 0.39},
 	}
 	corner := tictactoe.NewBoard().Play(0)
-	lessons := []neural.Example{evaluator.Lesson(page)}
+	lessons := []neural.Lesson{evaluator.Translate(page)}
 
 	blank := evaluator.New(64, rand.New(rand.NewSource(1)))
 	fmt.Printf("\nUn réseau de %d nombres, tirés au hasard. Le piège :\n", len(blank.Network.Numbers()))

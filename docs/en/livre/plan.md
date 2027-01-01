@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and thirteen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), and [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and fourteen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html), and [chapter 14, "Playing against oneself"](chapitre14/index.html).
 
 ## The idea
 
@@ -218,21 +218,23 @@ What matters is the distance, the smallest number of moves to solve the puzzle. 
 
 ### Chapter 14. Playing against oneself
 
-**In this chapter, we will see how** the program makes its own examples. This is [self-play](../reference/glossaire.md#self-play). It plays both sides, writes down in a notebook what the search preferred and who won, then uses it in the next game. The notebook is a [`Table`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table), with one page per situation.
+[Read the draft of the chapter](chapitre14/index.html)
 
-**At the end of the chapter, you will have** AlphaZero's complete loop, without any neural network. After 1,500 games, the notebook alone, without search, draws against itself in tic-tac-toe.
+**In this chapter, we will see how** the program draws its own lessons, instead of following an instinct written by hand. This is [self-play](../reference/glossaire.md#self-play). It plays both sides, writes down in an exercise book what the search preferred and who won, then uses it in the next game. The exercise book is a [`Table`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table), with one page per situation.
 
-**Toward chapter 15.** The notebook is almost perfect on the positions it was shown, with more than 99% of good moves. On positions kept hidden, it falls to between 62 and 70%. It has memorized, it has not understood.
+**At the end of the chapter, you will have** AlphaZero's complete loop, without any neural network. After 1,500 games, the exercise book alone, without search, draws against itself in tic-tac-toe. Without a little chance mixed into the instinct, three exercise books out of eight get stuck in a mistake; with a quarter of chance, none does.
 
-*Material: [self-play](../explanation/auto-jeu.md), the [`selfplay`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay) package.*
+**Toward chapter 15.** Where it has a page, the exercise book finds 99 perfect moves out of 100. On the boards without a page, it stays at 43, hardly better than before playing. It has memorized, it has not understood.
+
+*Material: [self-play](../explanation/auto-jeu.md), the [`selfplay`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay) package. The program is in `livre/chapitre14`.*
 
 ### Chapter 15. A neural network, without a library
 
-**In this chapter, we will see how** to replace the notebook with a computation. A [neural network](../reference/glossaire.md#neural-network) is a formula with many adjustable numbers, 2,442 for tic-tac-toe. Learning means correcting them a little with each example, in the direction that reduces the error: this direction is called the [gradient](../reference/glossaire.md#gradient).
+**In this chapter, we will see how** to replace the exercise book with a computation. A [neural network](../reference/glossaire.md#neural-network) is a formula with many adjustable numbers, 2,442 for tic-tac-toe. Learning means correcting them a little with each example, in the direction that reduces the error: this direction is called the [gradient](../reference/glossaire.md#gradient).
 
 **At the end of the chapter, you will have** a network written in pure Go, readable in full, and a test that checks every gradient. This test matters as much as the network: a wrong gradient does not stop the program from running, it makes it learn badly in silence.
 
-**Toward chapter 16.** The network computes correctly, but it knows nothing. Before letting it learn on its own, let's give it a teacher we already know: the notebook.
+**Toward chapter 16.** The network computes correctly, but it knows nothing. Before letting it learn on its own, let's give it a teacher we already know: the exercise book.
 
 *Material: [a network and its gradients](../explanation/reseau-et-gradients.md), the [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural) package.*
 

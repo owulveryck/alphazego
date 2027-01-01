@@ -9,12 +9,12 @@ import (
 
 // Memory garde les dernières leçons. Quand elle est pleine, les plus anciennes sortent.
 type Memory struct {
-	lessons []neural.Example
+	lessons []neural.Lesson
 	size    int // combien de leçons elle garde, par exemple 5 000
 }
 
 // Add range de nouvelles leçons.
-func (m *Memory) Add(lessons []neural.Example) {
+func (m *Memory) Add(lessons []neural.Lesson) {
 	m.lessons = append(m.lessons, lessons...)
 	if extra := len(m.lessons) - m.size; extra > 0 {
 		m.lessons = m.lessons[extra:]
@@ -22,8 +22,8 @@ func (m *Memory) Add(lessons []neural.Example) {
 }
 
 // Draw tire des leçons au sort. La même peut sortir deux fois.
-func (m *Memory) Draw(n int, rng *rand.Rand) []neural.Example {
-	some := make([]neural.Example, n)
+func (m *Memory) Draw(n int, rng *rand.Rand) []neural.Lesson {
+	some := make([]neural.Lesson, n)
 	for i := range some {
 		some[i] = m.lessons[rng.Intn(len(m.lessons))]
 	}

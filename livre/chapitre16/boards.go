@@ -50,12 +50,12 @@ func Boards(start decision.State) []decision.State {
 }
 
 // Lessons traduit les pages du cahier pour le réseau : une leçon par page.
-func Lessons(table *selfplay.Table, boards []decision.State) []neural.Example {
-	var lessons []neural.Example
+func Lessons(table *selfplay.Table, boards []decision.State) []neural.Lesson {
+	var lessons []neural.Lesson
 	for _, s := range boards {
 		if table.Knows(s) {
 			policy, values := table.Evaluate(s)
-			lessons = append(lessons, evaluator.Lesson(selfplay.Example{State: s, Policy: policy, Values: values}))
+			lessons = append(lessons, evaluator.Translate(selfplay.Lesson{State: s, Policy: policy, Values: values}))
 		}
 	}
 	return lessons

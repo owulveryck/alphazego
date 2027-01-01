@@ -8,7 +8,7 @@ import (
 	"github.com/owulveryck/alphazego/livre/chapitre14/selfplay"
 )
 
-// Un cahier vide ne sait rien, et le dit. Une page retient la moyenne des exemples.
+// Un cahier vide ne sait rien, et le dit. Une page retient la moyenne des leçons.
 func ExampleTable() {
 	table := selfplay.NewTable()
 	// Les croix ont les cases 1 et 2, les ronds 4 et 5 : aux croix.
@@ -16,8 +16,8 @@ func ExampleTable() {
 	Show(table, b)
 	won := map[decision.ActorID]float64{1: 1}
 	lost := map[decision.ActorID]float64{2: 1}
-	table.Learn([]selfplay.Example{{State: b, Policy: []float64{0.9, 0.1, 0, 0, 0}, Values: won}})
-	table.Learn([]selfplay.Example{{State: b, Policy: []float64{0.7, 0.3, 0, 0, 0}, Values: lost}})
+	table.Learn([]selfplay.Lesson{{State: b, Policy: []float64{0.9, 0.1, 0, 0, 0}, Values: won}})
+	table.Learn([]selfplay.Lesson{{State: b, Policy: []float64{0.7, 0.3, 0, 0, 0}, Values: lost}})
 	Show(table, b)
 	fmt.Println("pages :", table.Len())
 	// Output:

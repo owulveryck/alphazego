@@ -32,7 +32,7 @@ func ExampleCompare() {
 func TestMemory(t *testing.T) {
 	m := Memory{size: 3}
 	for i := range 5 {
-		m.Add([]neural.Example{{Value: float64(i)}})
+		m.Add([]neural.Lesson{{Value: float64(i)}})
 	}
 	if len(m.lessons) != 3 || m.lessons[0].Value != 2 {
 		t.Errorf("mémoire %v", m.lessons)

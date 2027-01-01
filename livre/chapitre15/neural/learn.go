@@ -2,26 +2,26 @@ package neural
 
 import "math"
 
-// Example est une question, avec la réponse que l'on voudrait.
-type Example struct {
+// Lesson est une question, avec la réponse que l'on voudrait.
+type Lesson struct {
 	Inputs  []float64
 	Allowed []bool    // les actions permises
 	Policy  []float64 // l'instinct attendu : une part par action
 	Value   float64   // la valeur attendue, entre 0 et 1
 }
 
-// Loss note les erreurs du réseau sur des exemples, en moyenne. 0 est une note parfaite :
+// Loss note les erreurs du réseau sur des leçons, en moyenne. 0 est une note parfaite :
 // toutes les réponses sont celles que l'on attendait.
-func (n *Network) Loss(examples []Example) float64 {
+func (n *Network) Loss(lessons []Lesson) float64 {
 	loss := 0.0
-	for _, ex := range examples {
-		policy, value := n.Predict(ex.Inputs, ex.Allowed)
-		for i, expected := range ex.Policy {
+	for _, lesson := range lessons {
+		policy, value := n.Predict(lesson.Inputs, lesson.Allowed)
+		for i, expected := range lesson.Policy {
 			loss += gap(expected, policy[i])
 		}
-		loss += gap(ex.Value, value) + gap(1-ex.Value, 1-value)
+		loss += gap(lesson.Value, value) + gap(1-lesson.Value, 1-value)
 	}
-	return loss / float64(len(examples))
+	return loss / float64(len(lessons))
 }
 
 // gap compare une part attendue et la part donnée. L'écart coûte cher quand on attendait
@@ -35,18 +35,18 @@ func gap(expected, given float64) float64 {
 
 // Gradient retourne, pour chaque nombre du réseau, dans quel sens et à quel point il a
 // contribué aux erreurs. Le résultat a la même forme que le réseau.
-func (n *Network) Gradient(examples []Example) *Network {
+func (n *Network) Gradient(lessons []Lesson) *Network {
 	blame := n.zero()
-	for _, ex := range examples {
-		signals := n.signals(ex.Inputs)
-		policy, value := n.answer(signals, ex.Allowed)
+	for _, lesson := range lessons {
+		signals := n.signals(lesson.Inputs)
+		policy, value := n.answer(signals, lesson.Allowed)
 
 		// L'erreur de chaque réponse : ce qu'elle a dit, moins ce qu'elle aurait dû dire.
 		errors := make([]float64, len(n.Output))
 		for i := range policy {
-			errors[i] = policy[i] - ex.Policy[i]
+			errors[i] = policy[i] - lesson.Policy[i]
 		}
-		errors[len(policy)] = value - ex.Value
+		errors[len(policy)] = value - lesson.Value
 
 		// L'erreur de chaque neurone de la première rangée : sa part dans les erreurs des
 		// réponses. Un neurone qui n'a rien dit n'y est pour rien.
@@ -59,20 +59,20 @@ func (n *Network) Gradient(examples []Example) *Network {
 			}
 		}
 
-		share(blame.Output, errors, signals, len(examples))
-		share(blame.Hidden, hidden, ex.Inputs, len(examples))
+		share(blame.Output, errors, signals, len(lessons))
+		share(blame.Hidden, hidden, lesson.Inputs, len(lessons))
 	}
 	return blame
 }
 
 // share répartit l'erreur de chaque neurone entre ses poids, selon ce qui est entré par
 // chacun : l'erreur multipliée par l'entrée.
-func share(row []Neuron, errors, inputs []float64, examples int) {
+func share(row []Neuron, errors, inputs []float64, lessons int) {
 	for i, e := range errors {
 		if e == 0 {
 			continue
 		}
-		e /= float64(examples)
+		e /= float64(lessons)
 		for j, x := range inputs {
 			row[i].Weights[j] += e * x
 		}
@@ -109,7 +109,7 @@ func correct(row, blame []Neuron, rate float64) {
 	}
 }
 
-// Learn montre des exemples au réseau, et le corrige une fois.
-func (n *Network) Learn(examples []Example, rate float64) {
-	n.Correct(n.Gradient(examples), rate)
+// Learn montre des leçons au réseau, et le corrige une fois.
+func (n *Network) Learn(lessons []Lesson, rate float64) {
+	n.Correct(n.Gradient(lessons), rate)
 }

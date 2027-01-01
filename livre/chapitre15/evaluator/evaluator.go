@@ -69,17 +69,17 @@ func (n *Net) Evaluate(s decision.State) ([]float64, map[decision.ActorID]float6
 	return policy, map[decision.ActorID]float64{me: value, 3 - me: 1 - value}
 }
 
-// Lesson traduit un exemple du chapitre 14 pour le réseau.
-func Lesson(ex selfplay.Example) neural.Example {
-	moves := ex.State.(tictactoe.Board).Moves()
+// Translate traduit une leçon du chapitre 14 pour le réseau.
+func Translate(lesson selfplay.Lesson) neural.Lesson {
+	moves := lesson.State.(tictactoe.Board).Moves()
 	policy := make([]float64, 9)
 	for i, cell := range moves {
-		policy[cell] = ex.Policy[i]
+		policy[cell] = lesson.Policy[i]
 	}
-	return neural.Example{
-		Inputs:  Inputs(ex.State),
+	return neural.Lesson{
+		Inputs:  Inputs(lesson.State),
 		Allowed: allowed(moves),
 		Policy:  policy,
-		Value:   ex.Values[ex.State.CurrentActor()],
+		Value:   lesson.Values[lesson.State.CurrentActor()],
 	}
 }

@@ -28,15 +28,15 @@ func ExampleSquash() {
 	// Output: 0.12 0.50 0.88
 }
 
-// samples retourne des exemples au hasard, avec des actions interdites.
-func samples(rng *rand.Rand) []Example {
-	var all []Example
+// samples retourne des leçons au hasard, avec des actions interdites.
+func samples(rng *rand.Rand) []Lesson {
+	var all []Lesson
 	for range 4 {
-		ex := Example{Allowed: []bool{true, false, true, true}, Policy: []float64{0.7, 0, 0.3, 0}, Value: rng.Float64()}
+		lesson := Lesson{Allowed: []bool{true, false, true, true}, Policy: []float64{0.7, 0, 0.3, 0}, Value: rng.Float64()}
 		for range 6 {
-			ex.Inputs = append(ex.Inputs, float64(rng.Intn(2)))
+			lesson.Inputs = append(lesson.Inputs, float64(rng.Intn(2)))
 		}
-		all = append(all, ex)
+		all = append(all, lesson)
 	}
 	return all
 }
