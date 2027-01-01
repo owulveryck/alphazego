@@ -48,6 +48,10 @@ jobs:
           make pandoc latexmk imagemagick poppler-utils ghostscript unzip epubcheck \
           texlive-luatex texlive-latex-extra texlive-pictures texlive-lang-french \
           texlive-extra-utils fonts-texgyre fonts-dejavu-core
+        # Debian fait d'epubcheck un .jar exécutable, ce qu'un conteneur ne sait pas lancer.
+        printf '#!/bin/sh\nexec java -jar /usr/share/java/epubcheck.jar "$@"\n' > /usr/local/bin/epubcheck
+        chmod +x /usr/local/bin/epubcheck
+        epubcheck --version
 
     - name: Installer le navigateur
       working-directory: livre-alphazego
