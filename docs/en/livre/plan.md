@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and nine chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), and [chapter 9, "Who decides?"](chapitre9/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and ten chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), and [chapter 10, "Alone with the puzzle"](chapitre10/index.html).
 
 ## The idea
 
@@ -158,19 +158,23 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 ### Chapter 10. Alone with the puzzle
 
+[Read the draft of the chapter](chapitre10/index.html)
+
 **In this chapter, we will see how** to plug the sliding puzzle into the engine without changing a line of it. There is no opponent anymore: a single actor, and a limit on the number of moves so that random games come to an end.
 
 **At the end of the chapter, you will have** a program that solves small puzzles, and a measurement of its limit. Here are the puzzles solved out of 30, in 50 moves at most and with 2,000 trials per move:
 
-| Board | Shuffled with 15 moves | With 40 moves | With 100 moves |
+| Board | Shuffled with 15 slides | With 40 slides | With 100 slides |
 |---|---|---|---|
-| 3 × 2 | 30 | 30 | 30 |
-| 3 × 3 | 30 | 26 | 10 |
-| 5 × 5 | 26 | 3 | 0 |
+| 3 × 2 | 30 | 30 | 29 |
+| 3 × 3 | 30 | 23 | 10 |
+| 5 × 5 | 27 | 6 | 0 |
 
-**Toward chapter 11.** When the solution is far away, a random game almost never runs into it: the search moves in the dark. Let's keep this problem in mind, and run a second trial, closer to the bike: two people who have to agree.
+What matters is the distance, the smallest number of moves to solve the puzzle. At 12 moves, the engine solves 27 out of 30, at 16 moves 9, and at 20 moves none. Ten times more trials let it go about four moves further.
 
-*Material: the [`taquin`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/taquin) package. The measurement was made for this outline, its program remains to be added to the repository.*
+**Toward chapter 11.** When the solution is far away, a random game almost never runs into it: the search moves in the dark. It is missing an evaluator, someone to say "you're getting warmer". Before giving it one, we have to know which question to ask, and for that, hand a negotiation over to the engine: two people who have to agree.
+
+*Material: the [`taquin`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/taquin) package. The program is in `livre/chapitre10`.*
 
 ### Chapter 11. Splitting €1,000
 

@@ -58,6 +58,14 @@ L'arbre de recherche est fait de situations. La **racine** est la situation actu
 
 Une partie finie au hasard, pour se faire une idée d'une situation. **Par exemple**, si l'on gagne 70 parties au hasard sur 100 depuis une position, elle est sans doute bonne. AlphaZero s'en passe : un réseau donne directement son avis.
 
+### Évaluateur
+
+Celui à qui la recherche demande ce que vaut une situation, au lieu de finir la partie au hasard. **Par exemple**, devant un puzzle à moitié rangé, il dit « tu chauffes ». Ce peut être un calcul écrit à la main, ou un réseau de neurones. Dans le code : [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
+
+### Récompense rare
+
+Quand presque aucun essai n'arrive à un résultat dont on puisse apprendre. **Par exemple**, un puzzle à 16 coups de la solution : un essai au hasard sur 8 000 environ le range. La recherche avance alors dans le noir. [Le chapitre 10 du livre](../livre/chapitre10/index.html).
+
 ### Exploration et exploitation
 
 Explorer, c'est essayer ce que l'on connaît mal. Exploiter, c'est insister sur ce qui marche. **Par exemple** : un nouveau restaurant, ou votre préféré ? Toute la recherche consiste à doser les deux. [Le problème du bandit manchot](https://fr.wikipedia.org/wiki/Probl%C3%A8me_du_bandit_manchot).

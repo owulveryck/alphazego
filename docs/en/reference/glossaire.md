@@ -58,6 +58,14 @@ The search tree is made of situations. The **root** is the current situation. Ea
 
 A game finished at random, to get an idea of a situation. **For example**, if 70 random games out of 100 are won from a position, it is probably good. AlphaZero does without: a network gives its opinion directly.
 
+### Evaluator
+
+The one the search asks what a situation is worth, instead of finishing the game at random. **For example**, in front of a half-solved puzzle, it says "you're getting warmer". It can be a calculation written by hand, or a neural network. In the code: [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
+
+### Sparse reward
+
+When almost no trial reaches a result we can learn from. **For example**, a puzzle 16 moves away from the solution: about one random trial in 8,000 solves it. The search then moves in the dark. [Chapter 10 of the book](../livre/chapitre10/index.html).
+
 ### Exploration and exploitation
 
 Exploring means trying what we know little about. Exploiting means insisting on what works. **For example**: a new restaurant, or your favorite? The whole search consists in balancing the two. [The multi-armed bandit problem](https://en.wikipedia.org/wiki/Multi-armed_bandit).
