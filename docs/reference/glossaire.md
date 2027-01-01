@@ -32,6 +32,14 @@ Deux façons de ranger des valeurs à la suite, dans le langage Go. Copier un ta
 
 Le choix des détails que l'on montre, et de ceux que l'on cache. **Par exemple**, pour explorer un jeu, MCTS demande « quels coups sont permis ? », sans savoir que le plateau a neuf cases. La même question peut alors servir pour un autre problème. [Le chapitre 5 du livre](../livre/chapitre5/index.html#questions).
 
+### Interface
+
+Dans le langage Go, une liste de questions, sans les réponses. Chaque type qui sait répondre à toutes l'*implémente*. **Par exemple**, `State` demande « qui doit agir ? » et « que peut-il faire ? » : le morpion y répond à sa façon, et une négociation à la sienne. Le moteur les pose sans savoir à qui. [Le chapitre 8 du livre](../livre/chapitre8/index.html#questions), [le tour de Go](https://go.dev/tour/methods/9) (en anglais).
+
+### Package
+
+Dans le langage Go, un dossier de code qui porte un seul concept, en entier. Il n'*exporte*, c'est-à-dire ne montre aux autres, que ce qu'il faut pour s'en servir. **Par exemple**, le package `mcts` du livre exporte `Search`, qui cherche, et cache les quatre gestes de la recherche. [Le chapitre 8 du livre](../livre/chapitre8/index.html#packages).
+
 ## La recherche
 
 ### MCTS

@@ -172,14 +172,15 @@ livre/                             Les programmes du livre, un dossier par chapi
 ├── chapitre04/                    Une maison, des récompenses, un adversaire : MCTS geste par geste
 ├── chapitre05/                    Les règles du morpion, vérifiées en comptant toutes les parties
 ├── chapitre06/                    Un moteur MCTS écrit pour le morpion : jouer contre lui
-└── chapitre07/                    Un arbitre note le moteur, et deux versions fausses
+├── chapitre07/                    Un arbitre note le moteur, et deux versions fausses
+└── chapitre08/                    Le moteur et le morpion, dans deux packages qui s'ignorent
 ```
 
 ## Documentation
 
 **[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**, ou [en anglais](https://owulveryck.github.io/alphazego/en/). GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
-**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et sept chapitres sont à lire.
+**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et huit chapitres sont à lire.
 
 Pour commencer :
 

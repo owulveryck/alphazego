@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Five questions are enough | AlphaZeGo</title>
+<meta name="description" content="Separating the MCTS engine and the rules of tic-tac-toe, which now only speak through an interface in the Go language: the proof that nothing has changed, the price of abstraction, and another game handed to the same engine.">
+<link rel="alternate" hreflang="fr" href="https://owulveryck.github.io/alphazego/livre/chapitre8/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Deciding: from player to negotiator</a>. Part IV, chapter 8 (draft) · <a href="../../../livre/chapitre8/" hreflang="fr" lang="fr">Français</a></p>
+<h1>Five questions are enough</h1>
+<div class="goals">
+<p><b>In this chapter, we will see how</b> to separate the engine and tic-tac-toe, so that the same engine can be used for another problem.</p>
+<p><b>At the end of the chapter, you will have</b> two pieces of program that know nothing of each other, the rules on one side and the search on the other. And the proof that nothing else has changed.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 250" role="img" aria-label="On the left, the engine and its tree of trials. On the right, tic-tac-toe. Between the two, four questions: where are we, who has to act, what can they do, is it over and who wins."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#pourquoi">Why</a><a href="#sim">The hunt</a><a href="#questions">The questions</a><a href="#etapes">Step by step</a><a href="#packages">Two packages</a><a href="#preuve">The proof</a><a href="#escalier">Another game</a><a href="#suite">What comes next</a><a href="#tester">Try it</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="pourquoi">An engine trapped in one game</h2>
+<p>Our engine chooses its moves well, and the referee of chapter 7 has checked it. But it can only speak of boards, squares and marks. Ask it whether you should offer €700 for a bike: it does not even have the words to write the question.</p>
+<p>We could copy the engine, and replace squares with prices everywhere. Then copy it again for the next problem. After three copies, a mistake like those of chapter 7 would have to be fixed three times, provided that we think of all of them.</p>
+<p>There is a better idea: write the engine <strong>only once</strong>, without a single word of tic-tac-toe.</p>
+<p><strong>So this chapter adds nothing to what the program can do.</strong> It will play exactly the same moves as before, and that is even how we will judge our success. What changes is what it <em>assumes</em>.</p>
+
+<h2>Hunting for the words of tic-tac-toe</h2>
+<p>Let's first recall how our engine, MCTS, chooses a move. It goes about it in two phases:</p>
+<ul><li><strong>It explores.</strong> Nothing is played yet. It imagines a game, from the current board to the end, and writes the result in its notebook. This is a <strong>trial</strong>. Then it makes another one, and another, for example 1,000 times. The notebook has one line per choice, with two numbers: how many times it was tried, and how many points it brought.</li>
+<li><strong>It plays.</strong> It reads its notebook again, and plays for real the move that it has tried the most. A single move, after 1,000 trials.</li></ul>
+<p>What we are going to rewrite is in the first phase, the exploration. Each trial is made there in four actions, seen in <a href="../chapitre4/#gestes">chapter 4</a>:</p>
+<ol><li><strong>go down</strong> the tree, following the choices with the best scores;</li><li><strong>open</strong> a line in the notebook, for a choice that was never tried;</li><li><strong>finish</strong> the game <strong>at random</strong>;</li><li><strong>go back up</strong> with the result, to the start.</li></ol>
+<p>Here are these four actions, as we wrote them in chapter 6. The code is slightly simplified. The words that come from tic-tac-toe are framed. Touch them one by one, to see what the engine was trying to find out.</p>
+<figure class="panel" id="sim"><div class="larg"><div id="code" class="chasse" tabindex="0" role="group" aria-label="The code of the engine"></div>
+<div><h3>The five questions of chapter 1</h3><ul id="quest" class="quest"></ul><p id="dit" class="say" style="margin-top:18px!important" aria-live="polite"></p><div class="ctl" style="margin-top:4px"><button id="tout" type="button">Replace all</button><button id="reco" type="button">Start again</button></div></div></div>
+<figcaption>In pink, a word of tic-tac-toe. In yellow, the question that replaces it.</figcaption></figure>
+<p>Look at the questions that are ticked: they are those of <a href="../chapitre1/#questions">chapter 1</a>. They described buying a bike just as well as a game of tic-tac-toe. The engine was already asking them, in the words of a single game.</p>
+<h3>Why does one box stay empty?</h3>
+<p>It is the one of the question "where are we?". The engine never asks it. Why? <strong>Because it has no memory.</strong> Before each move, it opens a blank notebook, makes its trials, chooses, and throws the notebook away. It never wonders "have I already seen this board?". So it does not need to know how to recognize it.</p>
+<p>Then why keep this question? <strong>Because other programs do have to remember.</strong> The referee of <a href="../chapitre7/">chapter 7</a> writes down the result of each board it has computed, so as not to do the work again when it comes across it. It needs a name to write next to the result, for example <code>X...O...X O</code>: the nine squares, then the mark whose turn it is. In chapter 14, the program will start to learn, in a book that has one page per situation. There too, it will have to find the right page again.</p>
+<p>So this empty box teaches us something: <strong>one can decide without recognizing the situation, but one cannot remember it without giving it a name.</strong></p>
+
+<h2 id="questions">The grid becomes code</h2>
+<p>In chapter 1, we had already written the grid in the Go language. But it had to be <em>filled in</em>: we described by hand every situation of the tree, one by one. We only managed by cheating a little: we had kept only three offers, and the tree had only 11 endings.</p>
+<p>The real problem is much bigger. <a href="../chapitre2/">Chapter 2</a> counted it: with all the prices between €500 and €1,000, four prices exchanged are enough to make 63 billion continuations. And even small tic-tac-toe has 549,945 paths. Nobody will write that by hand.</p>
+<p>We need a grid that the problem answers <strong>as we go along</strong>, when the engine asks. Go has a tool made for this: the <strong>interface</strong>.</p>
+<p>Let's picture it as a list of general questions, written without the answers. It is then up to each one to write their own way of answering them. We say that they <strong>implement</strong> the interface.</p>
+<p>For example, take a list with a single question: "what is your price?". A book answers by reading the price printed on its back. A melon answers by weighing itself, then multiplying by the price per kilo. The till of the shop asks both the same question, and adds up. It does not need to know how each one found its answer.</p>
+<p>In our program, the engine is the till. Tic-tac-toe will answer in its own way, and the negotiation, later, in its own.</p>
+<p>Our list of questions is summed up in an interface that we will name <code>State</code>, because it lets us describe a situation through its questions:</p>
+<div class="src" data-go><pre><code>type State interface {
+	ID() string              // where are we?
+	CurrentActor() ActorID   // who has to act?
+	PossibleMoves() []State  // what can they do?
+	Evaluate() ActorID       // is it over, and who wins?
+}</code></pre></div>
+<p>Five questions, but four lines. The last one joins two of them, because one does not go without the other: we only know who wins if it is over. So <code>Evaluate</code> answers in three ways: "it is not over" (<code>Undecided</code>), "it is over, without a winner" (<code>Stalemate</code>, the draw), or the number of the winner.</p>
+<p>Three choices deserve an explanation.</p>
+<p><strong>We no longer say "player", but "actor"</strong>, as in chapter 1. An <code>ActorID</code> is a simple number. In tic-tac-toe, 1 stands for the crosses, and 2 for the circles. In a negotiation, 1 could stand for the buyer, and 2 for the seller. The engine will know nothing about it: it compares numbers, and that is all.</p>
+<p><strong>A move is no longer a square, it is the situation it leads to.</strong> Before, the engine asked "which squares are free?", then "what does the board become if I play there?". Now, it directly receives all the boards that are possible after this move. It no longer needs to know what a square is, nor what "playing" means.</p>
+<p><strong>We say who wins, not how much.</strong> In chapter 1, the last answer was an amount: €150 saved. Here, it is only the number of the winner. For a game, that is enough. For a negotiation, it is not, and we will see it in chapter 11.</p>
+
+<h2 id="etapes">What changes, step by step</h2>
+<p>Remember that, in the algorithm we have implemented (MCTS), the engine explores before it plays. During this exploration, it imagines whole games, the <strong>trials</strong>, and writes their results in its notebook. Only at the end does it play, based on the notebook. Each trial is made in four actions: go down the tree, open a line of the notebook, finish the game at random, go back up with the result.</p>
+<p>We have to rewrite these four actions. Each time, the method is the same as in <a href="../chapitre6/">chapter 6</a>. Only the words change. Here are, for each of them, the lines that differ.</p>
+<h3>1. Go down</h3>
+<p>We follow the best UCB1 score, as long as every choice has already been tried. This does not change. But how do we know that all of them have been tried? We count the lines of the notebook, and compare with the number of possible choices:</p>
+<div class="src"><pre><code>// in chapter 6
+len(n.children) == len(n.board.Moves())
+
+// now
+len(n.children) == len(n.State.PossibleMoves())</code></pre></div>
+<p>Before, we counted the empty squares. Now, we count the situations that can follow. For a bike, it would be the number of prices that can be offered. The rest of the function is identical.</p>
+<h3>2. Open a line</h3>
+<p>We still add to the notebook the first choice that was never tried. It is what we write on the line that changes:</p>
+<div class="src"><pre><code>// in chapter 6
+cell := moves[len(n.children)]
+child := &amp;Node{
+	board:  n.board.Play(cell),
+	cell:   cell,
+	player: n.board.next,
+	parent: n,
+}
+
+// now
+next := moves[len(n.children)]
+child := &amp;Node{
+	State:  next,
+	parent: n,
+}</code></pre></div>
+<p>Before, <code>moves</code> contained squares, and the line kept the board, the square played and the player. Now, <code>moves</code> already contains the situations that follow. We take the first one never tried, <code>next</code>, and it is all the line keeps. (<code>parent</code>, the previous line, is still used to go back up.) A square and a mark would make no sense for a bike.</p>
+<h3>3. Finish at random</h3>
+<p>We still draw at random until the end, then ask who has won:</p>
+<div class="src"><pre><code>// in chapter 6
+for moves := b.Moves(); len(moves) > 0; moves = b.Moves() {
+	b = b.Play(moves[rng.Intn(len(moves))])
+}
+return b.Winner()
+
+// now
+for moves := s.PossibleMoves(); len(moves) > 0; moves = s.PossibleMoves() {
+	s = moves[rng.Intn(len(moves))]
+}
+return s.Evaluate()</code></pre></div>
+<p>Before, we drew a square, and still had to play in it. Now, we directly draw the next situation, and move to it. Read this version again with a bike in mind: everything it says remains true.</p>
+<h3>4. Go back up</h3>
+<p>Each line we went through still counts one more trial, and gives a point if the one who made this choice has won. So we have to know who made this choice:</p>
+<div class="src"><pre><code>// in chapter 6
+case n.player:
+	n.wins++
+
+// now
+case 3 - n.State.CurrentActor(): // the other one: who has just acted
+	n.Wins++</code></pre></div>
+<p>Before, the player was written on the line. We have just erased it, when opening the line. So we have to find it again. The two actors have the numbers 1 and 2. If it is 1's turn, then 2 has just acted, and 3 - 1 = 2. If it is 2's turn, it is 1, and 3 - 2 = 1.</p>
+<h3>On the side of tic-tac-toe</h3>
+<p>Not a line of the rules of chapter 5 moves. To implement the interface, we only add the answers of tic-tac-toe to them. For example, "what can they do?":</p>
+<div class="src" data-go><pre><code>func (b Board) PossibleMoves() []decision.State {
+	var states []decision.State
+	for _, cell := range b.Moves() {
+		states = append(states, b.Play(cell))
+	}
+	return states
+}</code></pre></div>
+<p>For each empty square, we play in it, and add the resulting board to the list. <code>Moves</code> and <code>Play</code> are still there, but only the tic-tac-toe package uses them.</p>
+
+<h2 id="packages">Two packages that know nothing of each other</h2>
+<p>Until now, everything fitted in one file: the rules, the search and the game against you. We now put each idea in its own <strong>package</strong>.</p>
+<p>A package is a folder of code that carries <strong>a single concept</strong>, in full. We say that it is self-contained: everything you need to <strong>understand and use</strong> this concept is inside, along with its implementation. We have three of them:</p>
+<ul><li><code>decision</code>: what a situation is, that is, our list of questions;</li><li><code>tictactoe</code>: the rules of tic-tac-toe;</li><li><code>mcts</code>: the search for the best choice.</li></ul>
+<p>A package only <em>exports</em>, that is, only shows to the others, what is strictly necessary for it to be <strong>usable</strong>. The rest is hidden. For example, <code>mcts</code> exports <code>Search</code>, which makes the trials, and <code>Best</code>, which gives the best choice. So the main program only writes one line:</p>
+<div class="src"><pre><code>mcts.Search(b, trials, rng).Best()</code></pre></div>
+<p>It sees neither the four actions, nor the UCB1 score. The package hides the complexity of its implementation from those who use it. So we will be able to change an action, without changing anything in the program that uses it.</p>
+<p>Why go to this trouble? <strong>Because each concept can then be tested without the others.</strong> We check that three crosses in a row win without running a single search. And we check that the search finds the right choice without playing tic-tac-toe: its test uses an entirely different game, <a href="#escalier">a staircase to climb</a>, which you will see further on.</p>
+<p>Remember <a href="../chapitre7/">chapter 7</a>: the program played badly, and the mistake could be anywhere. From now on, if the test of the rules passes and that of the search fails, we know where to look.</p>
+<figure><svg id="plan" class="fig" viewBox="0 0 720 330" role="img" aria-label="The mcts package and the tictactoe package both use decision, which contains the questions. No arrow connects mcts and tictactoe. The main program uses all three."></svg>
+<figcaption>An arrow means "uses". Between the engine and tic-tac-toe, there is none, in either direction.</figcaption></figure>
+<p>The main program, <code>main</code>, is the only one that knows both. It gives a board to the engine. The engine gives it back a situation, and it is up to the main program to read a board in it.</p>
+<p>This is not a mere promise on our part. In the Go language, each file starts with the list of the packages it uses, and Go can give it to us. Let's ask it about the engine:</p>
+<div class="src out"><pre><code>$ go list -f '{{join .Imports "\n"}}' ./livre/chapitre08/mcts
+github.com/owulveryck/alphazego/livre/chapitre08/decision
+math
+math/rand</code></pre></div>
+<p>Questions, calculations and chance. No tic-tac-toe. And if someone absent-mindedly wrote <code>Board</code> in the engine, the program would no longer compile: Go would refuse a word it does not know.</p>
+
+<h2 id="preuve">The proof that nothing has changed</h2>
+<p>We have rewritten the four actions of the engine. It is the perfect moment to introduce a mistake without seeing it. So let's run the tests of chapters 6 and 7 again, with <strong>the same random draws</strong>: a computer does not really draw at random, it follows a list of numbers set at the start, which we can ask for again, identical.</p>
+<table class="num"><thead><tr><th>Test</th><th>Before</th><th>Now</th></tr></thead><tbody>
+<tr><td>Against random play, 10 trials: games won out of 1,000</td><td>811</td><td>811</td></tr>
+<tr><td>Against random play, 1,000 trials</td><td>956</td><td>956</td></tr>
+<tr><td>The referee's exam, 30 trials: grade out of 100</td><td>92.9</td><td>92.9</td></tr>
+<tr><td>The referee's exam, 1,000 trials</td><td>99.7</td><td>99.7</td></tr></tbody></table>
+<p><em>Close</em> results would have proved nothing: chance could have hidden a small fault. Results that are <strong>identical, to the last digit</strong>, are much harder to obtain by luck. The full list is in the "Try it" section.</p>
+<h3>The price of abstraction</h3>
+<p>The results are the same, but the program has become slower. On our machine, 1,000 trials from an empty board used to take 5 to 7 thousandths of a second. They now take 12 to 16, about twice as long. Why?</p>
+<p>It is not because of the splitting. Putting code away in folders does not slow it down. The cause is the <strong>abstraction</strong>: the engine no longer speaks of tic-tac-toe, it speaks of situations in general. That is what we wanted. But by forgetting tic-tac-toe, it has also forgotten its shortcuts.</p>
+<p>Let's look at one precise moment: during the third action, finish at random, the engine has to play <strong>one</strong> move on an empty board, drawn at random.</p>
+<figure><svg id="prix" class="fig" viewBox="0 0 720 388" role="img" aria-label="Before: the engine receives nine square numbers, draws 5, and a single board is built. Now: nine boards are built, the engine keeps one and throws the other eight away."></svg>
+<figcaption>The same random move, a cross in 5. At the top, one board built. At the bottom, nine.</figcaption></figure>
+<p><strong>Before</strong>, the engine asked: "which squares are free?". Tic-tac-toe answered with nine numbers. The engine drew one of them, for example 5, and then asked for the board with a cross in 5. A single board was built.</p>
+<p><strong>Now</strong>, the engine is no longer allowed to speak of squares, since a bike has none. It asks: "what are the next situations?". Tic-tac-toe has to answer with whole boards. As it does not know which one will be drawn, it builds all nine of them. The engine keeps one. The other eight will have been of no use.</p>
+<p>And building a board takes time: the nine squares have to be copied, then the mark put down.</p>
+<p>The same waste happens in the first action, go down. There, the engine asks how many choices are possible, and tic-tac-toe builds all the boards, only for them to be counted. In all, for these 1,000 trials, the engine used to build 5,309 boards. It now builds 46,942.</p>
+<p>It is a trade. We lose a few thousandths of a second, and we gain an engine that accepts other problems than tic-tac-toe. Here, it is well worth it.</p>
+<p>And what if, one day, it became too slow? It would not be up to the engine to deal with it. It does not know what a board is, so it cannot know how to save on them. <strong>It is the responsibility of the implementation of the game</strong>: it alone knows how its situations are stored in the memory of the computer.</p>
+<p>For example, tic-tac-toe could keep in memory the nine boards already built, and hand them over again the next time, instead of making them again<sup><a href="#n1" id="r1">1</a></sup>. The engine would not even notice: it would ask the same questions, and receive the same answers.</p>
+
+<h2 id="escalier">The same engine, another game</h2>
+<p>We have paid the price of abstraction. Let's now see whether it works. The proof is still missing: the engine no longer speaks of tic-tac-toe, but it has only ever played tic-tac-toe.</p>
+<p>So the real test is to hand it <strong>another game</strong>. The rule is simple: we are not allowed to change a single line of the engine. If it works, we will have seen the full power of the idea. For each new problem, all that will be left is to describe the problem. The search is already written.</p>
+<p>Let's choose a game without a board or squares. A staircase has ten steps. Two people climb it together, and each in turn decides to go up <strong>one or two steps</strong>. The one who reaches the tenth wins.</p>
+<p>To hand it to the engine, we only have to answer the questions. Here are two of them:</p>
+<div class="src" data-go><pre><code>func (s stairs) PossibleMoves() (moves []decision.State) {
+	for up := 1; up &lt;= 2 &amp;&amp; s.step+up &lt;= 10; up++ {
+		moves = append(moves, stairs{s.step + up, 3 - s.who})
+	}
+	return moves
+}
+
+func (s stairs) Evaluate() decision.ActorID {
+	if s.step == 10 {
+		return 3 - s.who
+	}
+	return decision.Undecided
+}</code></pre></div>
+<p><code>step</code> is the step we are on, and <code>who</code> the number of the one whose turn it is. <code>3 - s.who</code> stands for the other: if it is 1's turn, the other is 2, and vice versa. So at the top of the stairs, the winner is the one who has just climbed.</p>
+<p>With the other two answers, the whole game fits in about twenty lines, and <strong>we have not touched the engine</strong>. And it plays well: at the foot of the stairs, only one first choice makes victory certain, and 1,000 trials are enough for it to find it. Nobody told it. The abstraction works.</p>
+<p>Your turn to challenge it. You start, and you can be sure to win.</p>
+<figure class="panel" id="marches"><p id="etat" class="say" style="min-height:1.4em" aria-live="polite"></p><svg id="esc" viewBox="0 0 720 250" style="display:block;width:100%;max-width:46rem;height:auto;margin:auto" role="img" aria-label="A staircase of ten steps"></svg>
+<div class="ctl"><button id="m1" type="button" class="main">Go up one step</button><button id="m2" type="button" class="main">Go up two</button><button id="neuf" type="button">New game</button><label for="car"><input type="checkbox" id="car">See the engine's notebook</label></div><p id="lignes" style="margin:12px 0 0;min-height:1.6em"></p>
+<figcaption>In pink, your steps. In purple, those of the engine, which makes 1,000 trials before each choice.</figcaption></figure>
+<details><summary>The secret of the staircase</summary><p>Always leave the other side a number of steps that is a multiple of three: 9, then 6, then 3. If they go up one step, go up two. If they go up two, go up one. So at the start, go up a single step. Nobody gave this secret to the engine. Yet, placed at the start, it devotes 945 trials out of 1,000 to this choice, and only 55 to the other.</p></details>
+
+<p class="keep">A problem that can answer these questions can be handed to the engine. It has nothing else to know about it, and vice versa.</p>
+
+<h2 id="suite">Toward chapter 9: a trace that resists</h2>
+<p>The engine no longer contains a word of tic-tac-toe. But read the fourth action again, the one that goes back up with the result:</p>
+<div class="src" data-go><pre><code>case 3 - n.State.CurrentActor(): // the other one: who has just acted
+	n.Wins++</code></pre></div>
+<p>To know who made a choice, the engine looks at whose turn it is, and deduces that the other one has just acted. In tic-tac-toe and on the staircase, it is always true. All our tests confirm it.</p>
+<p>But there are two assumptions in this small calculation. Did you find them? In chapter 9, we will catch them out, with a tic-tac-toe that is barely modified.</p>
+
+<h2 id="tester">Try it</h2>
+<h3>Running the program</h3>
+<p>The program now has several folders. The simplest is to get the whole project, with <a href="https://git-scm.com/">Git</a> and <a href="https://go.dev/dl/">Go</a> 1.26 or later:</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre08</code></pre></div>
+<p>You play the crosses, and the engine replies. To run all the tests again, add <code>-check</code>. Allow less than a minute. In the project, the program and its comments are in French; here, they are translated:</p>
+<div class="src out"><pre><code>$ go run ./livre/chapitre08 -check
+Out of 1000 games against random play:
+trials      won   drawn     lost
+     1      596      48      356
+    10      811      56      133
+   100      927      53       20
+  1000      956      44        0
+
+The referee&#x27;s exam, on 3191 boards:
+trials  out of 100
+    10          81.1
+    30          92.9
+   100          97.1
+   300          99.0
+  1000          99.7</code></pre></div>
+<details><summary>The full engine, <code>mcts/mcts.go</code></summary><div class="src"><pre><code>// Package mcts contains the engine of chapter 6, without a word of tic-tac-toe: it
+// only knows the questions of the decision package.
+package mcts
+
+import (
+	"math"
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre08/decision"
+)
+
+// Node is a line of a notebook: what happened to us when arriving in a
+// situation.
+type Node struct {
+	State    decision.State // the situation this choice leads to
+	Visits   float64        // number of trials that went through here, for example 10
+	Wins     float64        // the points of the one who made this choice
+	parent   *Node          // the previous line
+	children []*Node        // the notebook that follows: one line per choice tried
+}
+
+// ucb1 is the score of chapter 3: the average, plus a bonus for doubt.
+func ucb1(n *Node) float64 {
+	return n.Wins/n.Visits + math.Sqrt2*math.Sqrt(math.Log(n.parent.Visits)/n.Visits)
+}
+
+// descend follows the best scores, as long as every choice has already been tried.
+func descend(n *Node) *Node {
+	for len(n.children) &gt; 0 &amp;&amp; len(n.children) == len(n.State.PossibleMoves()) {
+		best := n.children[0]
+		for _, child := range n.children {
+			if ucb1(child) &gt; ucb1(best) {
+				best = child
+			}
+		}
+		n = best
+	}
+	return n
+}
+
+// expand adds a line to the notebook for the first choice never tried.
+func expand(n *Node) *Node {
+	moves := n.State.PossibleMoves()
+	if len(moves) == 0 {
+		return n // it is over
+	}
+	next := moves[len(n.children)]
+	child := &amp;Node{
+		State:  next,
+		parent: n,
+	}
+	n.children = append(n.children, child)
+	return child
+}
+
+// simulate finishes at random, without writing anything, and returns the result.
+func simulate(s decision.State, rng *rand.Rand) decision.ActorID {
+	for moves := s.PossibleMoves(); len(moves) &gt; 0; moves = s.PossibleMoves() {
+		s = moves[rng.Intn(len(moves))]
+	}
+	return s.Evaluate()
+}
+
+// backpropagate goes back up to the start. Each line counts one more trial, and the
+// points of the one who made this choice.
+func backpropagate(n *Node, result decision.ActorID) {
+	for ; n != nil; n = n.parent {
+		n.Visits++
+		switch result {
+		case 3 - n.State.CurrentActor(): // the other one: who has just acted
+			n.Wins++
+		case decision.Stalemate: // a draw
+			n.Wins += 0.5
+		}
+	}
+}
+
+// Search makes trials from a situation, and returns the first page of the
+// notebook.
+func Search(s decision.State, trials int, rng *rand.Rand) *Node {
+	root := &amp;Node{State: s}
+	for range trials {
+		n := expand(descend(root))
+		backpropagate(n, simulate(n.State, rng))
+	}
+	return root
+}
+
+// Best returns the choice tried the most. In case of a tie, the first one.
+func (n *Node) Best() *Node {
+	best := n.children[0]
+	for _, child := range n.children {
+		if child.Visits &gt; best.Visits {
+			best = child
+		}
+	}
+	return best
+}
+
+// Children returns the first page of the notebook: one line per choice tried.
+func (n *Node) Children() []*Node {
+	return n.children
+}</code></pre></div></details>
+<details><summary>The rules and their answers, <code>tictactoe/tictactoe.go</code></summary><div class="src"><pre><code>// Package tictactoe contains the rules of tic-tac-toe, those of chapter 5, and their
+// answers to the questions of the decision package. It does not know that an engine
+// exists.
+package tictactoe
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/owulveryck/alphazego/livre/chapitre08/decision"
+)
+
+// Player is a player, or nobody.
+type Player int
+
+const (
+	Nobody Player = 0 // nobody: an empty square, or a game without a winner
+	Cross  Player = 1 // the crosses, who start
+	Circle Player = 2 // the circles
+)
+
+// String gives the mark of the player, as written on the board.
+func (p Player) String() string {
+	return [...]string{".", "X", "O"}[p]
+}
+
+// opponent returns the other player.
+func (p Player) opponent() Player {
+	if p == Cross {
+		return Circle
+	}
+	return Cross
+}
+
+// Board is a sheet of paper: the nine squares, and whose turn it is. The squares
+// go from 0 to 8, from left to right, then from top to bottom.
+type Board struct {
+	cells [9]Player
+	next  Player
+}
+
+// NewBoard returns an empty sheet. The crosses start.
+func NewBoard() Board {
+	return Board{next: Cross}
+}
+
+// lines gives the eight ways to line up three marks.
+var lines = [8][3]int{
+	{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, // the rows
+	{0, 3, 6}, {1, 4, 7}, {2, 5, 8}, // the columns
+	{0, 4, 8}, {2, 4, 6}, // the diagonals
+}
+
+// Winner answers "who has won?": the player who lined up three marks, or nobody.
+func (b Board) Winner() Player {
+	for _, l := range lines {
+		p := b.cells[l[0]]
+		if p != Nobody &amp;&amp; p == b.cells[l[1]] &amp;&amp; p == b.cells[l[2]] {
+			return p
+		}
+	}
+	return Nobody
+}
+
+// Over answers "is the game over?": yes if someone has won, or if no empty square
+// is left.
+func (b Board) Over() bool {
+	return b.Winner() != Nobody || !slices.Contains(b.cells[:], Nobody)
+}
+
+// Moves answers "which moves are allowed?": the empty squares, or none if the game
+// is over.
+func (b Board) Moves() []int {
+	var moves []int
+	if b.Over() {
+		return moves
+	}
+	for cell, p := range b.cells {
+		if p == Nobody {
+			moves = append(moves, cell)
+		}
+	}
+	return moves
+}
+
+// Play plays in a square, and returns the board that follows. Go passes b as a
+// copy: the original board does not change.
+func (b Board) Play(cell int) Board {
+	b.cells[cell] = b.next
+	b.next = b.next.opponent()
+	return b
+}
+
+// String draws the board. An empty square shows its number, from 1 to 9.
+func (b Board) String() string {
+	var s strings.Builder
+	for cell, p := range b.cells {
+		if p == Nobody {
+			fmt.Fprintf(&amp;s, " %d", cell+1)
+		} else {
+			fmt.Fprintf(&amp;s, " %s", p)
+		}
+		if cell%3 == 2 {
+			fmt.Fprintln(&amp;s)
+		}
+	}
+	return s.String()
+}
+
+// The answers to the four questions.
+
+// CurrentActor answers "who has to act?": 1 for the crosses, 2 for the circles.
+func (b Board) CurrentActor() decision.ActorID {
+	return decision.ActorID(b.next)
+}
+
+// PossibleMoves answers "what can they do?": one board per allowed move.
+func (b Board) PossibleMoves() []decision.State {
+	var states []decision.State
+	for _, cell := range b.Moves() {
+		states = append(states, b.Play(cell))
+	}
+	return states
+}
+
+// Evaluate answers "is it over, and what was gained?".
+func (b Board) Evaluate() decision.ActorID {
+	if !b.Over() {
+		return decision.Undecided
+	}
+	if b.Winner() == Nobody {
+		return decision.Stalemate
+	}
+	return decision.ActorID(b.Winner())
+}
+
+// ID answers "where are we?": the nine squares and the turn, for example
+// "X...O.... X".
+func (b Board) ID() string {
+	var s strings.Builder
+	for _, p := range b.cells {
+		s.WriteString(p.String())
+	}
+	return s.String() + " " + b.next.String()
+}</code></pre></div></details>
+<details><summary>The staircase, in the test of the engine, <code>mcts/mcts_test.go</code></summary><div class="src"><pre><code>package mcts
+
+import (
+	"fmt"
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre08/decision"
+)
+
+// stairs is a problem that is nothing like a board: two people climb a staircase of
+// ten steps, one or two at a time. The one who reaches the top wins.
+type stairs struct {
+	step int
+	who  decision.ActorID
+}
+
+func (s stairs) CurrentActor() decision.ActorID { return s.who }
+
+func (s stairs) PossibleMoves() (moves []decision.State) {
+	for up := 1; up &lt;= 2 &amp;&amp; s.step+up &lt;= 10; up++ {
+		moves = append(moves, stairs{s.step + up, 3 - s.who})
+	}
+	return moves
+}
+
+func (s stairs) Evaluate() decision.ActorID {
+	if s.step == 10 {
+		return 3 - s.who
+	}
+	return decision.Undecided
+}
+
+func (s stairs) ID() string { return fmt.Sprint(s.step, s.who) }
+
+// The same engine plays another game, unchanged. The right move is to go up one
+// step: nine are left, and we can always leave a multiple of three to the other
+// side.
+func ExampleSearch() {
+	root := Search(stairs{who: 1}, 1000, rand.New(rand.NewSource(1)))
+	fmt.Println("lines of the notebook:", len(root.Children()))
+	fmt.Println("step advised:", root.Best().State.(stairs).step)
+	// Output:
+	// lines of the notebook: 2
+	// step advised: 1
+}</code></pre></div></details>
+<h3>Guess, then check</h3>
+<p>The first three experiments are made in <code>mcts/mcts_test.go</code>. Then run <code>go test ./livre/chapitre08/mcts</code>: if the answer has changed, the test fails and shows it to you.</p>
+<table class="stack"><thead><tr><th>The question</th><th>What to change</th><th>The answer</th></tr></thead><tbody>
+<tr><td>What if we could go up by as many as three steps?</td><td>Write <code>up &lt;= 3</code></td><td>The engine goes up two steps. We now have to leave a multiple of four, so 8.</td></tr>
+<tr><td>What if the staircase had eleven steps?</td><td>Replace both <code>10</code> with <code>11</code></td><td>The engine goes up two steps: 9 are left.</td></tr>
+<tr><td>And nine steps?</td><td>Replace both <code>10</code> with <code>9</code></td><td>A multiple of three is already left: the one who starts has lost in advance. The test still passes, because the engine still advises one step. But it no longer has a preference: 511 trials against 489, and 10% of the points on each side. Print <code>root.Best().Visits</code> to see it.</td></tr>
+<tr><td>What if tic-tac-toe answered wrongly?</td><td>In <code>tictactoe.go</code>, on a draw, return <code>decision.Undecided</code>. Then run <code>-check</code></td><td>The grade with 1,000 trials goes from 99.7 to 93.1. The engine is correct, but it believes what it is told.</td></tr></tbody></table>
+<p>The last line deserves a pause. By separating the two, we have also separated the responsibilities: <strong>a good engine does not correct a bad description of the problem</strong>. This book will meet other examples of it.</p>
+<h3>To read in the documentation</h3>
+<ul><li><a href="../../explanation/framework-generique.html">A generic decision framework</a>, with examples beyond games</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State">The <code>State</code> interface</a> of the real project</li><li><a href="../../reference/glossaire.html">The words of the project</a></li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">The real project offers another way: an optional question, "just give me one continuation, at random". A game that can answer it only builds one situation instead of all of them. It is the <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/decision#RandomMover"><code>RandomMover</code></a> interface. A problem may answer it or not: if it does not, the engine asks for all the continuations, as here. I made this separation in the real project on April 1, 2026, with commit <a href="https://github.com/owulveryck/alphazego/commit/46f9ef2"><code>46f9ef2</code></a>. <a href="#r1" aria-label="Back to the text, note 1">Back</a></li>
+</ol>
+<nav class="suite" aria-label="Nearby pages"><p>Previous<br><a href="../partie4/">Part IV: The abstraction</a></p><p>Next<br><a href="../chapitre9/">Chapter 9. Who decides?</a></p></nav>
+<p class="licence">Text and figures: Olivier Wulveryck, under the <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.en">Creative Commons BY-SA 4.0</a> license. Programs: <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a> license.</p>
+</main><script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('en-US'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['nobody','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Square ${i+1}: ${c[i]?NOM[c[i]]:'empty'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// en haut : le moteur, quatre questions, le morpion
+{let s=`<path d="M0 234h1200v16H0z" fill="${PL}"/><rect x="60" y="34" width="250" height="200" rx="14" fill="${PL}"/>`;
+const N=[[185,74],[120,128],[185,128],[250,128],[96,182],[144,182],[185,182],[250,182]];[[0,1],[0,2],[0,3],[1,4],[1,5],[2,6],[3,7]].forEach(([a,b])=>s+=`<path d="M${N[a]}L${N[b]}" stroke="${[2,6].includes(b)?'#ffd02e':'#fff'}" stroke-width="${[2,6].includes(b)?6:3}"/>`);
+N.forEach(([x,y],i)=>s+=`<circle cx="${x}" cy="${y}" r="12" fill="${[0,2,6].includes(i)?'#ffd02e':'#fff'}"/>`);s+=gab(185,222,'the engine',22,800,'#fff','middle');
+['Where are we?','Who has to act?','What can they do?','Is it over? Who wins?'].forEach((t,i)=>{const y=52+i*46;s+=`<path d="M310 ${y}H890" stroke="${PL}" stroke-width="4"/><rect x="${600-150}" y="${y-19}" width="300" height="38" rx="19" fill="#fff" stroke="${PL}" stroke-width="3"/>`+gab(600,y+7,t,21,600,PL,'middle')+`<circle cx="312" cy="${y}" r="8" fill="${RO}"/><circle cx="888" cy="${y}" r="8" fill="${RO}"/>`});
+$('haut').innerHTML=s+`<rect x="890" y="34" width="250" height="200" fill="#fff"/>`+plate(948,50,134,from('XX..O....'),{w:3})+gab(1015,220,'tic-tac-toe',22,800,PL,'middle')}
+// la chasse : les mots du morpion, et la question derrière
+{const Q=['Where are we?','Who has to act?','What can they do?','Is it over?','What was gained?'];
+const W=[['n.board.Moves()','n.State.PossibleMoves()',[2],'The engine does not care about squares: it counts what is left to try.'],
+['n.board.Play(cell)','moves[len(n.children)]',[2],'No need to know how to play in a square: the problem directly gives the next situation.'],
+['n.board.next','n.State.CurrentActor()',[1],'It wants to know whose turn it is, to count the points of the right person.'],
+['b.Play(moves[at random])','moves[at random]',[2],'One possible continuation, drawn at random. Whether it is a board does not matter.'],
+['b.Winner()','s.Evaluate()',[3,4],'It is over: who has won? Three in a row or a good deal, the engine sees no difference.'],
+['Nobody','decision.Stalemate',[4],'Nobody has won. It happens outside tic-tac-toe too.']];let F=[],d='Six words to find.';
+const m=i=>`<button type="button" data-i="${i}"${F.includes(i)?' class="ok"':''}>${W[i][F.includes(i)?1:0]}</button>`;
+const show=()=>{$('code').innerHTML=`<h4>1. Go down</h4>for len(n.children) == len(${m(0)})\n<h4>2. Open a line</h4>situation: ${m(1)}\nwhose:     ${m(2)}\n<h4>3. Finish at random</h4>${F.includes(3)?'s':'b'} = ${m(3)}\nreturn ${m(4)}\n<h4>4. Go back up</h4>case ${m(5)}:  half a point`;
+const ok=new Set(F.flatMap(i=>W[i][2]));$('quest').innerHTML=Q.map((q,i)=>`<li${ok.has(i)?' class="ok"':''}>${q}</li>`).join('');$('dit').textContent=F.length==6&&d==''?'Not a word of tic-tac-toe left in the engine.':d;$('tout').disabled=F.length==6;$('reco').disabled=!F.length};
+$('code').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(!F.includes(i))F.push(i);d=W[i][3];show();$('code').querySelector(`[data-i="${i}"]`).focus()};
+$('tout').onclick=()=>{F=[0,1,2,3,4,5];d='';show()};$('reco').onclick=()=>{F=[];d='Six words to find.';show()};show()}
+// les packages
+{const B=(x,y,w,t,u,c,f)=>`<rect x="${x}" y="${y}" width="${w}" height="74" rx="12" fill="${c}"/>`+gab(x+w/2,y+32,t,21,800,f,'middle')+gab(x+w/2,y+58,u,17,600,f,'middle');
+$('plan').innerHTML=B(270,8,180,'main','connects the two',PL,'#fff')+B(20,128,220,'mcts','the search',VI,'#fff')+B(480,128,220,'tictactoe','the rules',RO,'#fff')+B(255,248,210,'decision','the questions','#ffd02e',PL)
++arrow(268,60,160,122)+arrow(452,60,560,122)+arrow(360,86,360,242)+arrow(170,206,250,268)+arrow(550,206,470,268)}
+// le prix de l'abstraction : un plateau construit, ou neuf
+{const v=Array(9).fill(0),x=i=>4+i*80,un=i=>{const c=v.slice();c[i]=1;return c};let s=T(4,22,'Before: nine numbers, then one board');
+for(let i=0;i<9;i++)s+=`<rect x="${x(i)+12}" y="40" width="48" height="44" rx="10" fill="${i==4?'#ffd02e':'#fffdf3'}" stroke="${PL}" stroke-width="2.5"/><text x="${x(i)+36}" y="70" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="23" fill="${PL}">${i+1}</text>`;
+s+=`<path d="M${x(4)+36} 90v18m-7-8l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+plate(x(4),116,72,un(4))+T(4,246,'Now: nine boards, eight of them for nothing');
+for(let i=0;i<9;i++)s+=`<g${i==4?'':' opacity=".55"'}>${plate(x(i),266,72,un(i),{w:2})}</g>`+(i==4?`<rect x="${x(i)-4}" y="262" width="80" height="80" rx="6" fill="none" stroke="#ffd02e" stroke-width="6"/>`:'')+T(x(i)+36,372,i==4?'kept':'unused',mid);$('prix').innerHTML=s}
+// un moteur qui ne connaît que les questions
+const Moteur=(s,trials)=>{const N=(s,up)=>({s,up,v:0,w:0,k:[],m:s.moves()}),root=N(s,null);for(let t=0;t<trials;t++){let n=root;
+while(n.k.length&&n.k.length==n.m.length){let b=null,top=-1;for(const k of n.k){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(n.v)/k.v);if(u>top){top=u;b=k}}n=b}
+if(n.m.length){const k=N(n.m[n.k.length],n);n.k.push(k);n=k}let e=n.s;for(let m=e.moves();m.length;m=e.moves())e=m[Math.floor(Math.random()*m.length)];const g=e.result();
+for(;n;n=n.up){n.v++;if(g==3-n.s.who)n.w++;else if(g==-1)n.w+=.5}}return root};
+// l'escalier
+{const E=(step,who)=>({step,who,moves:()=>[1,2].filter(u=>step+u<=10).map(u=>E(step+u,3-who)),result:()=>step==10?3-who:0});
+let H=[[0,0]],car=false,t=0;const cur=()=>H[H.length-1][0],X=i=>40+i*62,Y=i=>226-i*18;
+const show=()=>{const p=cur(),fini=p==10,moi=H[H.length-1][1]!=1;let s='';for(let i=0;i<=10;i++)s+=`<rect x="${X(i)-29}" y="${Y(i)}" width="60" height="${244-Y(i)}" fill="${i==10?'#ffd02e':'var(--bg,#fff)'}" stroke="currentColor" stroke-width="2.5"/>`+(i?`<text x="${X(i)}" y="${Y(i)+17}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="600" font-size="15" fill="${i==10?PL:'currentColor'}">${i}</text>`:'');
+H.slice(1).forEach(([a,w],i)=>{const b=H[i][0],c=w==1?'var(--rose)':'var(--avg)',m=(X(a)+X(b))/2;s+=`<path d="M${X(b)} ${Y(b)-14}Q${m} ${Y(a)-52} ${X(a)} ${Y(a)-16}" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>`});
+s+=`<circle cx="${X(p)}" cy="${Y(p)-14}" r="12" fill="${H.length<2?'currentColor':H[H.length-1][1]==1?'var(--rose)':'var(--avg)'}"/>`;$('esc').innerHTML=s;
+$('etat').textContent=fini?(moi?'The engine has reached the top: it wins.':'You are at the top: you win!'):moi?`Step ${p}. Your turn.`:`Step ${p}. The engine is thinking.`;
+$('m1').disabled=!moi||fini;$('m2').disabled=!moi||p>8;$('car').checked=car;
+if(!car)$('lignes').textContent='';else if(fini||!moi)$('lignes').textContent=fini?'The game is over.':'';else{const r=Moteur(E(p,1),1000);$('lignes').textContent='In your place, it would try: '+r.k.map(k=>`${k.s.step-p} step${k.s.step-p>1?'s':''}, ${k.v} trials (${Math.round(100*k.w/k.v)}% of the points)`).join('; ')+'.'}};
+const rep=()=>{if(cur()<10&&H[H.length-1][1]==1){const r=Moteur(E(cur(),2),1000);H.push([r.k.reduce((a,b)=>b.v>a.v?b:a).s.step,2])}show()};
+const go=u=>{H.push([cur()+u,1]);show();clearTimeout(t);t=setTimeout(rep,500)};$('m1').onclick=()=>go(1);$('m2').onclick=()=>go(2);$('neuf').onclick=()=>{clearTimeout(t);H=[[0,0]];show()};$('car').onchange=e=>{car=e.target.checked;show()};
+show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',()=>{getSelection().selectAllChildren(e);b.textContent='Selected'});c.append(b)}
+}
+</script></body></html>
