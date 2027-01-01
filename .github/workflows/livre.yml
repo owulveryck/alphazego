@@ -1,0 +1,104 @@
+# Fabrique le livre (PDF et EPUB, en français et en anglais) et le joint à la release du tag.
+#
+# Les outils sont dans le dépôt privé owulveryck/livre-alphazego, lu avec une clé de
+# déploiement en lecture seule : le secret LIVRE_DEPLOY_KEY.
+# Lancé à la main (workflow_dispatch) sur une branche, il fabrique le livre sans rien publier.
+name: Livre
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  fabrique:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Debian 12 : les versions de pandoc et de TeX Live avec lesquelles le livre est mis au point.
+    container: node:24-bookworm
+    env:
+      LANG: C.UTF-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+    # Les deux dépôts côte à côte, comme l'attend le Makefile du livre.
+    - name: Texte du livre
+      uses: actions/checkout@v7
+      with:
+        path: alphazego
+        persist-credentials: false
+
+    - name: Outils de fabrication
+      uses: actions/checkout@v7
+      with:
+        repository: owulveryck/livre-alphazego
+        ssh-key: ${{ secrets.LIVRE_DEPLOY_KEY }}
+        path: livre-alphazego
+        persist-credentials: false
+
+    - name: Installer pandoc et LaTeX
+      run: |
+        apt-get update
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          make pandoc latexmk imagemagick poppler-utils ghostscript unzip epubcheck \
+          texlive-luatex texlive-latex-extra texlive-pictures texlive-lang-french \
+          texlive-extra-utils fonts-texgyre fonts-dejavu-core
+
+    - name: Installer le navigateur
+      working-directory: livre-alphazego
+      run: |
+        make node_modules/.pret
+        npx playwright install-deps chromium
+
+    - name: Fabriquer le livre
+      working-directory: livre-alphazego
+      run: |
+        # Sans cela, git refuse de lire le dépôt dans le conteneur, et la page de licence
+        # annoncerait « avec des modifications locales » au lieu du commit.
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/alphazego"
+        make -j4 pdf epub
+
+    - name: Journaux LaTeX, en cas d'échec
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: journaux
+        path: livre-alphazego/build/*/*.log
+        if-no-files-found: ignore
+
+    - name: Garder le livre
+      uses: actions/upload-artifact@v7
+      with:
+        name: livre
+        path: |
+          livre-alphazego/*.pdf
+          livre-alphazego/*.epub
+        if-no-files-found: error
+
+  publie:
+    if: github.ref_type == 'tag'
+    needs: fabrique
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: livre
+        path: livre
+
+    - name: Joindre le livre à la release
+      run: |
+        # La release existe déjà si le tag a été créé depuis la page Releases, ou si l'on relance.
+        gh release view "$TAG" >/dev/null 2>&1 ||
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+        gh release upload "$TAG" livre/* --clobber
