@@ -62,6 +62,10 @@ Une partie finie au hasard, pour se faire une idée d'une situation. **Par exemp
 
 Celui à qui la recherche demande ce que vaut une situation, au lieu de finir la partie au hasard. **Par exemple**, devant un puzzle à moitié rangé, il dit « tu chauffes ». Ce peut être un calcul écrit à la main, ou un réseau de neurones. Dans le code : [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
 
+### Heuristique
+
+Un avis simple, écrit à la main, qui donne une bonne idée sans être une certitude. **Par exemple**, au taquin, compter les nombres déjà à leur place. Une heuristique raisonnable peut pourtant égarer la recherche, si elle se trompe toujours dans le même sens. [Le chapitre 12 du livre](../livre/chapitre12/index.html) le montre, et [Wikipédia](https://fr.wikipedia.org/wiki/Heuristique) donne d'autres exemples.
+
 ### Récompense rare
 
 Quand presque aucun essai n'arrive à un résultat dont on puisse apprendre. **Par exemple**, un puzzle à 16 coups de la solution : un essai au hasard sur 8 000 environ le range. La recherche avance alors dans le noir. [Le chapitre 10 du livre](../livre/chapitre10/index.html).

@@ -29,6 +29,37 @@ func Share(trials int) {
 	fmt.Println("Choix :", root.Best().State)
 }
 
+// counter transmet les questions du moteur à un évaluateur, et compte au passage les
+// essais qui arrivent à une fin.
+type counter struct {
+	mcts.Evaluator
+	ends int
+}
+
+// Values compte, puis laisse l'évaluateur répondre.
+func (c *counter) Values(s decision.State) map[decision.ActorID]float64 {
+	if s.Evaluate() != decision.Undecided {
+		c.ends++
+	}
+	return c.Evaluator.Values(s)
+}
+
+// Ends compte les essais qui arrivent à une fin, au partage, puis sur cent taquins,
+// avec un avis qui répond « je ne sais pas » tant que ce n'est pas fini.
+func Ends(t Table, distance, trials int, seed int64) {
+	deal := &counter{Evaluator: Money{}}
+	mcts.Search(sharing.New(1), 10000, deal)
+
+	unknown := &counter{Evaluator: Glance(func(taquin.Puzzle) float64 { return 0.5 })}
+	rng := rand.New(rand.NewSource(seed))
+	for range 100 {
+		mcts.Search(t.Pick(distance, rng), trials, unknown)
+	}
+	fmt.Println("Essais arrivés à une fin :")
+	fmt.Printf("partage                   %6d sur %d\n", deal.ends, 10000)
+	fmt.Printf("cent taquins, à %2d coups  %6d sur %d\n", distance, unknown.ends, 100*trials)
+}
+
 // Solve laisse le moteur jouer jusqu'à la fin, et retourne le dernier puzzle.
 func Solve(p taquin.Puzzle, trials int, eval mcts.Evaluator) taquin.Puzzle {
 	for p.Evaluate() == decision.Undecided {
@@ -101,6 +132,9 @@ func main() {
 	}
 
 	t := NewTable(limit)
+	Ends(t, 16, *trials, *seed)
+	fmt.Println()
+
 	shaky := t.Shaky(8, rand.New(rand.NewSource(*seed)))
 	fmt.Println("Lequel de ces deux puzzles est le plus près ? Bonnes réponses sur 100 :")
 	for _, g := range []struct {
