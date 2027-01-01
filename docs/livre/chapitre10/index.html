@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Seul face au puzzle | AlphaZeGo</title>
+<meta name="description" content="Le moteur MCTS, sans une ligne changée, range un taquin, puis se perd quand la solution est loin. Pourquoi des essais au hasard ne suffisent pas, et ce qu'il faut à la place : un évaluateur.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre10/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie V, chapitre 10 (brouillon) · <a href="../../en/livre/chapitre10/" hreflang="en" lang="en">English</a></p>
+<h1>Seul face au puzzle</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> le moteur se débrouille avec une personne seule. Nous lui donnons un puzzle, sans changer une seule de ses lignes.</p>
+<p><b>À la fin du chapitre, vous aurez</b> un programme qui range les petits puzzles, et une mesure précise du moment où il se perd.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 250" role="img" aria-label="Quatre puzzles, de plus en plus loin d'être rangés. À 4 coups, un essai au hasard sur 9 réussit. À 8 coups, un sur 77. À 12 coups, un sur 700. À 16 coups, un sur 8 000."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#autre">Pourquoi</a><a href="#reponses">Décrire</a><a href="#brancher">Confier</a><a href="#marche">Mesurer</a><a href="#distance">La distance</a><a href="#sim">À vous</a><a href="#noir">Dans le noir</a><a href="#plus">Plus d'essais</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="autre">Une décision que l'on prend seul</h2>
+<p>Avant même d'écrire au vendeur du vélo, vous avez des choses à faire. Vendre votre ancien vélo, réunir la somme, trouver un jour pour aller sur place. Personne ne joue contre vous. Il faut seulement trouver <strong>dans quel ordre agir</strong>, et parfois défaire ce que l'on vient de faire : annuler un rendez-vous, pour en prendre un meilleur.</p>
+<p>Notre moteur sait-il aider dans ce cas ? Nous n'en savons rien. Jusqu'ici, nous ne lui avons confié que des jeux à deux, courts, où chacun joue contre l'autre. Or le <a href="../chapitre9/#lecon">chapitre 9</a> nous a laissé une règle : pour connaître les limites d'un programme, essayez-le sur un problème différent.</p>
+<p>Prenons donc un problème où l'on est seul, et où tout dépend de l'ordre des actions. Le plus simple est le <strong>taquin</strong>, que nous avons croisé au chapitre 1. C'est un puzzle : des cases numérotées dans un cadre, et un trou. On fait glisser une case dans le trou, puis une autre, jusqu'à remettre les nombres dans l'ordre.</p>
+<table class="stack"><thead><tr><th></th><th>Le morpion</th><th>Le taquin</th></tr></thead><tbody>
+<tr><td>Qui agit ?</td><td data-l="Le morpion">Deux joueurs</td><td data-l="Le taquin">Une seule personne</td></tr>
+<tr><td>Que peut-on perdre ?</td><td data-l="Le morpion">La partie</td><td data-l="Le taquin">Rien, sauf du temps</td></tr>
+<tr><td>Quand est-ce fini ?</td><td data-l="Le morpion">En neuf coups au plus</td><td data-l="Le taquin">Peut-être jamais</td></tr></tbody></table>
+<h3>Ce que nous allons faire</h3>
+<p><strong>Nous ne modifierons pas le moteur.</strong> Nous allons seulement lui donner un nouveau problème. Cela met deux choses à l'épreuve :</p>
+<ul><li><strong>notre interface <code>State</code></strong>, la liste des questions que le moteur pose à un problème, écrite au <a href="../chapitre8/">chapitre 8</a> et complétée au chapitre 9. Nous l'avons voulue générale, mais seuls des jeux à deux y ont répondu : le morpion, et le petit jeu de l'escalier. Peut-elle décrire un puzzle, où l'on est seul ?</li>
+<li><strong>le moteur</strong>. Une fois le puzzle décrit, sait-il le résoudre ?</li></ul>
+<p>Nous procéderons en quatre étapes :</p>
+<ol><li><strong>Décrire</strong> le taquin, en répondant aux questions de l'interface.</li>
+<li><strong>Confier</strong> ce problème au moteur. S'il l'accepte sans une question de plus, l'interface aura réussi son épreuve.</li>
+<li><strong>Mesurer</strong> combien de puzzles il range, et à partir de quand il n'y arrive plus.</li>
+<li><strong>Comprendre</strong> pourquoi il se perd, pour savoir ce qui lui manque.</li></ol>
+
+<h2 id="reponses">Décrire le taquin</h2>
+<p>Depuis le <a href="../chapitre8/#packages">chapitre 8</a>, notre programme est rangé dans trois packages, des dossiers de code qui portent chacun une seule idée : <code>decision</code> contient les questions, <code>mcts</code> le moteur qui les pose, et <code>tictactoe</code> le morpion qui y répond. Pour changer de problème, nous ajoutons un package à côté de celui du morpion : <code>taquin</code>. Les deux autres ne bougent pas.</p>
+<p>Il doit répondre aux questions de <code>State</code>, les mêmes que pour le morpion : où en est-on, qui doit agir, qui vient d'agir, que peut-on faire, est-ce fini ? Commençons par les deux qui parlent des personnes. Elles ont toujours la même réponse. Qui doit agir ? Moi. Qui vient d'agir ? Encore moi.</p>
+<div class="src" data-go><pre><code>func (p Puzzle) CurrentActor() decision.ActorID { return Solver }
+func (p Puzzle) PreviousActor() decision.ActorID { return Solver }</code></pre></div>
+<p><code>p</code> est le puzzle, et <code>Solver</code>, celui qui le résout, est l'acteur numéro 1. Il n'y en a pas d'autre. C'est ici que le chapitre 9 nous sert. L'ancien moteur devinait que « l'autre » venait d'agir : 3&nbsp;−&nbsp;1&nbsp;=&nbsp;2. Il aurait donné toutes les victoires à un acteur numéro 2, qui n'existe pas. Le nouveau pose la question, et reçoit la bonne réponse.</p>
+<p>« Que peut-on faire ? » est simple aussi : faire glisser une des cases voisines du trou. Il y en a deux, trois ou quatre.</p>
+<p>Reste « est-ce fini ? ». La première réponse est évidente : oui, si chaque nombre est à sa place. Mais elle ne suffit pas, car <strong>un taquin peut ne jamais finir</strong>. Au morpion, le plateau se remplit, et la partie s'arrête d'elle-même. Ici, on peut glisser une case à droite, puis à gauche, puis à droite, sans fin.</p>
+<p>Or le moteur a besoin que ses essais finissent. Pour chacun, il joue au hasard jusqu'au bout, puis il note le résultat. Si le bout n'arrive pas, il reste bloqué sur son premier essai.</p>
+<p>C'est donc à nous, qui décrivons le problème, de fixer une fin : <strong>au bout de 50 coups, on abandonne</strong>. Voici les deux réponses :</p>
+<div class="src" data-go><pre><code>func (p Puzzle) Evaluate() decision.ActorID {
+	switch {
+	case p.Solved():
+		return Solver
+	case p.played >= p.limit:
+		return decision.Stalemate
+	}
+	return decision.Undecided
+}</code></pre></div>
+<p><code>Solved</code> vérifie que tout est rangé : c'est gagné. Sinon, <code>played</code> compte les coups déjà joués, et <code>limit</code> est le nombre de coups permis, ici 50. S'ils sont épuisés, c'est fini aussi. Dans tous les autres cas, on continue : <code>Undecided</code>, rien n'est décidé.</p>
+<p>Un abandon n'a pas de gagnant. C'est donc <code>Stalemate</code>, que nous appelions « match nul ». Le mot est un peu étrange quand on est seul, mais pour le moteur il veut seulement dire : un demi-point.</p>
+
+<h2 id="brancher">Confier le taquin au moteur</h2>
+<p>Le problème est décrit. Voici tout ce qu'il faut pour résoudre un puzzle :</p>
+<div class="src" data-go><pre><code>func Solve(p taquin.Puzzle, trials int, rng *rand.Rand) taquin.Puzzle {
+	for p.Evaluate() == decision.Undecided {
+		p = mcts.Search(p, trials, rng).Best().State.(taquin.Puzzle)
+	}
+	return p
+}</code></pre></div>
+<p>Tant que le puzzle n'est ni rangé, ni abandonné, on recommence la même chose. La ligne du milieu se lit de gauche à droite. <code>Search</code> demande au moteur de faire ses essais depuis ce puzzle. <code>Best</code> prend le choix qu'il a le plus essayé. <code>State</code> est la situation où mène ce choix. Et <code>.(taquin.Puzzle)</code> précise que cette situation est un taquin : le moteur, lui, ne le sait pas.</p>
+<p>Le programme fonctionne, et <code>mcts</code> est <strong>le package du chapitre 9</strong>, resté dans son dossier. Nous ne l'avons ni modifié, ni recopié : nous l'utilisons.</p>
+<p><strong>L'interface <code>State</code> a donc réussi son épreuve.</strong> Elle est née d'un jeu à deux, et elle décrit une personne seule face à un puzzle, sans une question de plus. Un essai réussi ne prouve pas qu'elle convient à tous les problèmes. Mais c'est un bon signe, et le chapitre 11 la mettra de nouveau à l'épreuve, avec une négociation.</p>
+
+<h2 id="marche">Combien de puzzles range-t-il ?</h2>
+<p>Passons à la seconde épreuve, celle du moteur. Accepter un problème ne veut pas dire bien le résoudre. Pour le savoir, <strong>lançons le programme</strong> :</p>
+<div class="src"><pre><code>go run ./livre/chapitre10</code></pre></div>
+<p>Vous pouvez le faire aussi : la partie <a href="#tester">Pour tester</a>, en bas de page, explique comment l'installer. Sinon, lisez la suite, nous l'avons lancé pour vous.</p>
+<p>Chaque expérience se passe en deux temps, et ce n'est pas le même qui agit :</p>
+<ol><li><strong>Nous préparons le puzzle.</strong> Nous partons d'un puzzle rangé, et nous le mélangeons : nous faisons glisser des cases au hasard, 15, 40 ou 100 fois. Le moteur n'y participe pas.</li>
+<li><strong>Le moteur le range.</strong> Il reçoit le puzzle déjà mélangé, et cherche ses coups, avec la fonction <code>Solve</code> que nous venons d'écrire. Il a 50 coups au plus, et fait 2 000 essais avant chacun.</li></ol>
+<p>Pour ne pas les confondre, nous parlerons de <strong>glissements</strong> quand nous mélangeons, et de <strong>coups</strong> quand le moteur joue.</p>
+<p>Le programme recommence avec <strong>30 puzzles</strong>, et compte ceux que le moteur a rangés. Il le fait pour trois tailles de puzzle et trois mélanges, soit neuf expériences. Par exemple, la case « 23 sur 30 » se lit ainsi : nous avons mélangé 30 puzzles de 3 × 3, par 40 glissements chacun. Le moteur en a rangé 23, et en a abandonné 7.</p>
+<table class="num"><thead><tr><th>Rangés par le moteur</th><th>Après 15 glissements</th><th>Après 40 glissements</th><th>Après 100 glissements</th></tr></thead><tbody>
+<tr><td>3 × 2, 5 nombres</td><td>30&nbsp;sur&nbsp;30</td><td>30&nbsp;sur&nbsp;30</td><td>29&nbsp;sur&nbsp;30</td></tr><tr><td>3 × 3, 8 nombres</td><td>30&nbsp;sur&nbsp;30</td><td>23&nbsp;sur&nbsp;30</td><td>10&nbsp;sur&nbsp;30</td></tr><tr><td>5 × 5, 24 nombres</td><td>27&nbsp;sur&nbsp;30</td><td>6&nbsp;sur&nbsp;30</td><td>0&nbsp;sur&nbsp;30</td></tr></tbody></table>
+<p>Sur la première ligne, celle des plus petits puzzles, c'est une vraie réussite : 89 puzzles rangés sur 90. Personne n'a expliqué au moteur ce qu'est un nombre, ni qu'il faut parfois défaire pour mieux ranger.</p>
+<p>Plus on descend, et plus on va vers la droite, moins il réussit. La dernière case est un échec complet : aucun des 30 grands puzzles bien mélangés n'est rangé. Que s'est-il passé ?</p>
+
+<h2 id="distance">Ce qui compte, c'est la distance</h2>
+<p>Reprenons la case « 23 sur 30 » du tableau. Nous avons mélangé ces 30 puzzles de la même façon, par 40 glissements. Pourquoi le moteur en a-t-il rangé 23, et abandonné 7 ? En voici deux :</p>
+<figure><svg id="paire40" class="fig" viewBox="0 0 720 290" role="img" aria-label="Deux puzzles mélangés par 40 glissements. Celui de gauche se range en 2 coups, et le moteur l'a rangé. Celui de droite en demande 20, et le moteur l'a abandonné."></svg>
+<figcaption>Deux des 30 puzzles. En jaune, les nombres déjà à leur place.</figcaption></figure>
+<p>À gauche, il suffit de deux coups : le 5 monte, puis le 8 va à gauche. À droite, il en faut 20. Pourtant, nous avons fait 40 glissements pour chacun. C'est qu'en glissant au hasard, on revient souvent en arrière, et une partie du mélange s'annule. Le nombre de glissements dit donc ce que <em>nous</em> avons fait au puzzle. Il ne dit pas <strong>combien de coups il faut pour le ranger</strong>.</p>
+<p>C'est ce nombre qu'il nous faut. Appelons <strong>distance</strong> le plus petit nombre de coups pour ranger un puzzle : 2 à gauche, et 20 à droite. Pour le 3 × 3, on peut la calculer exactement. On part du puzzle rangé, et on note tous ceux que l'on atteint en un coup. De chacun, on fait un coup de plus, et on note les nouveaux. On recommence jusqu'à ne plus rien trouver. Il y a 181 440 puzzles, et le plus éloigné est à 31 coups<sup><a href="#n1" id="r1">1</a></sup>. C'est notre arbitre pour ce chapitre. Comme celui du <a href="../chapitre7/">chapitre 7</a>, il calcule tout, et connaît donc la bonne réponse. Le moteur, lui, n'y a pas accès.</p>
+<p>Mesurons ainsi nos 30 puzzles. Les 23 que le moteur a rangés étaient tous à 14 coups ou moins. Les 7 qu'il a abandonnés étaient tous à 16 coups ou plus. Voilà ce qui les sépare.</p>
+<p>Est-ce vrai en général ? Le programme que nous avons lancé fait une seconde série de mesures pour le savoir. Il donne au moteur 30 puzzles de chaque distance, et compte ceux qui sont rangés. Il mesure aussi la chance : sur 200 000 essais au hasard, combien tombent sur la solution ?</p>
+<figure><svg id="chute" class="fig" viewBox="0 0 720 420" role="img" aria-label="À distance 4 et 8, 30 puzzles rangés sur 30. À 12 : 27. À 16 : 9. À 20 et 24 : aucun. Essais au hasard qui réussissent : un sur 9, un sur 77, un sur 700, un sur 8 000, puis environ un sur 100 000."></svg>
+<figcaption>Une case par puzzle, sur le 3 × 3. En jaune, ceux que le moteur a rangés. À droite, un essai au hasard réussit une fois sur combien. Les deux dernières valeurs sont approximatives.</figcaption></figure>
+<p>Regardez la colonne de droite. <strong>À chaque fois que la solution s'éloigne de quatre coups, la chance de la trouver au hasard est divisée par dix environ.</strong> À distance 4, sur 2 000 essais, plus de 200 réussissent. À distance 12, trois. À distance 16, il n'y en a souvent aucun.</p>
+<p>C'est exactement là que le moteur se perd.</p>
+
+<h2>Regardez le moteur chercher</h2>
+<p>Choisissez une distance, puis laissez jouer le moteur. À chaque coup, la page affiche combien de ses 2 000 essais ont rangé le puzzle, et à quelle distance il se trouve ensuite. Vous pouvez aussi jouer vous-même.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><div id="jeu" class="jeu"></div></div>
+<div><div class="ctl" style="margin-top:0"><fieldset class="mode" style="border:0;padding:0;margin:0"><legend>Distance</legend><span id="dist" style="display:contents"></span></fieldset></div>
+<p id="etat" class="say" style="margin:14px 0 4px!important;min-height:1.4em" aria-live="polite"></p><p id="lum" style="margin:0;min-height:3.2em"></p>
+<svg id="trace" viewBox="0 0 400 130" style="display:block;width:100%;max-width:26rem;height:auto" role="img" aria-label="La distance après chaque coup"></svg>
+<div class="ctl" style="margin-top:8px"><button id="un" type="button" class="main">Un coup du moteur</button><button id="auto" type="button">Le laisser jouer</button><button id="neuf" type="button">Autre puzzle</button></div></div></div>
+<figcaption>La courbe montre la distance après chaque coup. Quand elle descend, on approche. Le moteur ne voit pas cette courbe : seule la page connaît la distance.</figcaption></figure>
+<p>À distance 4 ou 8, la courbe descend tout droit. À distance 20, elle monte et descend sans but. Le moteur joue toujours, sans rien signaler, mais il ne va nulle part.</p>
+
+<h2 id="noir">Chercher dans le noir</h2>
+<p>Pourquoi le moteur se perd-il, lui qui jouait si bien au morpion ? Mettez-vous à sa place. Il essaie 2 000 suites de coups, et toutes échouent. Que lui apprennent-elles ? Rien. Certaines sont peut-être passées à deux coups de la solution, d'autres s'en sont éloignées. Mais elles ont toutes la même note : un demi-point.</p>
+<p>C'est le jeu d'enfant où l'on cherche un objet caché, sans personne pour dire « tu chauffes » ou « tu refroidis ». Tant qu'on n'a pas l'objet dans la main, on n'a aucune information.</p>
+<p>Au morpion, <em>chaque</em> partie au hasard se termine par un résultat, en neuf coups au plus. Tous les essais apprennent quelque chose. Au taquin, seul compte l'essai qui arrive au bout, et il devient trop rare. On dit que la <strong>récompense est rare</strong> : le résultat qui permet d'apprendre n'arrive presque jamais.</p>
+<h3>Il ne cherche pas le plus court</h3>
+<p>Autre surprise : à distance 16, quand le moteur réussit, il lui faut 29 coups en moyenne. C'est normal, car nous ne lui avons jamais demandé de faire vite. Ranger en 16 coups ou en 40, c'est pour lui la même victoire. Un moteur ne poursuit que le but que l'on a écrit, pas celui que l'on avait en tête.</p>
+
+<h2 id="plus">Et avec plus d'essais ?</h2>
+<p>Est-ce une erreur dans le moteur, ou une limite de sa méthode ? Une règle du chapitre 7 permet de le savoir : donner plus de temps, et vérifier que cela aide. Relançons le programme deux fois. L'option <code>-n</code> change le nombre d'essais avant chaque coup : 200, soit dix fois moins, puis 20 000, soit dix fois plus.</p>
+<div class="src"><pre><code>go run ./livre/chapitre10 -n 200
+go run ./livre/chapitre10 -n 20000</code></pre></div>
+<p>Voici les trois résultats côte à côte, toujours avec 30 puzzles à chaque distance :</p>
+<table class="num"><thead><tr><th>Puzzles rangés</th><th>200 essais</th><th>2 000 essais</th><th>20 000 essais</th></tr></thead><tbody>
+<tr><td>Distance 12</td><td>14&nbsp;sur&nbsp;30</td><td>27&nbsp;sur&nbsp;30</td><td>30&nbsp;sur&nbsp;30</td></tr><tr><td>Distance 16</td><td>0&nbsp;sur&nbsp;30</td><td>9&nbsp;sur&nbsp;30</td><td>27&nbsp;sur&nbsp;30</td></tr><tr><td>Distance 20</td><td>0&nbsp;sur&nbsp;30</td><td>0&nbsp;sur&nbsp;30</td><td>5&nbsp;sur&nbsp;30</td></tr></tbody></table>
+<p>Cela aide. Ce n'est donc pas une erreur, c'est une <strong>limite</strong> : la méthode est juste, mais elle est chère. Par exemple, 2 000 essais suffisent pour ranger 27 puzzles à distance 12. À distance 16, il en faut 20 000 pour en ranger autant. <strong>Dix fois plus d'essais permettent d'aller environ quatre coups plus loin.</strong> C'est ce qu'annonçait la figure : tous les quatre coups, la chance de réussir au hasard est divisée par dix.</p>
+<p>Ce prix est vite impossible à payer. Avec dix fois plus de travail tous les quatre coups, huit coups de plus en demandent cent fois plus, et douze coups, mille fois plus. Nous avions rencontré ce mur au <a href="../chapitre2/">chapitre 2</a>, en voulant tout calculer. Les essais au hasard l'ont repoussé. Ils ne l'ont pas supprimé.</p>
+<h3 id="go">Est-ce une limite de MCTS ? Et au go ?</h3>
+<p>MCTS, la méthode de notre moteur depuis le chapitre 4, a deux parties : un arbre, qui retient ce que l'on a essayé, et des essais finis au hasard, qui disent ce que vaut une situation. <strong>L'arbre n'est pas en cause. C'est le hasard qui ne sait pas guider.</strong></p>
+<p>Au go, la limite n'est pas tout à fait la même. Une partie jouée au hasard s'y termine toujours par un gagnant. Chaque essai apprend donc quelque chose, mais quelque chose de peu fiable : savoir qui gagne entre deux joueurs qui posent leurs pierres au hasard ne dit pas bien qui gagnerait entre deux bons joueurs. Avec beaucoup d'essais, et quelques astuces pour les rendre moins naïfs, cela suffisait pour jouer comme un bon amateur, pas comme un professionnel<sup><a href="#n2" id="r2">2</a></sup>.</p>
+<table class="stack"><thead><tr><th></th><th>Le taquin, de loin</th><th>Le go</th></tr></thead><tbody>
+<tr><td>Un essai au hasard…</td><td data-l="Le taquin, de loin">ne trouve presque jamais la solution</td><td data-l="Le go">donne toujours un gagnant</td></tr>
+<tr><td>Ce qu'il apprend</td><td data-l="Le taquin, de loin">Rien</td><td data-l="Le go">Un peu, et pas toujours juste</td></tr>
+<tr><td>Le remède</td><td data-l="Le taquin, de loin">Quelqu'un qui sait juger</td><td data-l="Le go">Quelqu'un qui sait juger</td></tr></tbody></table>
+<p>Le remède est donc le même : ne plus demander au hasard ce que vaut une situation, mais à quelqu'un qui sait la juger. On l'appelle un <strong>évaluateur</strong>. AlphaGo, le programme qui a battu l'un des meilleurs joueurs de go du monde en 2016, en avait un. Notre moteur aura bientôt le sien.</p>
+<p>Voilà ce que nous retenons de ce chapitre :</p>
+<p class="keep">Un essai au hasard n'apprend quelque chose que s'il rencontre parfois la solution. Quand la solution est loin, il faut un évaluateur.</p>
+
+<h2 id="suite">Vers le chapitre 11 : deux personnes à mettre d'accord</h2>
+<p>Faisons le point. L'interface <code>State</code> sait décrire un puzzle. Mais quand la solution est loin, le moteur se perd : presque aucun de ses essais ne la trouve, et il n'apprend rien.</p>
+<p>Il lui manque un évaluateur : quelqu'un qui regarde un puzzle à moitié rangé, et qui sache dire « tu chauffes ». Nous le lui donnerons au chapitre 12, mais avant cela, il nous reste une chose à trouver : <strong>la question à lui poser</strong>.</p>
+<p>Un évaluateur ne fait que répondre. La question, c'est nous qui la choisissons, et ce choix est important, car le moteur jouera d'après les réponses. Si la question est mauvaise, il cherchera très bien la mauvaise chose. Nous venons d'en voir un exemple : nous lui avons demandé de ranger le puzzle, pas de faire vite. Il y met donc 29 coups en moyenne, là où 16 suffisent.</p>
+<p>Pour un puzzle, la bonne question est « est-ce que je m'approche ? ». Mais quand on négocie, de quoi s'approche-t-on ? Il nous faut une autre question. Pour la trouver, confions une négociation au moteur, tel qu'il est, et regardons ce qui lui manque.</p>
+<p>Ce sera le chapitre 11. Deux personnes ont 1 000 € à se partager. L'une propose : « 700 € pour moi, 300 € pour toi. » L'autre accepte ou refuse. Au bout de quelques offres, c'est fini. La difficulté du taquin a disparu : plus de solution perdue au loin, car chaque essai du moteur se termine vite, par un accord ou par un échec.</p>
+<p>Saura-t-il pour autant quelle offre faire ? Pariez avant de lire la suite.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://git-scm.com/">Git</a> et <a href="https://go.dev/dl/">Go</a> 1.26 ou plus. Si vous avez déjà récupéré le projet, lancez <code>git pull</code> dans son dossier, puis la dernière ligne :</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre10</code></pre></div>
+<p>Comptez une bonne minute. Le programme fait travailler tous les cœurs de votre ordinateur. Il refait les deux tableaux :</p>
+<div class="src out"><pre><code>Puzzles rangés sur 30, 2000 essais par coup, 50 coups au plus :
+taille  15 glissements  40 glissements  100 glissements
+ 3 x 2              30              30               29
+ 3 x 3              30              23               10
+ 5 x 5              27               6                0
+
+Le 3 x 3, selon la distance (la plus grande est 31) :
+distance  essais au hasard qui réussissent  rangés  coups joués
+       4                          10.863 %      30            4
+       8                           1.302 %      30            8
+      12                           0.140 %      27           17
+      16                           0.012 %       9           29
+      20                           0.001 %       0            0
+      24                           0.001 %       0            0</code></pre></div>
+<p>Les chances des deux dernières lignes sont approximatives : sur 200 000 essais, un ou deux seulement ont réussi.</p>
+<details><summary>Le programme principal, <code>main.go</code></summary><div class="src"><pre><code>// Le programme du chapitre 10 : le moteur du chapitre 9, tel quel, seul face à un
+// puzzle. Il mesure jusqu'où les parties au hasard suffisent.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math/rand"
+	"runtime"
+	"sync"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/mcts"
+	"github.com/owulveryck/alphazego/livre/chapitre10/taquin"
+)
+
+// limit est le nombre de coups que l'on s'autorise.
+const limit = 50
+
+// Solve laisse le moteur jouer jusqu'à la fin, et retourne le dernier puzzle.
+func Solve(p taquin.Puzzle, trials int, rng *rand.Rand) taquin.Puzzle {
+	for p.Evaluate() == decision.Undecided {
+		p = mcts.Search(p, trials, rng).Best().State.(taquin.Puzzle)
+	}
+	return p
+}
+
+// Luck mesure la chance : la part des essais au hasard, depuis ce puzzle, qui
+// finissent par le ranger.
+func Luck(p taquin.Puzzle, tries int, rng *rand.Rand) float64 {
+	solved := 0
+	for range tries {
+		q := p
+		for q.Evaluate() == decision.Undecided {
+			cells := q.Neighbors()
+			q = q.Slide(cells[rng.Intn(len(cells))])
+		}
+		if q.Solved() {
+			solved++
+		}
+	}
+	return float64(solved) / float64(tries)
+}
+
+// ByDistance range tous les puzzles d'une taille selon leur distance : le plus petit
+// nombre de coups pour les résoudre. On part du puzzle rangé, et l'on fait un pas de
+// plus à chaque tour.
+func ByDistance(rows, cols int) [][]taquin.Puzzle {
+	start := taquin.New(rows, cols, limit)
+	seen := map[[25]uint8]bool{start.Layout(): true}
+	levels := [][]taquin.Puzzle{{start}}
+	for {
+		var next []taquin.Puzzle
+		for _, p := range levels[len(levels)-1] {
+			for _, cell := range p.Neighbors() {
+				if q := p.Slide(cell).Shuffle(0, nil); !seen[q.Layout()] {
+					seen[q.Layout()] = true
+					next = append(next, q)
+				}
+			}
+		}
+		if len(next) == 0 {
+			return levels
+		}
+		levels = append(levels, next)
+	}
+}
+
+// Count fait résoudre plusieurs puzzles en même temps, et retourne combien sont
+// rangés, et combien de coups il a fallu en moyenne pour ceux-là.
+func Count(puzzles, trials int, seed int64, pick func(rng *rand.Rand) taquin.Puzzle) (solved int, moves float64) {
+	results := make([]taquin.Puzzle, puzzles)
+	slots := make(chan bool, runtime.NumCPU())
+	var wg sync.WaitGroup
+	for i := range results {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			slots &lt;- true
+			defer func() { &lt;-slots }()
+			rng := rand.New(rand.NewSource(seed*1000 + int64(i)))
+			results[i] = Solve(pick(rng), trials, rng)
+		}()
+	}
+	wg.Wait()
+	for _, p := range results {
+		if p.Solved() {
+			solved++
+			moves += float64(p.Played())
+		}
+	}
+	return solved, moves / float64(max(solved, 1))
+}
+
+// Sizes compte les puzzles rangés, selon la taille et le nombre de glissements au
+// hasard qui les ont mélangés.
+func Sizes(sizes [][2]int, puzzles, trials int, seed int64) {
+	fmt.Println("taille  15 glissements  40 glissements  100 glissements")
+	for _, size := range sizes {
+		fmt.Printf(" %d x %d ", size[1], size[0])
+		for i, times := range []int{15, 40, 100} {
+			solved, _ := Count(puzzles, trials, seed, func(rng *rand.Rand) taquin.Puzzle {
+				return taquin.New(size[0], size[1], limit).Shuffle(times, rng)
+			})
+			fmt.Printf("%*d", []int{15, 16, 17}[i], solved)
+		}
+		fmt.Println()
+	}
+}
+
+// Distances compte les puzzles rangés selon leur distance, et mesure la chance d'un
+// essai au hasard.
+func Distances(levels [][]taquin.Puzzle, puzzles, trials int, seed int64) {
+	fmt.Println("distance  essais au hasard qui réussissent  rangés  coups joués")
+	for d := 4; d &lt;= 24 &amp;&amp; d &lt; len(levels); d += 4 {
+		pick := func(rng *rand.Rand) taquin.Puzzle { return levels[d][rng.Intn(len(levels[d]))] }
+		rng, luck := rand.New(rand.NewSource(seed)), 0.0
+		for range 100 {
+			luck += Luck(pick(rng), 2000, rng) // 100 puzzles : la somme est un pourcentage
+		}
+		solved, moves := Count(puzzles, trials, seed, pick)
+		fmt.Printf("%8d  %30.3f %%  %6d  %11.0f\n", d, luck, solved, moves)
+	}
+}
+
+func main() {
+	trials := flag.Int("n", 2000, "nombre d'essais avant chaque coup")
+	puzzles := flag.Int("puzzles", 30, "nombre de puzzles par mesure")
+	seed := flag.Int64("seed", 1, "graine du hasard")
+	flag.Parse()
+
+	fmt.Printf("Puzzles rangés sur %d, %d essais par coup, %d coups au plus :\n", *puzzles, *trials, limit)
+	Sizes([][2]int{{2, 3}, {3, 3}, {5, 5}}, *puzzles, *trials, *seed)
+	levels := ByDistance(3, 3)
+	fmt.Printf("\nLe 3 x 3, selon la distance (la plus grande est %d) :\n", len(levels)-1)
+	Distances(levels, *puzzles, *trials, *seed)
+}</code></pre></div></details>
+<details><summary>Le puzzle, <code>taquin/taquin.go</code></summary><div class="src"><pre><code>// Package taquin contient les règles du taquin, le puzzle où l'on fait glisser des
+// cases dans un trou, et ses réponses aux questions du chapitre 9.
+package taquin
+
+import (
+	"fmt"
+	"math/rand"
+	"strings"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+)
+
+// Solver est la seule personne qui agit : celle qui range le puzzle.
+const Solver decision.ActorID = 1
+
+// Puzzle est une situation : la place de chaque nombre, et les coups déjà joués.
+type Puzzle struct {
+	cells      [25]uint8 // de gauche à droite, puis de haut en bas. 0 est le trou
+	rows, cols int
+	hole       int // la place du trou
+	played     int // les coups déjà joués
+	limit      int // au-delà, on abandonne
+}
+
+// New retourne un puzzle rangé, que l'on pourra mélanger. Il a 25 cases au plus.
+func New(rows, cols, limit int) Puzzle {
+	p := Puzzle{rows: rows, cols: cols, hole: rows*cols - 1, limit: limit}
+	for i := range p.hole {
+		p.cells[i] = uint8(i + 1)
+	}
+	return p
+}
+
+// Neighbors donne les cases voisines du trou : celles que l'on peut faire glisser.
+func (p Puzzle) Neighbors() []int {
+	cells := make([]int, 0, 4)
+	if p.hole &gt;= p.cols {
+		cells = append(cells, p.hole-p.cols) // au-dessus
+	}
+	if p.hole+p.cols &lt; p.rows*p.cols {
+		cells = append(cells, p.hole+p.cols) // en dessous
+	}
+	if p.hole%p.cols &gt; 0 {
+		cells = append(cells, p.hole-1) // à gauche
+	}
+	if p.hole%p.cols &lt; p.cols-1 {
+		cells = append(cells, p.hole+1) // à droite
+	}
+	return cells
+}
+
+// Slide fait glisser une case dans le trou, et retourne le puzzle d'après.
+func (p Puzzle) Slide(cell int) Puzzle {
+	p.cells[p.hole], p.cells[cell] = p.cells[cell], 0
+	p.hole = cell
+	p.played++
+	return p
+}
+
+// Shuffle mélange en faisant glisser des cases au hasard. Comme on part d'un puzzle
+// rangé, on peut toujours revenir en arrière : il reste possible à résoudre.
+func (p Puzzle) Shuffle(times int, rng *rand.Rand) Puzzle {
+	for range times {
+		cells := p.Neighbors()
+		p = p.Slide(cells[rng.Intn(len(cells))])
+	}
+	p.played = 0
+	return p
+}
+
+// Solved dit si chaque nombre est à sa place.
+func (p Puzzle) Solved() bool {
+	for i := range p.rows*p.cols - 1 {
+		if int(p.cells[i]) != i+1 {
+			return false
+		}
+	}
+	return true
+}
+
+// Played retourne le nombre de coups joués.
+func (p Puzzle) Played() int { return p.played }
+
+// Layout donne la place des nombres, sans compter les coups joués.
+func (p Puzzle) Layout() [25]uint8 { return p.cells }
+
+// String dessine le puzzle. Le trou est un point.
+func (p Puzzle) String() string {
+	var s strings.Builder
+	for i, n := range p.cells[:p.rows*p.cols] {
+		if n == 0 {
+			s.WriteString("  .")
+		} else {
+			fmt.Fprintf(&amp;s, "%3d", n)
+		}
+		if i%p.cols == p.cols-1 {
+			fmt.Fprintln(&amp;s)
+		}
+	}
+	return s.String()
+}
+
+// Les réponses aux questions.
+
+// CurrentActor répond à « qui doit agir ? » : toujours la même personne.
+func (p Puzzle) CurrentActor() decision.ActorID { return Solver }
+
+// PreviousActor répond à « qui vient d'agir ? » : encore la même.
+func (p Puzzle) PreviousActor() decision.ActorID { return Solver }
+
+// PossibleMoves répond à « que peut-on faire ? » : un puzzle par case à glisser.
+func (p Puzzle) PossibleMoves() []decision.State {
+	if p.Evaluate() != decision.Undecided {
+		return nil
+	}
+	cells := p.Neighbors()
+	states := make([]decision.State, len(cells))
+	for i, cell := range cells {
+		states[i] = p.Slide(cell)
+	}
+	return states
+}
+
+// Evaluate répond à « est-ce fini, et qui gagne ? ». Rangé, c'est gagné. Quand tous
+// les coups sont joués, c'est fini sans gagnant.
+func (p Puzzle) Evaluate() decision.ActorID {
+	switch {
+	case p.Solved():
+		return Solver
+	case p.played &gt;= p.limit:
+		return decision.Stalemate
+	}
+	return decision.Undecided
+}
+
+// ID répond à « où en est-on ? » : la place des nombres et les coups joués.
+func (p Puzzle) ID() string {
+	return fmt.Sprintf("%d %d", p.cells[:p.rows*p.cols], p.played)
+}</code></pre></div></details>
+<h3>Deviner, puis vérifier</h3>
+<p>À distance 16, le moteur range 9 puzzles sur 30. Pariez avant chaque expérience.</p>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut changer</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Et avec dix fois moins d'essais ?</td><td>Ajoutez <code>-n 200</code> à la commande</td><td>Aucun. Et à distance 12, il passe de 27 à 14.</td></tr>
+<tr><td>Et si l'on s'arrêtait à 25 coups ?</td><td>Dans <code>main.go</code>, écrivez <code>limit = 25</code></td><td>Aucun. Les essais, plus courts, ont encore moins de chances d'arriver.</td></tr>
+<tr><td>Et si l'on allait jusqu'à 100 coups ?</td><td>Écrivez <code>limit = 100</code></td><td>21 puzzles. Mais il faut plus de temps, et le moteur a deux fois plus de coups pour se rattraper.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/taquin">Le package <code>taquin</code></a> du vrai projet<sup><a href="#n3" id="r3">3</a></sup></li><li><a href="../../explanation/framework-generique.html">Un framework générique de décision</a></li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">Cette façon de faire s'appelle un <a href="https://fr.wikipedia.org/wiki/Algorithme_de_parcours_en_largeur">parcours en largeur</a>. Pour le 5 × 5, elle est impossible : il a plusieurs millions de milliards de milliards de dispositions. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2">Depuis 2006, les meilleurs programmes de go utilisaient MCTS. Avant 2015, ils ne dépassaient pas le niveau des bons amateurs. Voir <a href="https://en.wikipedia.org/wiki/Computer_Go">l'histoire du go sur ordinateur</a>, et <a href="../../explanation/alphago-et-reseaux-de-neurones.html">AlphaGo et les réseaux de neurones</a>. <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+<li id="n3">J'y ai ajouté le taquin le 1<sup>er</sup> avril 2026, avec le commit <a href="https://github.com/owulveryck/alphazego/commit/e290b79"><code>e290b79</code></a>. Il a aussitôt servi : le vrai moteur a une seconde façon de compter, que nous verrons au chapitre 12, et elle changeait le signe des points à chaque coup, comme si un adversaire jouait toujours entre deux. Avec un seul acteur, c'était faux. Un problème différent avait trouvé l'erreur. <a href="#r3" aria-label="Retour au texte, note 3">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../partie5/">Partie V : Premiers essais hors du morpion</a></p><p>Ensuite<br><a href="../chapitre11/">Chapitre 11. Partager 1 000 €</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// le taquin 3 sur 3 : un tableau de 9 nombres, 0 est le trou
+const FIN='123456780',V=[[1,3],[0,2,4],[1,5],[0,4,6],[1,3,5,7],[2,4,8],[3,7],[4,6,8],[5,7]];
+const tuile=(x,y,s,p)=>{const u=s/3;return`<rect x="${x-5}" y="${y-5}" width="${s+10}" height="${s+10}" rx="8" fill="${PL}"/>`+[...p].map((n,i)=>+n?`<rect x="${x+i%3*u+2}" y="${y+(i/3|0)*u+2}" width="${u-4}" height="${u-4}" rx="5" fill="${+n==i+1?'#ffd02e':'#fffdf3'}"/>`+gab(x+i%3*u+u/2,y+(i/3|0)*u+u*.68,n,u*.52,800,PL,'middle'):'').join('')};
+// toutes les distances, en partant du puzzle rangé
+let DI=null,NIV=[];const distances=()=>{if(DI)return DI;DI=new Map([[FIN,0]]);let l=[FIN];while(l.length){NIV.push(l);const s=[];for(const p of l){const h=p.indexOf('0');for(const c of V[h]){const a=p.split('');a[h]=a[c];a[c]='0';const q=a.join('');if(!DI.has(q)){DI.set(q,NIV.length);s.push(q)}}}l=s}return DI};
+// en haut : quatre puzzles, de plus en plus loin
+{let s=`<path d="M0 234h1200v16H0z" fill="${PL}"/>`;[['123468750','4','1 sur 9'],['042513786','8','1 sur 77'],['138405726','12','1 sur 700'],['820145736','16','1 sur 8 000']].forEach(([p,d,t],i)=>{const x=62+i*280;s+=tuile(x,44,140,p)+gab(x+160,82,'à '+d+' coups',20,600)+gab(x+160,126,t.split(' sur ')[0]+' essai',24,800,RO)+gab(x+160,154,'sur '+t.split(' sur ')[1],24,800,RO)});$('haut').innerHTML=s}
+// deux puzzles mélangés 40 fois
+$('paire40').innerHTML=[['123406758','à 2 coups','rangé par le moteur'],['236815470','à 20 coups','abandonné']].map(([p,d,t],i)=>{const x=110+i*340;return tuile(x,14,160,p)+`<text class="b" x="${x+80}" y="218" ${mid} style="font-size:26px;fill:var(--rose)">${d}</text>`+T(x+80,250,'de la solution',mid)+`<text class="b" x="${x+80}" y="280" ${mid}>${t}</text>`}).join('');
+// 30 puzzles à chaque distance
+{const D=[[4,30,'1 sur 9'],[8,30,'1 sur 77'],[12,27,'1 sur 700'],[16,9,'1 sur 8 000'],[20,0,'1 sur 100 000'],[24,0,'1 sur 100 000']];let s=T(8,24,'Distance')+T(130,24,'Puzzles rangés sur 30')+T(712,24,'Un essai réussit','text-anchor="end"');
+D.forEach(([d,n,t],i)=>{const y=44+i*62;s+=`<text class="b" x="40" y="${y+31}" ${mid} style="font-size:26px">${d}</text>`;for(let k=0;k<30;k++)s+=`<rect x="${130+k%15*22}" y="${y+(k/15|0)*22}" width="18" height="18" rx="4" fill="${k<n?'#ffd02e':'none'}" stroke="currentColor" stroke-width="${k<n?1.5:1}" ${k<n?'':'opacity=".45"'}/>`;s+=`<text class="b" x="482" y="${y+29}">${n}</text>`+`<text class="k" x="712" y="${y+29}" text-anchor="end">${t}</text>`});$('chute').innerHTML=s}
+// le moteur du chapitre 9 ; un seul acteur, donc un point pour lui quand c'est rangé
+const Moteur=(p0,joue,trials)=>{const N=(p,g,up)=>({p,g,up,v:0,w:0,k:[],m:p==FIN||g>=50?[]:V[p.indexOf('0')]}),root=N(p0,joue,null);let ok=0;const pas=(p,c)=>{const h=p.indexOf('0'),a=p.split('');a[h]=a[c];a[c]='0';return a.join('')};
+for(let t=0;t<trials;t++){let n=root;while(n.k.length&&n.k.length==n.m.length){let b=null,top=-1;for(const k of n.k){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(n.v)/k.v);if(u>top){top=u;b=k}}n=b}
+if(n.m.length){const k=N(pas(n.p,n.m[n.k.length]),n.g+1,n);n.k.push(k);n=k}
+const a=[...n.p].map(Number);let h=a.indexOf(0),g=n.g,r=n.p==FIN;while(!r&&g<50){const m=V[h],c=m[Math.random()*m.length|0];a[h]=a[c];a[c]=0;h=c;g++;if(h==8&&a[0]==1&&a[1]==2&&a[2]==3&&a[3]==4&&a[4]==5&&a[5]==6&&a[6]==7)r=true}
+if(r)ok++;for(;n;n=n.up){n.v++;n.w+=r?1:.5}}return[root.k.reduce((a,b)=>b.v>a.v?b:a).p,ok]};
+{let P=['123456780'],d0=12,L=[],go=false,t=0;const tire=()=>{distances();const l=NIV[d0];P=[l[Math.random()*l.length|0]];L=[];go=false};
+$('dist').innerHTML=[4,8,12,16,20].map(d=>`<label><input type="radio" name="d" value="${d}">${d}</label>`).join('');
+const show=()=>{const p=P[P.length-1],n=P.length-1,ok=p==FIN,fini=ok||n>=50,h=p.indexOf('0'),g=$('jeu');if(!g.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';g.append(b)}
+[...g.children].forEach((b,i)=>{const v=+p[i];b.textContent=v||'';b.disabled=fini||!V[h].includes(i);b.style.cssText=v?(v==i+1?'background:#ffd02e;color:#2a1638':'color:#2a1638'):'background:#2a1638';b.style.fontSize='30px';b.setAttribute('aria-label',v?`Nombre ${v}`:'Le trou');b.onclick=()=>{go=false;const a=p.split('');a[h]=a[i];a[i]='0';P.push(a.join(''));L=[];show()}});
+const D=P.map(q=>distances().get(q));$('etat').textContent=ok?`Rangé en ${n} coup${n>1?'s':''}, à partir d'une distance de ${D[0]}.`:fini?'50 coups joués, et rien n\'est rangé.':`Coup ${n} sur 50. Distance : ${D[n]}.`;
+$('lum').textContent=L.length?`${L[0]?nb(L[0]):'Aucun'} de ses 2 000 essais ${L[0]>1?'ont':'n\'a'.slice(L[0]?2:0)} rangé le puzzle${L[0]?'.':' : il a choisi sans rien savoir.'}`:'Le moteur n\'a pas encore cherché.';
+const X=i=>30+i*7.2,Y=v=>112-v*3.4;$('trace').innerHTML=[0,10,20,30].map(v=>`<path d="M26 ${Y(v)}H394" stroke="var(--line)" stroke-width="1.5"/><text x="20" y="${Y(v)+5}" text-anchor="end" font-family="Gabarito,sans-serif" font-size="14" fill="currentColor">${v}</text>`).join('')+`<path d="M${D.map((v,i)=>X(i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--rose)" stroke-width="3.5" stroke-linejoin="round"/><circle cx="${X(n)}" cy="${Y(D[n])}" r="5.5" fill="var(--rose)"/>`;
+$('un').disabled=fini||go;$('auto').disabled=fini;$('auto').textContent=go?'Arrêter':'Le laisser jouer';for(const e of document.getElementsByName('d'))e.checked=+e.value==d0};
+const coup=()=>{const[q,ok]=Moteur(P[P.length-1],P.length-1,2000);P.push(q);L=[ok];if(q==FIN||P.length>50)go=false;show();if(go)t=setTimeout(coup,250)};
+$('un').onclick=coup;$('auto').onclick=()=>{clearTimeout(t);go=!go;if(go)coup();else show()};$('neuf').onclick=()=>{clearTimeout(t);tire();show()};for(const e of document.getElementsByName('d'))e.onchange=()=>{clearTimeout(t);d0=+e.value;tire();show()};
+tire();show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et neuf chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), et [le chapitre 9, « Qui décide ? »](chapitre9/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et dix chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), et [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html).
 
 ## L'idée
 
@@ -158,19 +158,23 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 ### Chapitre 10. Seul face au puzzle
 
+[Lire le brouillon du chapitre](chapitre10/index.html)
+
 **Dans ce chapitre, nous allons voir comment** brancher le taquin sur le moteur sans y changer une ligne. Il n'y a plus d'adversaire : un seul acteur, et une limite de coups pour que les parties au hasard se terminent.
 
 **À la fin du chapitre, vous aurez** un programme qui range les petits puzzles, et une mesure de sa limite. Voici les puzzles résolus sur 30, en 50 coups au plus et avec 2 000 essais par coup :
 
-| Plateau | Mélangé de 15 coups | De 40 coups | De 100 coups |
+| Plateau | Mélangé par 15 glissements | Par 40 glissements | Par 100 glissements |
 |---|---|---|---|
-| 3 × 2 | 30 | 30 | 30 |
-| 3 × 3 | 30 | 26 | 10 |
-| 5 × 5 | 26 | 3 | 0 |
+| 3 × 2 | 30 | 30 | 29 |
+| 3 × 3 | 30 | 23 | 10 |
+| 5 × 5 | 27 | 6 | 0 |
 
-**Vers le chapitre 11.** Quand la solution est loin, une partie au hasard ne la rencontre presque jamais : la recherche avance dans le noir. Gardons ce problème en tête, et faisons un second essai, plus proche du vélo : deux personnes à mettre d'accord.
+Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzzle. À 12 coups, le moteur en range 27 sur 30, à 16 coups 9, et à 20 coups aucun. Dix fois plus d'essais permettent d'aller environ quatre coups plus loin.
 
-*Matière : le package [`taquin`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/taquin). La mesure a été faite pour ce plan, son programme reste à ajouter au dépôt.*
+**Vers le chapitre 11.** Quand la solution est loin, une partie au hasard ne la rencontre presque jamais : la recherche avance dans le noir. Il lui manque un évaluateur, quelqu'un pour dire « tu chauffes ». Avant de le lui donner, il faut savoir quelle question lui poser, et pour cela confier au moteur une négociation : deux personnes à mettre d'accord.
+
+*Matière : le package [`taquin`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/board/samples/taquin). Le programme est dans `livre/chapitre10`.*
 
 ### Chapitre 11. Partager 1 000 €
 
