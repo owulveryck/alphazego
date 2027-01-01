@@ -44,7 +44,11 @@ func expand(n *Node) *Node {
 	if len(moves) == 0 {
 		return n // c'est fini
 	}
-	child := &Node{State: moves[len(n.children)], parent: n}
+	next := moves[len(n.children)]
+	child := &Node{
+		State:  next,
+		parent: n,
+	}
 	n.children = append(n.children, child)
 	return child
 }

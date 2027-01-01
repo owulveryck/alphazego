@@ -175,7 +175,10 @@ livre/                             Les programmes du livre, un dossier par chapi
 ├── chapitre07/                    Un arbitre note le moteur, et deux versions fausses
 ├── chapitre08/                    Le moteur et le morpion, dans deux packages qui s'ignorent
 ├── chapitre09/                    Un moteur qui demande qui vient d'agir, au lieu de le deviner
-└── chapitre10/                    Le même moteur face au taquin, et la mesure de sa limite
+├── chapitre10/                    Le même moteur face au taquin, et la mesure de sa limite
+├── chapitre11/                    Partager 1 000 € : ce que « gagner » ne sait pas dire
+├── chapitre12/                    Un moteur qui demande un avis, au lieu de finir au hasard
+└── chapitre13/                    L'instinct choisit où regarder, la recherche vérifie
 ```
 
 ## Documentation
