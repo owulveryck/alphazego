@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and eleven chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), and [chapter 11, "Splitting €1,000"](chapitre11/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and twelve chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), and [chapter 12, "Asking for an opinion"](chapitre12/index.html).
 
 ## The idea
 
@@ -192,13 +192,15 @@ What matters is the distance, the smallest number of moves to solve the puzzle. 
 
 ### Chapter 12. Asking for an opinion
 
+[Read the draft of the chapter](chapitre12/index.html)
+
 **In this chapter, we will see how** to replace the random game with an opinion. The [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) interface asks for two: what each side can hope for in a situation (the [value](../reference/glossaire.md#value)), and which moves to try first (the [policy](../reference/glossaire.md#policy)). A neighboring interface, [`TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator), grades the endings: €800 is finally worth more than €200.
 
-**At the end of the chapter, you will have** two hand-written evaluators: one counts the misplaced tiles of the puzzle, the other gives the real gains of the negotiation.
+**At the end of the chapter, you will have** an engine that negotiates: with an evaluator that counts the money, it proposes €700, then €800 if we leave it a million trials. And a surprise with the sliding puzzle: two reasonable opinions, written by hand, do worse than chance, because they are always wrong in the same direction. An opinion that is wrong at random is enough.
 
 **Toward chapter 13.** The search now receives two opinions, but UCB1 can only use the first: it still tries each move at least once, even the most absurd. Going down the tree requires another formula.
 
-*Material: [implement an Evaluator](../how-to/implementer-evaluator.md). The puzzle's evaluator is to be written, and its effect measured.*
+*Material: [implement an Evaluator](../how-to/implementer-evaluator.md). The program is in `livre/chapitre12`.*
 
 ### Chapter 13. Listening to instinct, then checking
 

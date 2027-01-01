@@ -186,7 +186,7 @@ livre/                             Les programmes du livre, un dossier par chapi
 
 **[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**, ou [en anglais](https://owulveryck.github.io/alphazego/en/). GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
-**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et onze chapitres et la conclusion sont à lire. Les programmes des chapitres 12 à 14 sont déjà là, avant leur texte.
+**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et douze chapitres et la conclusion sont à lire. Les programmes des chapitres 13 et 14 sont déjà là, avant leur texte.
 
 Pour commencer :
 

@@ -62,6 +62,10 @@ A game finished at random, to get an idea of a situation. **For example**, if 70
 
 The one the search asks what a situation is worth, instead of finishing the game at random. **For example**, in front of a half-solved puzzle, it says "you're getting warmer". It can be a calculation written by hand, or a neural network. In the code: [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
 
+### Heuristic
+
+A simple opinion, written by hand, that gives a good idea without being a certainty. **For example**, with the sliding puzzle, counting the numbers already in their place. A reasonable heuristic can still mislead the search, if it is always wrong in the same direction. [Chapter 12 of the book](../livre/chapitre12/index.html) shows it, and [Wikipedia](https://en.wikipedia.org/wiki/Heuristic) gives other examples.
+
 ### Sparse reward
 
 When almost no trial reaches a result we can learn from. **For example**, a puzzle 16 moves away from the solution: about one random trial in 8,000 solves it. The search then moves in the dark. [Chapter 10 of the book](../livre/chapitre10/index.html).

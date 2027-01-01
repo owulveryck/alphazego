@@ -55,6 +55,15 @@ func ExampleShare() {
 	// Choix : A propose : 700 € pour A, 300 € pour B
 }
 
+// Au partage, presque chaque essai arrive à une fin. Au taquin, aucun.
+func ExampleEnds() {
+	Ends(NewTable(limit), 16, 2000, 1)
+	// Output:
+	// Essais arrivés à une fin :
+	// partage                     9989 sur 10000
+	// cent taquins, à 16 coups       0 sur 200000
+}
+
 // Un avis parfait range tout avec 100 essais par coup, et par le chemin le plus
 // court.
 func ExamplePuzzles() {

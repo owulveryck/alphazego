@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Demander un avis | AlphaZeGo</title>
+<meta name="description" content="Le moteur MCTS ne finit plus ses essais au hasard : il demande à un évaluateur ce que vaut une situation. Il négocie enfin, mais au taquin, un avis raisonnable fait moins bien que le hasard.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre12/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie VI, chapitre 12 (brouillon) · <a href="../../en/livre/chapitre12/" hreflang="en" lang="en">English</a></p>
+<h1>Demander un avis</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> remplacer la partie au hasard par un avis : un nombre qui dit ce que vaut une situation.</p>
+<p><b>À la fin du chapitre, vous aurez</b> un moteur qui négocie, enfin. Et une surprise au taquin, où un avis raisonnable fait pire que le hasard.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 240" role="img" aria-label="Un puzzle presque rangé, et trois avis. Le nombre de cases à leur place donne 0,56. Le chemin qui reste donne 0,83. La vraie distance donne 0,50."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#hasard">Pourquoi</a><a href="#avis">Le moteur</a><a href="#pareil">Vérifier</a><a href="#argent">L'argent</a><a href="#main">Le taquin</a><a href="#sim">À vous</a><a href="#piege">Le piège</a><a href="#qualite">Hésiter</a><a href="#voir">Regarder</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="hasard">Appeler quelqu'un qui s'y connaît</h2>
+<p>Le vendeur du vélo vient de descendre à 850 €. Avant de répondre, vous appelez une amie, mécanicienne. « À ce prix-là, c'est une bonne affaire ? » Elle regarde les photos. « Plutôt, oui. Je dirais sept sur dix. »</p>
+<p>Elle n'a pas imaginé mille fins possibles à votre négociation. Elle a regardé la situation, et elle a répondu par un <strong>nombre</strong>. C'est ce que nous appellerons un <strong>avis</strong>. Et celui qui le donne, ici votre amie, est un <strong>évaluateur</strong>.</p>
+<p>Notre moteur n'a personne à appeler, et c'est ce qui l'a bloqué deux fois dans la partie V. Au <a href="../chapitre10/">taquin</a>, ses essais au hasard ne trouvent plus rien dès que la solution est loin. Au <a href="../chapitre11/">partage de 1 000 €</a>, ils trouvent toujours un accord, mais le moteur ne sait pas combien cet accord vaut.</p>
+<p>Le chapitre 11 nous a laissé la question à poser à cet évaluateur : <strong>« combien cette situation vaut-elle, pour chacun ? »</strong> Il reste à permettre au moteur de la poser, et à trouver quelqu'un pour y répondre.</p>
+<h3>Ce qui est nouveau, et ce que nous cherchons</h3>
+<p>Dans les deux chapitres précédents, nous changions de problème sans toucher au moteur. Maintenant, c'est l'inverse : <strong>les problèmes restent les mêmes, et c'est le moteur qui change</strong>. Nous saurons que nous avons réussi si nos deux échecs disparaissent :</p>
+<ul><li>au partage, le moteur doit trouver l'offre que nous avions calculée, 800 € pour A et 200 € pour B ;</li>
+<li>au taquin, il doit ranger les puzzles qu'il abandonnait, ceux qui sont à 16 coups de la solution ou plus.</li></ul>
+<h3>Ce que nous allons faire</h3>
+<ol><li><strong>Modifier le moteur</strong>, pour qu'il demande un avis au lieu de finir la partie au hasard.</li>
+<li><strong>Vérifier</strong> que nous n'avons rien cassé.</li>
+<li><strong>Écrire un évaluateur pour le partage</strong>. Le moteur saura enfin négocier.</li>
+<li><strong>Écrire deux évaluateurs pour le taquin</strong>. Nous aurons une mauvaise surprise : ils feront pire que le hasard.</li>
+<li><strong>Comprendre</strong> ce qui fait un bon avis, et ce qui en fait un mauvais.</li></ol>
+
+<h2 id="avis">Nous modifions le moteur</h2>
+<p>Rappelons comment le moteur travaille. Avant de jouer, il imagine beaucoup de parties, les <strong>essais</strong>, et note leurs résultats dans son carnet. Depuis le <a href="../chapitre4/#gestes">chapitre 4</a>, chaque essai se fait en quatre gestes : descendre dans l'arbre, ouvrir une ligne du carnet, finir la partie au hasard, remonter le résultat.</p>
+<p>C'est le troisième geste, <strong>finir au hasard</strong>, que nous allons remplacer. À quoi sert-il ? Le moteur vient d'arriver dans une situation nouvelle, et il veut savoir ce qu'elle vaut. Jouer la fin au hasard est une façon de répondre. Elle est simple, et ne demande aucune connaissance. En somme, <strong>le hasard donnait déjà un avis</strong>.</p>
+<p>Quel avis ? Celui-ci : « <strong>si, à partir d'ici, tout le monde jouait n'importe comment, voici qui gagnerait.</strong> » Prenons une feuille de morpion vide. Finie au hasard, elle donne la victoire aux croix 58 fois sur 100, aux ronds 29 fois, et un match nul 13 fois. En comptant un match nul pour un demi-point, l'avis du hasard est donc 0,65 pour les croix.</p>
+<p>Ce n'est pas absurde : commencer est un avantage. Mais ce n'est pas la vérité, car entre deux bons joueurs, c'est match nul, donc 0,5. Le hasard ne parle que de gens qui jouent au hasard. Il ne répond pas à la question que l'on se pose vraiment : que vaut cette situation pour quelqu'un qui réfléchit ? Pour cela, il faut demander l'avis de quelqu'un d'autre.</p>
+<p>Tout se passe dans le package <code>mcts</code>, celui du moteur. Les questions du package <code>decision</code> ne changent pas, et les problèmes non plus : le taquin et le partage restent tels que nous les avons écrits.</p>
+<h3>1. Une interface pour celui qui donne son avis</h3>
+<p>Commençons par ce que nous voulons entendre. Voici quatre situations, et la réponse d'un bon évaluateur. Il note chacun entre 0, le pire, et 1, le mieux :</p>
+<table class="stack"><thead><tr><th>La situation</th><th>Ce qu'elle vaut, pour chacun</th></tr></thead><tbody>
+<tr><td>Partage : A et B sont d'accord sur 800 € et 200 €</td><td data-l="Ce qu'elle vaut, pour chacun">0,8 pour A, et 0,2 pour B</td></tr>
+<tr><td>Partage : pas d'accord, chacun gagne 150 € ailleurs</td><td data-l="Ce qu'elle vaut, pour chacun">0,15 pour A, et 0,15 pour B</td></tr>
+<tr><td>Morpion : les croix ont gagné</td><td data-l="Ce qu'elle vaut, pour chacun">1 pour les croix, et 0 pour les ronds</td></tr>
+<tr><td>Taquin : le puzzle est rangé</td><td data-l="Ce qu'elle vaut, pour chacun">1 pour la seule personne qui joue</td></tr></tbody></table>
+<p><strong>Un nombre pour chacun</strong> : c'est ce qui manquait au chapitre 11. Un seul gagnant ne pouvait pas dire que deux personnes gagnent ensemble. Deux nombres le peuvent.</p>
+<p>Le moteur, lui, ne doit pas savoir <em>qui</em> donne l'avis : un calcul, le hasard, ou, au chapitre 15, un réseau de neurones. Il lui suffit de savoir quoi demander. C'est le rôle d'une interface, une liste de questions sans les réponses. Celle-ci n'a qu'une question, et nous la nommerons <code>Evaluator</code>, l'évaluateur :</p>
+<div class="src" data-go><pre><code>type Evaluator interface {
+	Values(s decision.State) map[decision.ActorID]float64
+}</code></pre></div>
+<p><code>Values</code>, c'est notre question : « combien cette situation vaut-elle, pour chacun ? ». On lui donne une situation, <code>s</code>. Elle répond par un tableau à deux colonnes, ce que le langage Go appelle <code>map</code> : à gauche l'acteur, à droite son nombre. Comme pour <code>State</code>, chacun peut l'<strong>implémenter</strong> à sa façon, et le moteur acceptera tous ceux qui savent y répondre.</p>
+<h3>2. Le moteur demande l'avis</h3>
+<p>Voici l'essai complet, dans l'ancien moteur, celui du chapitre 9. <code>simulate</code> y finit la partie au hasard :</p>
+<div class="src"><pre><code>for range trials {
+	n := expand(descend(root))
+	backpropagate(n, simulate(n.State, rng))
+}</code></pre></div>
+<p>Et dans le nouveau. <code>eval</code> est l'évaluateur que nous aurons choisi :</p>
+<div class="src" data-go><pre><code>for range trials {
+	n := expand(descend(root))
+	backpropagate(n, eval.Values(n.State))
+}</code></pre></div>
+<h3>3. Le moteur compte des nombres, et non plus des victoires</h3>
+<p>Le dernier geste, remonter, ajoutait 1 point pour une victoire et 0,5 pour un match nul :</p>
+<div class="src"><pre><code>switch result {
+case n.State.PreviousActor(): // celui qui vient d'agir
+	n.Wins++
+case decision.Stalemate: // match nul
+	n.Wins += 0.5
+}</code></pre></div>
+<p>Il ajoute maintenant le nombre que l'avis donne à celui qui a fait ce choix :</p>
+<div class="src" data-go><pre><code>n.Total += values[n.State.PreviousActor()]</code></pre></div>
+<p><code>Wins</code>, les victoires, s'appelle donc <code>Total</code>, la somme des avis. Le reste ne bouge pas : descendre et ouvrir une ligne se font comme avant. <strong>Le nouveau moteur est prêt.</strong></p>
+
+<h2 id="pareil">Vérifier que rien n'est cassé</h2>
+<p>Avant d'essayer un nouvel avis, implémentons dans la nouvelle interface celui que nous connaissons déjà : <strong>l'aléatoire</strong>. Ce sera notre premier évaluateur, et nous le nommerons <code>Random</code>. Il finit la partie au hasard, puis regarde comment elle s'est terminée. Il y a deux cas :</p>
+<ul><li><strong>Quelqu'un a gagné.</strong> Il répond 1 pour le gagnant, et 0 pour les autres.</li><li><strong>Personne n'a gagné.</strong> Il répond 0,5 pour chacun.</li></ul>
+<div class="src" data-go><pre><code>func (r Random) Values(s decision.State) map[decision.ActorID]float64 {
+	for moves := s.PossibleMoves(); len(moves) > 0; moves = s.PossibleMoves() {
+		s = moves[r.Rng.Intn(len(moves))]
+	}
+	values := map[decision.ActorID]float64{}
+	if winner := s.Evaluate(); winner != decision.Stalemate {
+		values[winner] = 1
+		return values
+	}
+	for _, actor := range r.Actors {
+		values[actor] = 0.5
+	}
+	return values
+}</code></pre></div>
+<p>La première boucle joue au hasard, jusqu'à ce qu'il n'y ait plus rien à faire. Ensuite viennent les deux cas, dans le même ordre. <code>Actors</code> est la liste de ceux qui participent. (Les perdants n'apparaissent pas dans le tableau : en langage Go, ce qui n'y est pas vaut 0.)</p>
+<p>C'est exactement ce que faisait l'ancien moteur. Avec les mêmes tirages au sort, le nouveau doit donc remplir les mêmes carnets, à l'essai près. Sinon, c'est que nous avons cassé quelque chose.</p>
+<p>Nous le vérifions sur cinq situations : deux plateaux du morpion habituel, le morpion à deux signes du <a href="../chapitre9/#deux">chapitre 9</a>, un taquin et le partage. Le choix n'est pas innocent : au morpion à deux signes et au partage, la même personne agit parfois deux fois de suite, et c'est ce qui nous avait piégés au chapitre 9. Les cinq carnets sont identiques. <strong>Rien n'est cassé.</strong></p>
+
+<h2 id="argent">Un avis pour le partage : compter l'argent</h2>
+<p>Revenons à A et B, qui ont 1 000 € à se partager. A fait une seule offre, B accepte ou refuse. Sans accord, chacun gagne 150 € ailleurs. Écrivons pour eux un évaluateur, <code>Money</code>, l'argent. Il a deux cas à traiter :</p>
+<ul><li><strong>La négociation est finie.</strong> Il compte ce que chacun a gagné. Par exemple, 800 € sur 1 000 €, c'est 0,8.</li><li><strong>Elle est encore en cours.</strong> Il ne sait pas, et il le dit : 0,5 pour chacun.</li></ul>
+<p>Voici donc notre implémentation de <code>Values</code> :</p>
+<div class="src" data-go><pre><code>func (Money) Values(s decision.State) map[decision.ActorID]float64 {
+	d := s.(sharing.Deal)
+	if d.Evaluate() == decision.Undecided {
+		return map[decision.ActorID]float64{sharing.A: 0.5, sharing.B: 0.5}
+	}
+	a, b := d.Gains()
+	return map[decision.ActorID]float64{
+		sharing.A: float64(a) / sharing.Total,
+		sharing.B: float64(b) / sharing.Total,
+	}
+}</code></pre></div>
+<p>La première ligne récupère la négociation, <code>d</code>. Si rien n'est décidé, la réponse est 0,5 et 0,5. Sinon, <code>Gains</code> donne les deux sommes en euros, et on les divise par <code>Total</code>, 1 000 €, pour obtenir des nombres entre 0 et 1.</p>
+<p>Il ne reste qu'à donner cet avis au nouveau moteur. <strong>Lançons le programme du chapitre</strong> (la partie <a href="#tester">Pour tester</a> explique comment faire de même) :</p>
+<div class="src"><pre><code>go run ./livre/chapitre12</code></pre></div>
+<p>Il commence par le partage. Voici le carnet du moteur, après 10 000 essais. Avec l'ancien, au chapitre 11, les onze barres avaient la même hauteur :</p>
+<figure><svg id="barres" class="fig" viewBox="0 0 720 300" role="img" aria-label="Essais par offre, de 0 à 1 000 € pour A : 40, 51, 69, 99, 153, 267, 596, 7 546 pour 700 €, 708 pour 800 €, 282 et 189."></svg>
+<figcaption>Le nombre d'essais consacrés à chaque offre. En rose, le choix du moteur. En jaune, l'offre parfaite.</figcaption></figure>
+<p>Le moteur a une préférence, et une bonne raison de l'avoir : <strong>700 € pour A, 300 € pour B</strong>. B accepte, et tout le monde y gagne. Le moteur négocie, et il lui a suffi pour cela de savoir ce que vaut un accord.</p>
+<p>Trouve-t-il enfin les 800 € ? <strong>Presque.</strong> Il s'arrête une offre avant. Pourquoi ? À cause de B, que le moteur fait aussi réfléchir. Pour B, accepter 200 € ou se contenter de 150, c'est 0,20 contre 0,15. L'écart est si petit que B hésite longtemps, et refuse dans plus d'un essai sur trois. A voit donc cette offre échouer souvent, et préfère 700 €, plus sûr. Avec un million d'essais, B a compris, et A propose 800 €.</p>
+
+<h2 id="main">Deux avis pour le taquin, écrits à la main</h2>
+<p>Pour le taquin, pourrait-on faire comme <code>Money</code> : donner une vraie note quand c'est fini, et répondre « je ne sais pas », 0,5, tant que ça ne l'est pas ?</p>
+<p>Un « je ne sais pas » n'apporte rien d'utile au moteur. Si tous les choix reçoivent 0,5, aucun ne paraît meilleur qu'un autre. Seuls les essais qui arrivent <strong>jusqu'à une fin</strong> l'aident à choisir. Le programme que nous venons de lancer les compte :</p>
+<table class="num"><thead><tr><th></th><th>Essais</th><th>Arrivés à une fin</th></tr></thead><tbody>
+<tr><td>Le partage</td><td>10 000</td><td>9 989</td></tr>
+<tr class="hot"><td>Cent taquins, à 16 coups</td><td>200 000</td><td>0</td></tr></tbody></table>
+<p>Au partage, A propose, B répond, et c'est terminé. Presque chaque essai tombe donc sur un accord ou un refus, et rapporte une vraie note. Seuls les 11 premiers, un par offre, s'arrêtent avant la réponse de B.</p>
+<p>Au taquin, il faut au moins 16 pas pour ranger ce genre de puzzle, et avec 2 000 essais par puzzle, le moteur ne va pas si loin. Il n'entendrait que « je ne sais pas », 200 000 fois de suite.</p>
+<p>Il nous faut un avis qui ose se prononcer <strong>avant la fin</strong>. Il regarde un puzzle encore mélangé, et dit s'il a l'air presque rangé. Il répond par une note : proche de 1, c'est presque fini, et proche de 0, tout reste à faire.</p>
+<p>Prenons un exemple. Quelle note donneriez-vous au puzzle de gauche ?</p>
+<figure><svg id="exemple" class="fig" viewBox="0 0 720 236" role="img" aria-label="À gauche, le puzzle à noter : 1, 2, 3 sur la première ligne, 4, le trou, 6 sur la deuxième, 8, 7, 5 sur la troisième. À droite, le puzzle rangé : 1, 2, 3, puis 4, 5, 6, puis 7, 8 et le trou."></svg>
+<figcaption>En jaune, les nombres déjà à leur place. À gauche, il en manque trois : le 8, le 7 et le 5.</figcaption></figure>
+<p>Voici deux façons simples de le noter. Chacune est un avis, que nous écrivons nous-mêmes.</p>
+<p><strong>Premier avis, « Places » : combien de nombres sont déjà à leur place ?</strong> Ici, cinq : le 1, le 2, le 3, le 4 et le 6. Il y a neuf cases, donc la note est 5 sur 9, soit <strong>0,56</strong>.</p>
+<p><strong>Second avis, « Chemin » : combien de cases les nombres ont-ils encore à parcourir ?</strong><sup><a href="#n1" id="r1">1</a></sup> Cet avis est plus fin, car il distingue un nombre tout près de sa place d'un nombre très loin. Dans notre exemple :</p>
+<ul><li>le 8 doit aller une case à droite : 1 ;</li><li>le 7 doit aller une case à gauche : 1 ;</li><li>le 5 doit monter d'une case, puis aller d'une case à gauche : 2.</li></ul>
+<p>Cela fait 4 cases en tout. C'est peu : dans les puzzles les plus mélangés, on en compte 22. Il reste à en faire une note, qui monte quand le chemin diminue. Nous calculons 1 − 4/24, soit <strong>0,83</strong>. (Nous divisons par 24, un peu plus que 22, pour que la note reste toujours au-dessus de 0.)</p>
+<p>Les deux avis regardent donc le même puzzle, et ne donnent pas la même note. Pour « Chemin », il est presque rangé. Pour « Places », il ne l'est qu'à moitié.</p>
+<h3>À vous de donner votre avis</h3>
+<p>Lequel croire ? Mesurez-vous à eux. Voici deux autres puzzles : lequel a la plus petite <strong>distance</strong> ? Comme au chapitre 10, c'est le plus petit nombre de coups qu'il faut pour ranger un puzzle.</p>
+<figure class="panel" id="sim"><svg id="paire" viewBox="0 0 640 232" style="display:block;width:100%;max-width:40rem;height:auto;margin:auto" role="img" aria-label="Deux puzzles"></svg>
+<div class="ctl" style="justify-content:center;margin-top:8px"><button id="g" type="button" class="main">Celui de gauche</button><button id="d" type="button" class="main">Celui de droite</button><button id="autre" type="button">Deux autres</button></div>
+<p id="verdict" class="say" style="text-align:center;margin:12px 0 4px!important;min-height:2.8em" aria-live="polite"></p>
+<table class="num"><thead><tr><th>Bonnes réponses</th><th>Vous</th><th>Places</th><th>Chemin</th></tr></thead><tbody><tr id="score"></tr></tbody></table>
+<figcaption>En jaune, les nombres déjà à leur place. Le tableau compte vos bonnes réponses, et celles des deux avis.</figcaption></figure>
+
+<h2 id="resultat">Ce que le moteur en fait</h2>
+<p>Vous venez de comparer les deux avis sur quelques paires de puzzles. Le programme de ce chapitre, <code>go run ./livre/chapitre12</code>, fait la même chose sur 100 000 paires. C'est celui qui a partagé les 1 000 € plus haut : une fois le partage terminé, il passe au taquin. Voici combien de fois chaque avis désigne le bon puzzle :</p>
+<table class="num"><thead><tr><th></th><th>Bonnes réponses, sur 100</th></tr></thead><tbody>
+<tr><td>Répondre à pile ou face</td><td>50</td></tr><tr class="hot"><td>Places</td><td>65</td></tr><tr class="hot"><td>Chemin</td><td>77</td></tr></tbody></table>
+<p>Ce sont donc des avis raisonnables : ils se trompent parfois, mais ils ont plus souvent raison que tort.</p>
+<p>Le programme les donne ensuite au moteur. Avant chaque coup, le moteur fait 2 000 essais, et à chaque essai, il demande l'avis. Pour savoir si c'est un progrès, le programme recommence avec l'avis du hasard, <code>Random</code>, celui que le moteur utilisait au chapitre 10.</p>
+<p>Comme au chapitre 10, le programme donne au moteur 30 puzzles à chaque distance, et compte ceux qu'il range. Par exemple, avec « Places », il range 4 des 30 puzzles qui sont à 12 coups de la solution :</p>
+<table class="num"><thead><tr><th>Puzzles rangés, sur 30</th><th>à 8 coups</th><th>à 12</th><th>à 16</th><th>à 20</th><th>à 24</th></tr></thead><tbody>
+<tr><td>Le hasard</td><td>30</td><td>27</td><td>9</td><td>0</td><td>0</td></tr><tr class="hot"><td>Places</td><td>25</td><td>4</td><td>0</td><td>0</td><td>0</td></tr><tr class="hot"><td>Chemin</td><td>28</td><td>12</td><td>4</td><td>0</td><td>0</td></tr></tbody></table>
+<p><strong>Les deux avis font moins bien que le hasard.</strong> C'est le contraire de ce que l'on attend d'un conseil sensé. Un avis va pourtant plus vite qu'une partie entière, de quatre à six fois. Mais lui donner plus d'essais ne rattrape rien : avec 10 000 au lieu de 2 000, « Chemin » range toujours 12 puzzles à distance 12, et 4 à distance 16.</p>
+
+<h2 id="piege">Presque rangé, et pourtant loin</h2>
+<p>Pour comprendre, reprenons le puzzle de notre exemple, à gauche, et comparons-le à un autre :</p>
+<figure><svg id="piegef" class="fig" viewBox="0 0 720 300" role="img" aria-label="À gauche, un puzzle avec 5 nombres à leur place et 4 cases de chemin : il est à 16 coups. À droite, un puzzle avec aucun nombre à sa place et 12 cases de chemin : il est à 12 coups."></svg>
+<figcaption>Le puzzle de gauche a l'air presque fini. Il est pourtant plus loin que celui de droite.</figcaption></figure>
+<p>À gauche, il ne reste que trois nombres à échanger. Mais on ne peut pas soulever les cases d'un taquin. Pour les échanger, il faut défaire une bonne partie de ce qui est rangé, faire tourner les nombres, puis tout remettre. Seize coups.</p>
+<p>Nos deux avis ne voient pas cela. Suivons un chemin parfait, celui qui range ce puzzle en 16 coups. Au bout de sept coups, « Places » est passé de 0,56 à 0, et « Chemin » de 0,83 à 0,62. <strong>Nous sommes sur la bonne route, et leurs notes s'effondrent</strong>, puisqu'il faut défaire avant de refaire. Le moteur préfère alors rester près du départ, à glisser les mêmes cases. Il est tombé dans un piège que nous avons construit.</p>
+<p>Finir au hasard ne guide pas le moteur. Mais cela ne le trompe pas non plus.</p>
+
+<h2 id="qualite">Se tromper souvent, ou se tromper toujours</h2>
+<p>Faut-il alors un avis sans défaut ? Nous pouvons le savoir, car au chapitre 10 nous avons calculé la distance de tous les puzzles de 3 × 3. Servons-nous-en pour fabriquer deux autres évaluateurs :</p>
+<ul><li><strong>Parfait</strong> donne la vraie distance, sans jamais se tromper ;</li><li><strong>Hésitant</strong> connaît la distance, mais se trompe au hasard, jusqu'à 8 coups en plus ou en moins. Un puzzle à 16 coups lui paraît être n'importe où entre 8 et 24.</li></ul>
+<p>Sur cent paires, « Hésitant » donne 74 bonnes réponses. C'est un peu moins que « Chemin », qui en donne 77. On s'attend donc à le voir échouer aussi. Le programme redonne 30 puzzles au moteur, à chaque distance, et compte ceux qu'il range :</p>
+<table class="num"><thead><tr><th>Puzzles rangés, sur 30</th><th>à 8 coups</th><th>à 12</th><th>à 16</th><th>à 20</th><th>à 24</th></tr></thead><tbody>
+<tr><td>Chemin, 2 000 essais</td><td>28</td><td>12</td><td>4</td><td>0</td><td>0</td></tr><tr class="hot"><td>Hésitant, 2 000 essais</td><td>30</td><td>28</td><td>28</td><td>23</td><td>22</td></tr><tr><td>Hésitant, 100 essais</td><td>10</td><td>3</td><td>3</td><td>0</td><td>0</td></tr><tr class="hot"><td>Parfait, 100 essais</td><td>30</td><td>30</td><td>30</td><td>30</td><td>30</td></tr></tbody></table>
+<p>L'avis parfait range tout, avec vingt fois moins d'essais. On pouvait s'y attendre. La vraie découverte est la deuxième ligne : <strong>un avis qui se trompe beaucoup, mais au hasard, suffit</strong>, à condition de laisser le moteur chercher.</p>
+<p>Pourquoi ? Le moteur ne se fie jamais à un seul avis. Il en demande 2 000, sur des situations voisines, et fait la moyenne. Si les erreurs partent dans tous les sens, elles se compensent : trop haut ici, trop bas à côté. Mais si tous les avis d'un même coin se trompent <em>dans le même sens</em>, la moyenne se trompe aussi. C'est comme demander son chemin à dix passants : s'ils hésitent chacun de leur côté, vous finirez par trouver. S'ils ont tous le même plan faux, non.</p>
+<p class="keep">La recherche corrige un avis qui hésite. Elle ne corrige pas un avis qui se trompe toujours dans le même sens.</p>
+<p>Ce résultat servira à la partie VII, quand un réseau de neurones donnera l'avis. Il dit ce qu'il faudra lui demander : pas d'être parfait, mais de ne pas se tromper toujours dans le même sens.</p>
+
+<h2 id="voir">Regardez le moteur chercher</h2>
+<p>Choisissez l'un des avis que nous venons d'écrire, et suivez la vraie distance, coup après coup. Avec « Chemin », vous verrez souvent la courbe descendre, puis s'arrêter et tourner en rond.</p>
+<figure class="panel" id="cherche"><div class="duoj"><div><div id="jeu" class="jeu"></div></div>
+<div><div class="ctl" style="margin-top:0"><fieldset class="mode" style="border:0;padding:0;margin:0"><legend>Avis</legend><span id="qui" style="display:contents"></span></fieldset></div>
+<div class="ctl" style="margin-top:8px"><fieldset class="mode" style="border:0;padding:0;margin:0"><legend>Distance</legend><span id="dist" style="display:contents"></span></fieldset></div>
+<p id="etat" class="say" style="margin:10px 0 0!important;min-height:1.4em" aria-live="polite"></p>
+<svg id="trace" viewBox="0 0 400 130" style="display:block;width:100%;max-width:24rem;height:auto" role="img" aria-label="La distance après chaque coup"></svg>
+<div class="ctl" style="margin-top:4px"><button id="auto" type="button" class="main">Le laisser jouer</button><button id="encore" type="button">Même puzzle</button><button id="neuf" type="button">Autre puzzle</button></div></div></div>
+<figcaption>Le moteur fait 2 000 essais avant chaque coup, et s'arrête à 50 coups. « Même puzzle » permet de comparer deux avis sur le même départ.</figcaption></figure>
+
+<h2 id="suite">Vers le chapitre 13 : par où commencer ?</h2>
+<p>Nos deux échecs ont-ils disparu ? Faisons le compte :</p>
+<ul><li><strong>Au partage, oui.</strong> Le moteur négocie. Il propose 700 €, et trouve les 800 € si on lui laisse assez d'essais.</li>
+<li><strong>Au taquin, pas encore.</strong> Avec un évaluateur parfait, il range tout, même à 24 coups. Le moteur est donc prêt. Ce sont les évaluateurs écrits à la main qui ne sont pas assez bons.</li></ul>
+<p>Il reste donc à trouver à qui demander. Nous venons de voir qu'écrire un bon avis à la main est difficile, même pour un puzzle de neuf cases. Ce sera le sujet de la partie VII : au lieu d'écrire l'avis, nous le ferons <em>apprendre</em>.</p>
+<p>Mais il y a d'abord une dépense à regarder de près. Reprenez le carnet du partage. Le moteur a essayé 40 fois de tout donner à B, et 51 fois de ne garder que 100 €. Vous, vous auriez écarté ces offres sans même y penser. Notre moteur ne le peut pas. Il choisit quoi essayer avec la note UCB1, celle du <a href="../chapitre3/">chapitre 3</a>, et sa règle est d'essayer <strong>chaque</strong> choix au moins une fois, puis de revenir vérifier. Avec onze offres, c'est supportable. Au jeu de go, il y a 361 premiers coups possibles.</p>
+<p>Il faudrait un second avis, donné avant de chercher : non plus « que vaut cette situation ? », mais « <strong>quels choix méritent d'être regardés d'abord ?</strong> ». Au chapitre 13, nous modifierons encore le moteur pour le lui donner, avec la formule qui sait s'en servir : celle d'AlphaZero.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://git-scm.com/">Git</a> et <a href="https://go.dev/dl/">Go</a> 1.26 ou plus. Si vous avez déjà récupéré le projet, lancez <code>git pull</code> dans son dossier, puis la dernière ligne :</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre12</code></pre></div>
+<p>Comptez moins d'une minute, sur tous les cœurs de votre ordinateur :</p>
+<div class="src out"><pre><code>Le partage, une seule offre, 10000 essais :
+ A garde  essais  moyenne pour A
+     0 €      40            0.03
+   100 €      51            0.11
+   200 €      69            0.20
+   300 €      99            0.28
+   400 €     153            0.37
+   500 €     267            0.45
+   600 €     596            0.54
+   700 €    7546            0.67
+   800 €     708            0.56
+   900 €     282            0.46
+  1000 €     189            0.40
+Choix : A propose : 700 € pour A, 300 € pour B
+
+Le partage, une seule offre, 1000000 essais :
+ A garde  essais  moyenne pour A
+     0 €      56            0.02
+   100 €      73            0.11
+   200 €     101            0.20
+   300 €     147            0.29
+   400 €     236            0.38
+   500 €     443            0.46
+   600 €    1200            0.56
+   700 €  420905            0.70
+   800 €  576185            0.79
+   900 €     398            0.45
+  1000 €     256            0.39
+Choix : A propose : 800 € pour A, 200 € pour B
+
+Essais arrivés à une fin :
+partage                     9989 sur 10000
+cent taquins, à 16 coups       0 sur 200000
+
+Lequel de ces deux puzzles est le plus près ? Bonnes réponses sur 100 :
+places    64.6
+chemin    76.8
+hésitant  74.2
+parfait  100.0
+
+Puzzles rangés sur 30 :
+distance        8  12  16  20  24
+au hasard      30  27   9   0   0   (2000 essais par coup)
+places         25   4   0   0   0   (2000 essais par coup)
+chemin         28  12   4   0   0   (2000 essais par coup)
+hésitant       30  28  28  23  22   (2000 essais par coup)
+hésitant       10   3   3   0   0   (100 essais par coup)
+parfait        30  30  30  30  30   (100 essais par coup)</code></pre></div>
+<details><summary>Le moteur, <code>mcts/mcts.go</code></summary><div class="src"><pre><code>// Package mcts contient le moteur du chapitre 9, avec un seul changement : au lieu
+// de finir la partie au hasard, il demande un avis.
+package mcts
+
+import (
+	"math"
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+)
+
+// Evaluator donne un avis sur une situation.
+type Evaluator interface {
+	// Values dit ce que la situation vaut pour chacun, entre 0, le pire, et 1, le
+	// mieux. Par exemple {1: 0.8, 2: 0.2}.
+	Values(s decision.State) map[decision.ActorID]float64
+}
+
+// Node est une ligne d'un carnet : ce que l'on a vécu en arrivant dans une
+// situation.
+type Node struct {
+	State    decision.State // la situation où mène ce choix
+	Visits   float64        // nombre d'essais passés par ici, par exemple 10
+	Total    float64        // la somme des avis, pour celui qui a fait ce choix
+	parent   *Node          // la ligne d'avant
+	children []*Node        // le carnet d'après : une ligne par choix essayé
+}
+
+// ucb1 est la note du chapitre 3 : la moyenne, plus un bonus pour le doute.
+func ucb1(n *Node) float64 {
+	return n.Total/n.Visits + math.Sqrt2*math.Sqrt(math.Log(n.parent.Visits)/n.Visits)
+}
+
+// descend suit les meilleures notes, tant que tous les choix ont déjà été essayés.
+func descend(n *Node) *Node {
+	for len(n.children) &gt; 0 &amp;&amp; len(n.children) == len(n.State.PossibleMoves()) {
+		best := n.children[0]
+		for _, child := range n.children {
+			if ucb1(child) &gt; ucb1(best) {
+				best = child
+			}
+		}
+		n = best
+	}
+	return n
+}
+
+// expand ajoute une ligne au carnet pour le premier choix jamais essayé.
+func expand(n *Node) *Node {
+	moves := n.State.PossibleMoves()
+	if len(moves) == 0 {
+		return n // c'est fini
+	}
+	next := moves[len(n.children)]
+	child := &amp;Node{
+		State:  next,
+		parent: n,
+	}
+	n.children = append(n.children, child)
+	return child
+}
+
+// backpropagate remonte jusqu'au départ. Chaque ligne compte un essai de plus, et
+// ajoute ce que l'avis promet à celui qui a fait ce choix.
+func backpropagate(n *Node, values map[decision.ActorID]float64) {
+	for ; n != nil; n = n.parent {
+		n.Visits++
+		n.Total += values[n.State.PreviousActor()]
+	}
+}
+
+// Search fait des essais depuis une situation, et retourne la première page du
+// carnet.
+func Search(s decision.State, trials int, eval Evaluator) *Node {
+	root := &amp;Node{State: s}
+	for range trials {
+		n := expand(descend(root))
+		backpropagate(n, eval.Values(n.State))
+	}
+	return root
+}
+
+// Best retourne le choix le plus essayé. À égalité, le premier.
+func (n *Node) Best() *Node {
+	best := n.children[0]
+	for _, child := range n.children {
+		if child.Visits &gt; best.Visits {
+			best = child
+		}
+	}
+	return best
+}
+
+// Children retourne la première page du carnet : une ligne par choix essayé.
+func (n *Node) Children() []*Node {
+	return n.children
+}
+
+// Random est l'avis que nous utilisions depuis le chapitre 4, sans le savoir : finir
+// au hasard, et regarder qui a gagné.
+type Random struct {
+	Rng    *rand.Rand
+	Actors []decision.ActorID // tous ceux qui participent, pour le match nul
+}
+
+// Values joue une partie au hasard. Le gagnant a 1, et les autres 0. Sans gagnant,
+// chacun a 0,5.
+func (r Random) Values(s decision.State) map[decision.ActorID]float64 {
+	for moves := s.PossibleMoves(); len(moves) &gt; 0; moves = s.PossibleMoves() {
+		s = moves[r.Rng.Intn(len(moves))]
+	}
+	values := map[decision.ActorID]float64{}
+	if winner := s.Evaluate(); winner != decision.Stalemate {
+		values[winner] = 1
+		return values
+	}
+	for _, actor := range r.Actors {
+		values[actor] = 0.5
+	}
+	return values
+}</code></pre></div></details>
+<details><summary>Les avis, <code>opinions.go</code></summary><div class="src"><pre><code>package main
+
+import (
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre10/taquin"
+	"github.com/owulveryck/alphazego/livre/chapitre11/sharing"
+)
+
+// Money est l'avis pour le partage. À la fin, il compte l'argent. Avant, il dit
+// honnêtement qu'il ne sait pas : 0,5 pour chacun.
+type Money struct{}
+
+// Values donne la part de chacun, entre 0 et 1.
+func (Money) Values(s decision.State) map[decision.ActorID]float64 {
+	d := s.(sharing.Deal)
+	if d.Evaluate() == decision.Undecided {
+		return map[decision.ActorID]float64{sharing.A: 0.5, sharing.B: 0.5}
+	}
+	a, b := d.Gains()
+	return map[decision.ActorID]float64{
+		sharing.A: float64(a) / sharing.Total,
+		sharing.B: float64(b) / sharing.Total,
+	}
+}
+
+// Glance est un avis sur un puzzle : une fonction qui le regarde, et estime ce qu'il
+// vaut entre 0 et 1.
+type Glance func(p taquin.Puzzle) float64
+
+// Values vérifie d'abord si c'est fini. Rangé vaut 1, abandonné vaut 0. Sinon, il
+// donne l'estimation.
+func (g Glance) Values(s decision.State) map[decision.ActorID]float64 {
+	p := s.(taquin.Puzzle)
+	switch p.Evaluate() {
+	case taquin.Solver:
+		return map[decision.ActorID]float64{taquin.Solver: 1}
+	case decision.Stalemate:
+		return map[decision.ActorID]float64{taquin.Solver: 0}
+	}
+	return map[decision.ActorID]float64{taquin.Solver: g(p)}
+}
+
+// InPlace compte les nombres à leur place : 8 sur 8 serait un puzzle rangé.
+func InPlace(p taquin.Puzzle) float64 {
+	good := 0
+	for i, n := range p.Layout() {
+		if int(n) == i+1 {
+			good++
+		}
+	}
+	return float64(good) / 9
+}
+
+// Path additionne le chemin que chaque nombre doit parcourir jusqu'à sa place, en
+// cases. Moins il en reste, mieux c'est.
+func Path(p taquin.Puzzle) float64 {
+	steps := 0
+	for i, n := range p.Layout() {
+		if n &gt; 0 {
+			goal := int(n) - 1
+			steps += abs(i/3-goal/3) + abs(i%3-goal%3)
+		}
+	}
+	return 1 - float64(steps)/24
+}
+
+func abs(n int) int { return max(n, -n) }
+
+// Table est la liste de tous les puzzles de 3 sur 3, avec leur distance.
+type Table struct {
+	Levels   [][]taquin.Puzzle // les puzzles à chaque distance
+	distance map[[25]uint8]int
+}
+
+// NewTable part du puzzle rangé, et fait un pas de plus à chaque tour, comme au
+// chapitre 10.
+func NewTable(limit int) Table {
+	start := taquin.New(3, 3, limit)
+	t := Table{Levels: [][]taquin.Puzzle{{start}}, distance: map[[25]uint8]int{start.Layout(): 0}}
+	for {
+		var next []taquin.Puzzle
+		for _, p := range t.Levels[len(t.Levels)-1] {
+			for _, cell := range p.Neighbors() {
+				q := p.Slide(cell).Shuffle(0, nil)
+				if _, known := t.distance[q.Layout()]; !known {
+					t.distance[q.Layout()] = len(t.Levels)
+					next = append(next, q)
+				}
+			}
+		}
+		if len(next) == 0 {
+			return t
+		}
+		t.Levels = append(t.Levels, next)
+	}
+}
+
+// Perfect est l'avis de quelqu'un qui connaît toutes les distances.
+func (t Table) Perfect(p taquin.Puzzle) float64 {
+	return 1 - float64(t.distance[p.Layout()])/32
+}
+
+// Shaky est l'avis de quelqu'un qui connaît les distances, mais se trompe au hasard,
+// de plusieurs coups en plus ou en moins. Sur un même puzzle, il se trompe toujours
+// de la même façon.
+func (t Table) Shaky(mistake int, rng *rand.Rand) Glance {
+	guess := map[[25]uint8]int{}
+	for distance, level := range t.Levels {
+		for _, p := range level {
+			guess[p.Layout()] = distance + rng.Intn(2*mistake+1) - mistake
+		}
+	}
+	return func(p taquin.Puzzle) float64 {
+		return max(0, min(1, 1-float64(guess[p.Layout()])/32))
+	}
+}
+
+// Pick tire au sort un puzzle à une distance donnée.
+func (t Table) Pick(distance int, rng *rand.Rand) taquin.Puzzle {
+	return t.Levels[distance][rng.Intn(len(t.Levels[distance]))]
+}
+
+// Judge montre deux puzzles à un avis, et lui demande lequel est le plus près d'être
+// rangé. Il retourne la part de bonnes réponses. Hésiter compte pour une moitié.
+func (t Table) Judge(g Glance, pairs int, rng *rand.Rand) float64 {
+	right := 0.0
+	for range pairs {
+		near, far := 4+rng.Intn(20), 0
+		far = near + 1 + rng.Intn(24-near)
+		a, b := g(t.Pick(near, rng)), g(t.Pick(far, rng))
+		if a &gt; b {
+			right++
+		} else if a == b {
+			right += 0.5
+		}
+	}
+	return right / float64(pairs)
+}</code></pre></div></details>
+<details><summary>Le programme principal, <code>main.go</code></summary><div class="src"><pre><code>// Le programme du chapitre 12 : le moteur demande un avis au lieu de finir au hasard.
+// On compare plusieurs avis, sur le partage et sur le taquin.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math/rand"
+	"runtime"
+	"sync"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre10/taquin"
+	"github.com/owulveryck/alphazego/livre/chapitre11/sharing"
+	"github.com/owulveryck/alphazego/livre/chapitre12/mcts"
+)
+
+// limit est le nombre de coups que l'on s'autorise au taquin.
+const limit = 50
+
+// Share montre le carnet du partage à une seule offre, avec l'avis qui compte
+// l'argent.
+func Share(trials int) {
+	root := mcts.Search(sharing.New(1), trials, Money{})
+	fmt.Printf("Le partage, une seule offre, %d essais :\n A garde  essais  moyenne pour A\n", trials)
+	for _, n := range root.Children() {
+		fmt.Printf("%6d €  %6.0f  %14.2f\n", n.State.(sharing.Deal).OnTable(), n.Visits, n.Total/n.Visits)
+	}
+	fmt.Println("Choix :", root.Best().State)
+}
+
+// counter transmet les questions du moteur à un évaluateur, et compte au passage les
+// essais qui arrivent à une fin.
+type counter struct {
+	mcts.Evaluator
+	ends int
+}
+
+// Values compte, puis laisse l'évaluateur répondre.
+func (c *counter) Values(s decision.State) map[decision.ActorID]float64 {
+	if s.Evaluate() != decision.Undecided {
+		c.ends++
+	}
+	return c.Evaluator.Values(s)
+}
+
+// Ends compte les essais qui arrivent à une fin, au partage, puis sur cent taquins,
+// avec un avis qui répond « je ne sais pas » tant que ce n'est pas fini.
+func Ends(t Table, distance, trials int, seed int64) {
+	deal := &amp;counter{Evaluator: Money{}}
+	mcts.Search(sharing.New(1), 10000, deal)
+
+	unknown := &amp;counter{Evaluator: Glance(func(taquin.Puzzle) float64 { return 0.5 })}
+	rng := rand.New(rand.NewSource(seed))
+	for range 100 {
+		mcts.Search(t.Pick(distance, rng), trials, unknown)
+	}
+	fmt.Println("Essais arrivés à une fin :")
+	fmt.Printf("partage                   %6d sur %d\n", deal.ends, 10000)
+	fmt.Printf("cent taquins, à %2d coups  %6d sur %d\n", distance, unknown.ends, 100*trials)
+}
+
+// Solve laisse le moteur jouer jusqu'à la fin, et retourne le dernier puzzle.
+func Solve(p taquin.Puzzle, trials int, eval mcts.Evaluator) taquin.Puzzle {
+	for p.Evaluate() == decision.Undecided {
+		p = mcts.Search(p, trials, eval).Best().State.(taquin.Puzzle)
+	}
+	return p
+}
+
+// opinion est un avis à mettre à l'épreuve. Celui du hasard a besoin de tirages, d'où
+// la fonction.
+type opinion struct {
+	name   string
+	trials int
+	eval   func(rng *rand.Rand) mcts.Evaluator
+}
+
+// Puzzles compte les puzzles rangés avec chaque avis, à chaque distance.
+func Puzzles(t Table, opinions []opinion, distances []int, puzzles int, seed int64) {
+	fmt.Printf("Puzzles rangés sur %d :\ndistance     ", puzzles)
+	for _, d := range distances {
+		fmt.Printf("%4d", d)
+	}
+	fmt.Println()
+	for _, o := range opinions {
+		fmt.Printf("%-13s", o.name)
+		for _, d := range distances {
+			fmt.Printf("%4d", count(t, o, d, puzzles, seed))
+		}
+		fmt.Printf("   (%d essais par coup)\n", o.trials)
+	}
+}
+
+// count résout plusieurs puzzles en même temps, et compte ceux qui sont rangés.
+func count(t Table, o opinion, distance, puzzles int, seed int64) (solved int) {
+	results := make([]bool, puzzles)
+	slots := make(chan bool, runtime.NumCPU())
+	var wg sync.WaitGroup
+	for i := range results {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			slots &lt;- true
+			defer func() { &lt;-slots }()
+			rng := rand.New(rand.NewSource(seed*1000 + int64(i)))
+			results[i] = Solve(t.Pick(distance, rng), o.trials, o.eval(rng)).Solved()
+		}()
+	}
+	wg.Wait()
+	for _, ok := range results {
+		if ok {
+			solved++
+		}
+	}
+	return solved
+}
+
+// always donne le même avis quel que soit le hasard.
+func always(g Glance) func(*rand.Rand) mcts.Evaluator {
+	return func(*rand.Rand) mcts.Evaluator { return g }
+}
+
+func main() {
+	seed := flag.Int64("seed", 1, "graine du hasard")
+	trials := flag.Int("n", 2000, "nombre d'essais avant chaque coup, au taquin")
+	flag.Parse()
+
+	for _, n := range []int{10000, 1000000} {
+		Share(n)
+		fmt.Println()
+	}
+
+	t := NewTable(limit)
+	Ends(t, 16, *trials, *seed)
+	fmt.Println()
+
+	shaky := t.Shaky(8, rand.New(rand.NewSource(*seed)))
+	fmt.Println("Lequel de ces deux puzzles est le plus près ? Bonnes réponses sur 100 :")
+	for _, g := range []struct {
+		name string
+		look Glance
+	}{{"places", InPlace}, {"chemin", Path}, {"hésitant", shaky}, {"parfait", t.Perfect}} {
+		fmt.Printf("%-8s %5.1f\n", g.name, 100*t.Judge(g.look, 100000, rand.New(rand.NewSource(*seed))))
+	}
+	fmt.Println()
+
+	Puzzles(t, []opinion{
+		{"au hasard", *trials, func(rng *rand.Rand) mcts.Evaluator {
+			return mcts.Random{Rng: rng, Actors: []decision.ActorID{taquin.Solver}}
+		}},
+		{"places", *trials, always(InPlace)},
+		{"chemin", *trials, always(Path)},
+		{"hésitant", *trials, always(shaky)},
+		{"hésitant", 100, always(shaky)},
+		{"parfait", 100, always(t.Perfect)},
+	}, []int{8, 12, 16, 20, 24}, 30, *seed)
+}</code></pre></div></details>
+<h3>Deviner, puis vérifier</h3>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut changer</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Et si l'autre client payait 650 € ?</td><td>Dans <code>livre/chapitre11/sharing/sharing.go</code>, écrivez <code>Fallback = 650</code></td><td>Au chapitre 11, le moteur ne le remarquait pas. Maintenant, A garde tout pour être sûr que B refuse : 650 € valent mieux que n'importe quel accord accepté par B.</td></tr>
+<tr><td>Et si l'avis hésitant se trompait de 4 coups au lieu de 8 ?</td><td>Dans <code>main.go</code>, écrivez <code>t.Shaky(4, …)</code></td><td>Avec 2 000 essais, il range 149 puzzles sur 150, toutes distances confondues.</td></tr>
+<tr><td>Et si l'avis parfait arrondissait, à 8 coups près ?</td><td>Dans <code>Perfect</code>, écrivez <code>t.distance[p.Layout()]/8*8</code> : 8, 9 ou 15 coups deviennent 8</td><td>Avec 100 essais, il n'en range plus que 20 à 26 sur 30. Avec 2 000, presque tous. La recherche remplit les trous.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../how-to/implementer-evaluator.html">Implémenter un Evaluator</a>, pour écrire le vôtre dans le vrai projet<sup><a href="#n2" id="r2">2</a></sup></li><li><a href="../../explanation/negociation.html">Négocier avec MCTS</a>, avec plusieurs offres</li><li><a href="../../reference/glossaire.html#value">Value</a>, dans les mots du projet</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">On l'appelle la <a href="https://fr.wikipedia.org/wiki/Distance_de_Manhattan">distance de Manhattan</a>, car on compte comme un piéton qui suit des rues à angle droit. Un avis simple, écrit à la main, s'appelle une <em>heuristique</em>. Celui-ci est excellent pour d'autres méthodes de recherche, qui l'utilisent autrement, par exemple <a href="https://fr.wikipedia.org/wiki/Algorithme_A*">A*</a>. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2">Le vrai projet compte de -1 à 1, et non de 0 à 1. Il sépare aussi l'avis sur une situation en cours et la note d'une fin, avec l'interface <a href="https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator"><code>TerminalEvaluator</code></a>. L'idée est la même. <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../partie6/">Partie VI : L'évaluateur</a></p><p>Ensuite<br><a href="../chapitre13/">Chapitre 13. Écouter l'instinct, puis vérifier</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// le taquin 3 sur 3 : un tableau de 9 nombres, 0 est le trou
+const FIN='123456780',V=[[1,3],[0,2,4],[1,5],[0,4,6],[1,3,5,7],[2,4,8],[3,7],[4,6,8],[5,7]];
+const tuile=(x,y,s,p)=>{const u=s/3;return`<rect x="${x-5}" y="${y-5}" width="${s+10}" height="${s+10}" rx="8" fill="${PL}"/>`+[...p].map((n,i)=>+n?`<rect x="${x+i%3*u+2}" y="${y+(i/3|0)*u+2}" width="${u-4}" height="${u-4}" rx="5" fill="${+n==i+1?'#ffd02e':'#fffdf3'}"/>`+gab(x+i%3*u+u/2,y+(i/3|0)*u+u*.68,n,u*.52,800,PL,'middle'):'').join('')};
+// toutes les distances, en partant du puzzle rangé
+let DI=null,NIV=[];const distances=()=>{if(DI)return DI;DI=new Map([[FIN,0]]);let l=[FIN];while(l.length){NIV.push(l);const s=[];for(const p of l){const h=p.indexOf('0');for(const c of V[h]){const a=p.split('');a[h]=a[c];a[c]='0';const q=a.join('');if(!DI.has(q)){DI.set(q,NIV.length);s.push(q)}}}l=s}return DI};
+
+const PLACES=p=>[...p].filter((n,i)=>+n==i+1).length,CHEMIN=p=>{let s=0;for(let i=0;i<9;i++){const n=+p[i];if(n){const g=n-1;s+=Math.abs((i/3|0)-(g/3|0))+Math.abs(i%3-g%3)}}return s};
+// en haut : un puzzle, trois avis
+{const p='123406875';let s=`<path d="M0 224h1200v16H0z" fill="${PL}"/>`+tuile(66,30,166,p)+gab(290,76,'Que vaut',34,800)+gab(290,116,'ce puzzle ?',34,800);[['Places','0,56'],['Chemin','0,83'],['La vraie distance','0,50']].forEach(([t,v],i)=>{const x=530+i*216;s+=`<path d="M${x+14} 34H${x+182}a14 14 0 0 1 14 14V150a14 14 0 0 1-14 14H${x+62}l-26 30v-30H${x+14}a14 14 0 0 1-14-14V48a14 14 0 0 1 14-14z" fill="${i==2?PL:'#fff'}"/>`+gab(x+98,76,t,21,600,i==2?'#fff':PL,'middle')+gab(x+98,132,v,46,800,i==2?'#ffd02e':RO,'middle')});$('haut').innerHTML=s}
+// le carnet du partage
+{let s='';[40,51,69,99,153,267,596,7546,708,282,189].forEach((v,i)=>{const x=22+i*62,h=v/7546*196;s+=`<rect x="${x}" y="${240-h}" width="50" height="${Math.max(h,2)}" rx="4" fill="${i==7?'var(--rose)':i==8?'#ffd02e':'var(--avg)'}"/><text class="b" x="${x+25}" y="${232-h}" ${mid} style="font-size:16px">${nb(v)}</text><text class="k" x="${x+25}" y="264" ${mid} style="font-size:16px">${nb(i*100)}</text>`});$('barres').innerHTML=s+T(360,292,'ce que A propose de garder, en euros',mid)}
+// l'exemple noté par les deux avis, à côté du puzzle rangé
+$('exemple').innerHTML=tuile(90,16,170,'123406875')+tuile(460,16,170,FIN)+['le puzzle à noter','le puzzle rangé'].map((v,k)=>`<text class="k" x="${175+k*370}" y="222" ${mid}>${v}</text>`).join('');
+// presque rangé, et pourtant loin
+$('piegef').innerHTML=tuile(90,16,170,'123406875')+tuile(460,16,170,'542703816')+[['5 à leur place','4 cases de chemin','à 16 coups'],['aucun à sa place','12 cases de chemin','à 12 coups']].map((l,k)=>l.map((t,i)=>`<text class="${i==2?'b':'k'}" x="${175+k*370}" y="${218+i*30}" ${mid}${i==2?' style="font-size:26px;fill:var(--rose)"':''}>${t}</text>`).join('')).join('');
+// lequel est le plus près ?
+let N=[0,0,0,0],Q=null,vu=false;const tire=d=>{distances();const l=NIV[d];return l[Math.random()*l.length|0]};
+const paire=()=>{const a=4+(Math.random()*17|0),b=a+3+(Math.random()*(22-a)|0),r=[tire(a),tire(b)];Q=Math.random()<.5?r:r.reverse();vu=false};
+const montre=()=>{const D=Q.map(p=>distances().get(p));$('paire').innerHTML=Q.map((p,i)=>tuile(90+i*280,14,180,p)+(vu?`<text x="${180+i*280}" y="226" ${mid} font-family="Gabarito,sans-serif" font-weight="800" font-size="22" fill="${D[i]<D[1-i]?'var(--rose)':'currentColor'}">à ${D[i]} coups</text>`:'')).join('');$('g').disabled=$('d').disabled=vu;$('score').innerHTML=`<td>sur ${N[0]}</td>`+[1,2,3].map(i=>`<td>${nb(N[i])}</td>`).join('')};
+const reponds=k=>{const D=Q.map(p=>distances().get(p)),b=D[0]<D[1]?0:1,e=(f,s)=>{const x=f(Q[0])*s,y=f(Q[1])*s;return x==y?.5:(x>y?0:1)==b?1:0};N[0]++;const m=k==b,pl=e(PLACES,1),ch=e(CHEMIN,-1);if(m)N[1]++;N[2]+=pl;N[3]+=ch;vu=true;const d=x=>x==1?'avait raison':x?'hésitait':'se trompait';$('verdict').textContent=`${m?'Oui !':'Non.'} « Places » ${d(pl)}, « Chemin » ${d(ch)}.`;montre()};
+$('g').onclick=()=>reponds(0);$('d').onclick=()=>reponds(1);$('autre').onclick=()=>{paire();$('verdict').textContent='';montre()};
+// le moteur, avec un avis
+const BRUIT=new Map(),bruit=p=>{if(!BRUIT.has(p))BRUIT.set(p,(Math.random()*17|0)-8);return BRUIT.get(p)};
+const AVIS=[['hasard',null],['places',p=>PLACES(p)/9],['chemin',p=>1-CHEMIN(p)/24],['hésitant',p=>Math.max(0,Math.min(1,1-(DI.get(p)+bruit(p))/32))],['parfait',p=>1-DI.get(p)/32]];
+const Moteur=(p0,joue,trials,avis)=>{const F=(p,g,up)=>({p,g,up,v:0,w:0,k:[],m:p==FIN||g>=50?[]:V[p.indexOf('0')]}),root=F(p0,joue,null),pas=(p,c)=>{const h=p.indexOf('0'),a=p.split('');a[h]=a[c];a[c]='0';return a.join('')};
+for(let t=0;t<trials;t++){let n=root;while(n.k.length&&n.k.length==n.m.length){let b=null,top=-1;for(const k of n.k){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(n.v)/k.v);if(u>top){top=u;b=k}}n=b}
+if(n.m.length){const k=F(pas(n.p,n.m[n.k.length]),n.g+1,n);n.k.push(k);n=k}let val;
+if(n.p==FIN)val=1;else if(avis)val=n.g>=50?0:avis(n.p);else{const a=[...n.p].map(Number);let h=a.indexOf(0),g=n.g,r=false;while(!r&&g<50){const m=V[h],c=m[Math.random()*m.length|0];a[h]=a[c];a[c]=0;h=c;g++;if(h==8&&a[0]==1&&a[1]==2&&a[2]==3&&a[3]==4&&a[4]==5&&a[5]==6&&a[6]==7)r=true}val=r?1:.5}
+for(;n;n=n.up){n.v++;n.w+=val}}return root.k.reduce((a,b)=>b.v>a.v?b:a).p};
+{let P=[FIN],d0=16,q0=2,go=false,t=0;const nouveau=()=>{P=[tire(d0)];go=false};
+$('dist').innerHTML=[8,12,16,20,24].map(d=>`<label><input type="radio" name="d" value="${d}">${d}</label>`).join('');$('qui').innerHTML=AVIS.map(([n],i)=>`<label><input type="radio" name="q" value="${i}">${n}</label>`).join('');
+const show=()=>{const p=P[P.length-1],n=P.length-1,ok=p==FIN,fini=ok||n>=50,g=$('jeu');if(!g.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';b.disabled=true;g.append(b)}
+[...g.children].forEach((b,i)=>{const v=+p[i];b.textContent=v||'';b.style.cssText=v?(v==i+1?'background:#ffd02e;color:#2a1638':'color:#2a1638'):'background:#2a1638';b.style.fontSize='30px';b.setAttribute('aria-label',v?`Nombre ${v}`:'Le trou')});
+const D=P.map(q=>distances().get(q));$('etat').textContent=ok?`Rangé en ${n} coup${n>1?'s':''}, pour une distance de ${D[0]}.`:fini?`50 coups joués. Distance : ${D[n]}.`:`Coup ${n} sur 50. Distance : ${D[n]}.`;
+const X=i=>30+i*7.2,Y=v=>112-v*3.4;$('trace').innerHTML=[0,10,20,30].map(v=>`<path d="M26 ${Y(v)}H394" stroke="var(--line)" stroke-width="1.5"/><text x="20" y="${Y(v)+5}" text-anchor="end" font-family="Gabarito,sans-serif" font-size="14" fill="currentColor">${v}</text>`).join('')+`<path d="M${D.map((v,i)=>X(i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--rose)" stroke-width="3.5" stroke-linejoin="round"/><circle cx="${X(n)}" cy="${Y(D[n])}" r="5.5" fill="var(--rose)"/>`;
+$('auto').disabled=fini;$('encore').disabled=!n;$('auto').textContent=go?'Arrêter':'Le laisser jouer';for(const e of document.getElementsByName('d'))e.checked=+e.value==d0;for(const e of document.getElementsByName('q'))e.checked=+e.value==q0};
+const coup=()=>{P.push(Moteur(P[P.length-1],P.length-1,2000,AVIS[q0][1]));if(P[P.length-1]==FIN||P.length>50)go=false;show();if(go)t=setTimeout(coup,160)};
+const stop=()=>{clearTimeout(t);go=false};$('auto').onclick=()=>{clearTimeout(t);go=!go;if(go)coup();else show()};$('encore').onclick=()=>{stop();P=[P[0]];show()};$('neuf').onclick=()=>{stop();nouveau();show()};
+for(const e of document.getElementsByName('d'))e.onchange=()=>{stop();d0=+e.value;nouveau();show()};for(const e of document.getElementsByName('q'))e.onchange=()=>{stop();q0=+e.value;P=[P[0]];show()};
+distances();nouveau();paire();montre();show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

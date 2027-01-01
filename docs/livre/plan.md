@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et onze chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), et [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et douze chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), et [le chapitre 12, « Demander un avis »](chapitre12/index.html).
 
 ## L'idée
 
@@ -192,13 +192,15 @@ Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzz
 
 ### Chapitre 12. Demander un avis
 
+[Lire le brouillon du chapitre](chapitre12/index.html)
+
 **Dans ce chapitre, nous allons voir comment** remplacer la partie au hasard par un avis. L'interface [`Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator) en demande deux : ce que chacun peut espérer d'une situation (la [value](../reference/glossaire.md#value)), et quels coups essayer d'abord (la [policy](../reference/glossaire.md#policy)). Une interface voisine, [`TerminalEvaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#TerminalEvaluator), note les fins : 800 € valent enfin plus que 200 €.
 
-**À la fin du chapitre, vous aurez** deux évaluateurs écrits à la main : l'un compte les cases mal placées du taquin, l'autre donne les vrais gains de la négociation.
+**À la fin du chapitre, vous aurez** un moteur qui négocie : avec un évaluateur qui compte l'argent, il propose 700 €, puis 800 € si on lui laisse un million d'essais. Et une surprise au taquin : deux avis raisonnables, écrits à la main, font moins bien que le hasard, car ils se trompent toujours dans le même sens. Un avis qui se trompe au hasard, lui, suffit.
 
 **Vers le chapitre 13.** La recherche reçoit maintenant deux avis, mais UCB1 ne sait se servir que du premier : il essaie encore chaque coup au moins une fois, même le plus absurde. Il faut une autre formule pour descendre dans l'arbre.
 
-*Matière : [implémenter un Evaluator](../how-to/implementer-evaluator.md). L'évaluateur du taquin est à écrire, et son effet à mesurer.*
+*Matière : [implémenter un Evaluator](../how-to/implementer-evaluator.md). Le programme est dans `livre/chapitre12`.*
 
 ### Chapitre 13. Écouter l'instinct, puis vérifier
 
