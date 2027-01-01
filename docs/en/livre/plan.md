@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and twelve chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), and [chapter 12, "Asking for an opinion"](chapitre12/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and thirteen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), and [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html).
 
 ## The idea
 
@@ -204,13 +204,15 @@ What matters is the distance, the smallest number of moves to solve the puzzle. 
 
 ### Chapter 13. Listening to instinct, then checking
 
+[Read the draft of the chapter](chapitre13/index.html)
+
 **In this chapter, we will see how** the [PUCT](../reference/glossaire.md#puct) formula gives more trials to the recommended moves, then fewer and fewer as they become known. This is AlphaZero's formula, and the chapter also tells the road that leads to it from AlphaGo, in 2016.
 
-**At the end of the chapter, you will have** the engine's second mode, [`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS). On the split with a single offer, it spends 9,759 trials out of 10,000 on the 7/3 split: at last, it has a preference. It is not the right one yet, which is 8/2, but it is very close.
+**At the end of the chapter, you will have** the whole structure of AlphaGo, the search, the evaluation and the instinct, and the engine's second mode, [`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS). On the split with a single offer, even without instinct, it spends 9,505 trials out of 10,000 on the €700 offer, against 7,546 in chapter 12. In tic-tac-toe, bad advice costs it a lot with 10 trials, and nothing any more with 100.
 
 **Toward chapter 14.** A good opinion changes everything, but who writes it? We would need one expert per problem. Yet the search plays better than the opinion it receives, since it checks it. What if it became the teacher?
 
-*Material: [from MCTS to AlphaZero](../explanation/de-mcts-a-alphazero.md), [AlphaGo and neural networks](../explanation/alphago-et-reseaux-de-neurones.md).*
+*Material: [from MCTS to AlphaZero](../explanation/de-mcts-a-alphazero.md), [AlphaGo and neural networks](../explanation/alphago-et-reseaux-de-neurones.md). The program is in `livre/chapitre13`.*
 
 ## Part VII: Learning
 

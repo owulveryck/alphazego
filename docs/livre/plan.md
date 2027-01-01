@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et douze chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), et [le chapitre 12, « Demander un avis »](chapitre12/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et treize chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), et [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html).
 
 ## L'idée
 
@@ -204,13 +204,15 @@ Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzz
 
 ### Chapitre 13. Écouter l'instinct, puis vérifier
 
+[Lire le brouillon du chapitre](chapitre13/index.html)
+
 **Dans ce chapitre, nous allons voir comment** la formule [PUCT](../reference/glossaire.md#puct) donne plus d'essais aux coups conseillés, puis de moins en moins à mesure qu'on les connaît. C'est la formule d'AlphaZero, et le chapitre raconte aussi le chemin qui y mène depuis AlphaGo, en 2016.
 
-**À la fin du chapitre, vous aurez** le second mode du moteur, [`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS). Sur le partage à une seule offre, il consacre 9 759 essais sur 10 000 au partage 7/3 : il a enfin une préférence. Ce n'est pas encore la bonne, qui est 8/2, mais il en est tout près.
+**À la fin du chapitre, vous aurez** toute la structure d'AlphaGo, la recherche, l'évaluation et l'instinct, et le second mode du moteur, [`NewAlphaMCTS`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS). Sur le partage à une seule offre, même sans instinct, il consacre 9 505 essais sur 10 000 à l'offre de 700 €, contre 7 546 au chapitre 12. Au morpion, un mauvais conseil lui coûte cher avec 10 essais, et plus rien avec 100.
 
 **Vers le chapitre 14.** Un bon avis change tout, mais qui l'écrit ? Il faudrait un expert par problème. Or la recherche joue mieux que l'avis qu'elle reçoit, puisqu'elle le vérifie. Et si elle devenait le professeur ?
 
-*Matière : [de MCTS à AlphaZero](../explanation/de-mcts-a-alphazero.md), [AlphaGo et les réseaux de neurones](../explanation/alphago-et-reseaux-de-neurones.md).*
+*Matière : [de MCTS à AlphaZero](../explanation/de-mcts-a-alphazero.md), [AlphaGo et les réseaux de neurones](../explanation/alphago-et-reseaux-de-neurones.md). Le programme est dans `livre/chapitre13`.*
 
 ## Partie VII : Apprendre
 

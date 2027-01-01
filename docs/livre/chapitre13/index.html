@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Écouter l'instinct, puis vérifier | AlphaZeGo</title>
+<meta name="description" content="Le moteur MCTS reçoit un second avis : quels choix regarder d'abord. La formule PUCT d'AlphaZero écoute cet instinct au début, puis de moins en moins. Même un mauvais conseil se rattrape.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre13/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.formule{margin:0 0 1.2em;padding:14px 20px;border-radius:12px;overflow-x:auto;font-size:1.15em}
+.formule math{display:block;width:max-content;margin:10px auto}.formule mtext,.formule mn{font-family:Figtree,sans-serif}.formule mfrac>*{padding:.18em .25em}
+@media(max-width:560px){main .formule{font-size:.84em;padding:10px 8px!important}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie VI, chapitre 13 (brouillon) · <a href="../../en/livre/chapitre13/" hreflang="en" lang="en">English</a></p>
+<h1>Écouter l'instinct, puis vérifier</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> dire au moteur quels choix regarder d'abord, sans lui interdire de changer d'avis.</p>
+<p><b>À la fin du chapitre, vous aurez</b> la formule d'AlphaZero, et un moteur qui se remet même d'un très mauvais conseil.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 240" role="img" aria-label="Coups parfaits sur 100. L'instinct seul en trouve 79. Avec 10 essais de vérification, 88. Avec 100 essais, 99."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#tout">Pourquoi</a><a href="#deux">Le moteur</a><a href="#formule">La formule</a><a href="#partage">Comparer</a><a href="#coins">Le piège</a><a href="#sim">À vous</a><a href="#examen">L'examen</a><a href="#go">AlphaGo</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="tout">Trois cents annonces</h2>
+<p>Vous cherchez un vélo d'occasion à 1 000 €. Le site vous montre trois cents annonces. Vous n'allez pas toutes les ouvrir. En quelques secondes, vous en repérez cinq ou six, à la photo et au prix, puis vous lisez celles-là pour de bon.</p>
+<p>Vous venez de faire deux choses différentes. D'abord, un coup d'œil : <em>lesquelles méritent que je regarde ?</em> Ensuite, une vérification : <em>que vaut celle-ci ?</em></p>
+<p>Notre moteur ne sait faire que la seconde. Au <a href="../chapitre12/">chapitre 12</a>, il a commencé à demander un avis sur une situation : un nombre, qui dit ce qu'elle vaut. Mais il doit d'abord essayer <strong>chaque</strong> choix au moins une fois. Avec trois cents annonces, il dépenserait trois cents essais avant de pouvoir en préférer une.</p>
+<p>Il lui manque le coup d'œil. Nous l'appellerons <strong>l'instinct</strong> : ce qui vient avant de réfléchir.</p>
+<h3>Ce qui est nouveau, et ce que nous cherchons</h3>
+<p>L'évaluateur du chapitre 12 répondait à une question. Nous allons lui en poser une seconde, et les deux ne servent pas au même moment :</p>
+<table class="stack"><thead><tr><th></th><th>La valeur, que nous avons déjà</th><th>L'instinct, que nous ajoutons</th></tr></thead><tbody>
+<tr><td>La question</td><td data-l="La valeur">Combien vaut cette situation ?</td><td data-l="L'instinct">Quels choix regarder d'abord ?</td></tr>
+<tr><td>Le moment</td><td data-l="La valeur">Une fois arrivé quelque part</td><td data-l="L'instinct">Avant d'y aller</td></tr>
+<tr><td>Par exemple</td><td data-l="La valeur">« Cette annonce-ci vaut sept sur dix. »</td><td data-l="L'instinct">« Ouvre ces six annonces, pas les autres. »</td></tr></tbody></table>
+<p>Ce que nous cherchons, c'est à <strong>dépenser moins d'essais pour décider aussi bien</strong>. Nous le mesurerons de deux façons : au partage, en comptant les essais gaspillés sur de mauvaises offres, et au morpion, avec l'examen du chapitre 7.</p>
+<h3>Ce que nous allons faire</h3>
+<ol><li><strong>Modifier le moteur</strong>, pour qu'il demande aussi un instinct, et qu'il s'en serve pour choisir quoi essayer.</li>
+<li><strong>Comparer</strong> l'ancien moteur et le nouveau, sur le partage de 1 000 €, sans aucun instinct.</li>
+<li><strong>Lui donner un mauvais conseil</strong>, au morpion, et regarder s'il s'en remet.</li>
+<li><strong>Noter</strong> plusieurs instincts, bons et mauvais, avec l'examen du chapitre 7.</li></ol>
+<p>C'est la dernière pièce du moteur. À la fin de ce chapitre, nous aurons construit <strong>toute la structure d'AlphaGo</strong>, le programme de DeepMind qui a battu en 2016 l'un des meilleurs joueurs de go du monde. Elle tient en trois pièces :</p>
+<table class="stack"><thead><tr><th>La pièce</th><th>Ce qu'elle fait</th><th>Son nom dans AlphaGo</th><th>Dans ce livre</th></tr></thead><tbody>
+<tr><td><b>La recherche</b></td><td data-l="Ce qu'elle fait">Elle essaie, compte et compare</td><td data-l="Dans AlphaGo">MCTS</td><td data-l="Dans ce livre">Chapitre 4</td></tr>
+<tr><td><b>L'évaluation</b></td><td data-l="Ce qu'elle fait">Elle dit ce que vaut une situation</td><td data-l="Dans AlphaGo"><em>value</em>, la valeur</td><td data-l="Dans ce livre">Chapitre 12</td></tr>
+<tr class="hot"><td><b>L'instinct</b></td><td data-l="Ce qu'elle fait">Il dit quels choix regarder d'abord</td><td data-l="Dans AlphaGo"><em>policy</em>, la politique</td><td data-l="Dans ce livre">Ce chapitre</td></tr></tbody></table>
+<p>La structure, mais pas encore le talent. Dans AlphaGo, l'évaluation et l'instinct sont deux <strong>réseaux de neurones</strong>, entraînés sur des millions de positions. Les nôtres sont encore écrits à la main. Après ce chapitre, le moteur ne changera donc presque plus : la suite du livre parlera de ceux qui lui donnent ces deux avis.</p>
+
+<h2 id="deux">Nous modifions le moteur</h2>
+<p>Comme au chapitre 12, tout se passe dans le package <code>mcts</code>, celui du moteur. Les questions du package <code>decision</code> et les problèmes ne bougent pas. L'ancien moteur, celui du chapitre 12, reste dans son dossier : nous le comparerons au nouveau.</p>
+<p>Rappelons d'abord comment il travaille. Avant de jouer, le moteur imagine des parties, les <strong>essais</strong>, et note leurs résultats dans son carnet : une page par situation, une ligne par choix. Depuis le <a href="../chapitre4/#gestes">chapitre 4</a>, chaque essai se fait en quatre gestes : descendre dans l'arbre, ouvrir une ligne du carnet, estimer ce que vaut la situation, remonter le résultat. Nous allons changer les trois premiers.</p>
+<h3>1. L'évaluateur donne deux avis</h3>
+<p>L'évaluateur est celui à qui le moteur demande un avis. Dans l'ancien moteur, son interface avait une question, et une réponse :</p>
+<div class="src"><pre><code>type Evaluator interface {
+	Values(s decision.State) map[decision.ActorID]float64
+}</code></pre></div>
+<p>Nous voulons maintenant deux réponses. Prenons un exemple au partage. A vient de proposer « 700 € pour moi, 300 € pour toi », et c'est à B de répondre. Un bon évaluateur dirait :</p>
+<ul><li><strong>L'instinct :</strong> « regarde surtout <em>accepter</em> ». En nombres : 0,9 pour accepter, 0,1 pour refuser.</li>
+<li><strong>La valeur :</strong> « cela finira sans doute à 700 et 300 ». En nombres : 0,7 pour A, 0,3 pour B.</li></ul>
+<p>Dans la nouvelle interface, la question s'appelle <code>Evaluate</code>, et elle rend ces deux réponses ensemble :</p>
+<div class="src" data-go><pre><code>type Evaluator interface {
+	Evaluate(s decision.State) (
+		policy []float64,
+		values map[decision.ActorID]float64,
+	)
+}</code></pre></div>
+<ul><li><strong><code>policy</code>, l'instinct</strong>, est nouveau : un nombre pour chaque choix possible, dans l'ordre où <code>PossibleMoves</code> les donne. Leur somme fait 1. Dans notre exemple, 0,9 et 0,1.</li>
+<li><strong><code>values</code>, la valeur</strong>, n'a pas changé : ce que chacun peut espérer, entre 0 et 1.</li></ul>
+<p>Le mot anglais <em>policy</em> se traduit d'habitude par « politique ». Je préfère <em>instinct</em>.</p>
+
+<h3 id="formule">2. Une note qui écoute l'instinct, puis l'oublie</h3>
+<p>Le moteur descend dans l'arbre en suivant, à chaque page du carnet, le choix qui a la meilleure note. Jusqu'ici, c'était la note UCB1 du <a href="../chapitre3/">chapitre 3</a> : la moyenne des résultats, plus un bonus pour les choix peu essayés. Il nous faut une note qui tienne compte de l'instinct.</p>
+<p>Le plus simple serait de ne regarder que le choix conseillé. Mais si le conseil est mauvais, nous ne le saurions jamais. Il faut donc <strong>commencer par le croire, puis le croire de moins en moins</strong>, à mesure que nous avons nos propres essais. C'est ce que fait cette formule, appelée PUCT<sup><a href="#n1" id="r1">1</a></sup> :</p>
+<div class="keep formule"><math display="block"><mrow><mtext>note</mtext><mo>=</mo><mtext>moyenne</mtext><mo>+</mo><mtext>bonus</mtext></mrow></math><math display="block"><mrow><mtext>bonus</mtext><mo>=</mo><mn>1,5</mn><mo>×</mo><mtext>instinct</mtext><mo>×</mo><mfrac><msqrt><mtext>essais de la page</mtext></msqrt><mrow><mn>1</mn><mo>+</mo><mtext>essais de ce choix</mtext></mrow></mfrac></mrow></math></div>
+<p>La moyenne est celle de ce que l'on a constaté, comme dans UCB1. Le bonus part de l'instinct, et il est divisé par le nombre d'essais de ce choix, plus un. Plus on essaie ce choix, plus son bonus fond. Le nombre 1,5 règle sa force. Prenons un choix conseillé à 50 %, dans une page qui compte 100 essais :</p>
+<table class="num"><thead><tr><th>Essais de ce choix</th><th>Sa moyenne</th><th>Le bonus</th><th>La note</th></tr></thead><tbody>
+<tr><td>0</td><td>aucune</td><td>7,50</td><td>7,50</td></tr><tr><td>4</td><td>0,60</td><td>1,50</td><td>2,10</td></tr><tr class="hot"><td>49</td><td>0,60</td><td>0,15</td><td>0,75</td></tr></tbody></table>
+<p>Par exemple, voici le bonus de la deuxième ligne, après 4 essais. La racine de 100 est 10, et 10 divisé par 5 donne 2 :</p>
+<div class="formule"><math display="block"><mrow><mtext>bonus</mtext><mo>=</mo><mn>1,5</mn><mo>×</mo><mn>0,50</mn><mo>×</mo><mfrac><msqrt><mn>100</mn></msqrt><mrow><mn>1</mn><mo>+</mo><mn>4</mn></mrow></mfrac><mo>=</mo><mn>1,50</mn></mrow></math></div>
+<p>Jamais essayé, un choix est porté par l'instinct seul. Après 49 essais, le bonus ne compte presque plus : c'est la moyenne qui parle. Dans le code de l'ancien moteur, la note était calculée par <code>ucb1</code> :</p>
+<div class="src"><pre><code>func ucb1(n *Node) float64 {
+	return n.Total/n.Visits +
+		math.Sqrt2*math.Sqrt(math.Log(n.parent.Visits)/n.Visits)
+}</code></pre></div>
+<p>Dans le nouveau, <code>puct</code> la remplace :</p>
+<div class="src" data-go><pre><code>func puct(n *Node) float64 {
+	mean := 0.0
+	if n.Visits > 0 {
+		mean = n.Total / n.Visits
+	}
+	return mean + Curiosity*n.Prior*math.Sqrt(n.parent.Visits)/(1+n.Visits)
+}</code></pre></div>
+<p><code>n</code> est une ligne du carnet. <code>Visits</code> compte ses essais, et <code>Total</code> additionne leurs avis : l'un divisé par l'autre donne la moyenne. <code>Prior</code>, « ce que l'on pense avant », est la part que l'instinct donne à ce choix. Et <code>Curiosity</code> est le nombre 1,5 de la formule.</p>
+<p>Il y a une grande différence avec UCB1. Avec UCB1, un choix jamais essayé passe toujours devant. Avec PUCT, il a une note comme les autres. S'il est mal conseillé, il peut attendre longtemps son tour, <strong>et parfois ne jamais l'avoir</strong>.</p>
+<p>Le moteur peut donc passer à côté d'un bon choix. Pourquoi l'accepter ? Pour trois raisons :</p>
+<ul><li><strong>Tout regarder coûte trop cher.</strong> Avec trois cents annonces, le temps passé sur les mauvaises est pris aux bonnes. Vous aussi, vous laissez peut-être filer une affaire, et vous avez raison de ne pas tout ouvrir.</li>
+<li><strong>Un choix mal conseillé garde sa chance.</strong> Tant qu'il attend, son bonus grandit avec les essais de la page. Prenons deux choix : l'un est conseillé à 99 %, et sa moyenne est de 0,60. L'autre, conseillé à 1 %, finit par passer devant au bout d'environ 1 800 essais. Conseillé à 5 %, il n'en attend que 100. Seul un conseil de 0 % le condamne pour toujours.</li>
+<li><strong>AlphaGo a fait ce pari, et il l'a gagné.</strong> Ses auteurs écrivent qu'il a examiné « des milliers de fois moins de positions » que Deep Blue, le programme qui avait battu Garry Kasparov aux échecs, parce qu'il les choisissait mieux. AlphaZero a confirmé aux échecs : il regardait 80 000 positions par seconde, contre 70 millions pour Stockfish, l'un des meilleurs programmes du moment, et il l'a battu<sup><a href="#n2" id="r2">2</a></sup>.</li></ul>
+<p>Nous ferons donc comme eux, et nous garderons cette formule jusqu'à la fin du livre.</p>
+
+<h3 id="gestes">3. Toute la page s'écrit d'un coup</h3>
+<p>Reprenons les annonces de vélos, et gardons-en trois : un rouge, un bleu et un vert. Devant elles, on peut faire deux choses, qui ne demandent pas du tout le même travail :</p>
+<ul><li><strong>Les noter sur une feuille.</strong> La liste du site les montre toutes ensemble. Un coup d'œil, et vous écrivez trois lignes : le bleu a l'air bien, le rouge moyen, le vert pas terrible. Cela prend quelques secondes.</li>
+<li><strong>En ouvrir une.</strong> Il faut lire le texte, regarder les photos, estimer ce que le vélo vaut. Cela prend plusieurs minutes, <em>pour chaque annonce</em>.</li></ul>
+<p>Pour le moteur, c'est pareil. Ouvrir une annonce, c'est faire un essai : il va voir ce choix, et demande à l'évaluateur ce qu'il vaut. C'est cette question qui coûte cher. Noter une ligne dans le carnet ne coûte presque rien.</p>
+<p>Ce que le nouveau moteur fait en une seule fois, c'est donc <strong>noter les trois lignes, et non ouvrir les trois annonces</strong>. Comparons les premiers essais :</p>
+<table class="stack"><thead><tr><th></th><th>L'ancien moteur</th><th>Le nouveau moteur</th></tr></thead><tbody>
+<tr><td>Essai 1</td><td data-l="L'ancien moteur">Il note le rouge, et l'ouvre</td><td data-l="Le nouveau moteur"><b>Il regarde la liste, et note les trois</b>, avec ce que dit l'instinct</td></tr>
+<tr><td>Essai 2</td><td data-l="L'ancien moteur">Il note le bleu, et l'ouvre</td><td data-l="Le nouveau moteur">Il ouvre le bleu, le mieux conseillé</td></tr>
+<tr><td>Essai 3</td><td data-l="L'ancien moteur">Il note le vert, et l'ouvre</td><td data-l="Le nouveau moteur">Il ouvre l'annonce qui a maintenant la meilleure note</td></tr></tbody></table>
+<p>Des deux côtés, <strong>un essai pose une seule question à l'évaluateur</strong>. Le nouveau moteur ne paie donc pas plus cher, parce qu'une seule réponse suffit pour les trois lignes : 20 % pour le rouge, 70 % pour le bleu, 10 % pour le vert.</p>
+<p>Et pourquoi les noter toutes dès le début ? Pour savoir par laquelle commencer. Voici la page après l'essai 1 :</p>
+<table class="num"><thead><tr><th>L'annonce</th><th>L'instinct</th><th>Ses essais</th><th>Sa note</th></tr></thead><tbody>
+<tr><td>Le rouge</td><td>20 %</td><td>0</td><td>0,30</td></tr><tr class="hot"><td>Le bleu</td><td>70 %</td><td>0</td><td>1,05</td></tr><tr><td>Le vert</td><td>10 %</td><td>0</td><td>0,15</td></tr></tbody></table>
+<p>Aucune annonce n'a été ouverte, et chacune a déjà une note. Comme aucune n'a encore de moyenne, cette note est le bonus seul. Et au tout début, la fraction de la formule vaut 1 : il reste <strong>1,5 × l'instinct</strong>. Pour le bleu, 1,5 × 0,70 = 1,05.</p>
+<p>C'est la meilleure des trois notes. Le bleu passe donc en premier, et le vert ne sera peut-être jamais ouvert.</p>
+<p>Voici l'essai complet, dans l'ancien moteur. Au chapitre 12, les deux premiers gestes tenaient sur une seule ligne, <code>expand(descend(root))</code>. Séparons-les, pour mieux comparer :</p>
+<div class="src"><pre><code>for range trials {
+	n := descend(root)             // descendre
+	n = expand(n)                  // écrire une ligne de plus
+	values := eval.Values(n.State) // demander un avis
+	backpropagate(n, values)       // remonter
+}</code></pre></div>
+<p>Et dans le nouveau :</p>
+<div class="src" data-go><pre><code>for range trials {
+	n := descend(root)                       // descendre
+	policy, values := eval.Evaluate(n.State) // demander les deux avis
+	expand(n, policy)                        // écrire toute la page
+	backpropagate(n, values)                 // remonter
+}</code></pre></div>
+<p>Ce sont les mêmes quatre gestes, mais <strong>les deux du milieu ont changé de place</strong>. L'ancien moteur écrivait une ligne, puis demandait ce qu'elle valait. Le nouveau demande d'abord, car il a besoin de l'instinct pour écrire la page. Et <code>Evaluate</code> n'apparaît qu'une fois : c'est la seule question de l'essai.</p>
+<p><strong>Le nouveau moteur est prêt.</strong> Résumons ce qui a changé, geste par geste :</p>
+<table class="stack"><thead><tr><th>Le geste</th><th>L'ancien moteur</th><th>Le nouveau moteur</th></tr></thead><tbody>
+<tr><td>Descendre</td><td data-l="L'ancien moteur">Suivre la note UCB1</td><td data-l="Le nouveau moteur"><b>Suivre la note PUCT</b></td></tr>
+<tr><td>Demander un avis</td><td data-l="L'ancien moteur">La valeur</td><td data-l="Le nouveau moteur">La valeur <b>et l'instinct</b></td></tr>
+<tr><td>Écrire dans le carnet</td><td data-l="L'ancien moteur">Une ligne de plus</td><td data-l="Le nouveau moteur"><b>Toute la page</b>, avec l'instinct en face de chaque ligne</td></tr>
+<tr><td>Remonter</td><td data-l="L'ancien moteur">Un essai de plus, et la valeur</td><td data-l="Le nouveau moteur">Pareil</td></tr></tbody></table>
+
+<h2 id="partage">L'ancien et le nouveau, sans aucun instinct</h2>
+<p>Comparons les deux moteurs sur le partage du chapitre 11 : A et B ont 1 000 € à se partager, et A fait une seule offre, parmi onze. Changeons une seule chose à la fois. Les deux moteurs reçoivent la même valeur, celle qui compte l'argent. Et le nouveau n'a pas encore d'instinct : nous donnons la même part à chacune des onze offres. Seule la façon de chercher change, UCB1 pour l'ancien, PUCT pour le nouveau.</p>
+<p>Nous avons déjà les résultats de l'ancien, au chapitre 12. Pour ceux du nouveau, <strong>lançons le programme du chapitre</strong> (la partie <a href="#tester">Pour tester</a> explique comment faire de même) :</p>
+<div class="src"><pre><code>go run ./livre/chapitre13</code></pre></div>
+<p>Voici où chaque moteur a dépensé ses 10 000 essais :</p>
+<figure><svg id="deuxf" class="fig" viewBox="0 0 720 210" role="img" aria-label="Sur 10 000 essais, UCB1 en consacre 7 546 à l'offre de 700 €, et 2 454 aux autres. PUCT en consacre 9 505 à cette offre, et 494 aux autres."></svg>
+<figcaption>Où vont 10 000 essais. En rose, l'offre à 700 €. En violet, les dix autres réunies. Avec PUCT, le premier essai sert à écrire la page.</figcaption></figure>
+<p>Le choix est le même, 700 € pour A et 300 € pour B, mais le nouveau moteur dépense cinq fois moins d'essais sur les autres offres<sup><a href="#n3" id="r3">3</a></sup>. Ce n'est toujours pas l'offre parfaite, 800 / 200, pour la raison vue au chapitre 12 : B met longtemps à comprendre que 200 € valent mieux que 150. La nouvelle formule perd moins de temps. Elle n'aide pas B à comparer deux nombres si proches.</p>
+
+<h2 id="coins">Quand l'instinct a tort</h2>
+<p>Donnons maintenant un instinct au nouveau moteur. Pour savoir s'il est bon, revenons au morpion, où l'<strong>arbitre</strong> du <a href="../chapitre7/">chapitre 7</a>, le programme qui calcule tout, connaît les coups parfaits. Donnons au moteur l'<strong>habitude</strong> des joueurs : le centre d'abord, puis les coins, puis les bords. C'est un bon conseil en général. Voici une situation où il est mauvais.</p>
+<figure><svg id="piegef" class="fig" viewBox="0 0 720 268" role="img" aria-label="Les croix tiennent les coins 1 et 9, les ronds le centre. Aux ronds de jouer. L'habitude conseille les coins 3 et 7, qui perdent. Les bords, 2, 4, 6 et 8, font match nul."></svg>
+<figcaption>Aux ronds de jouer. À gauche, ce que dit l'habitude. À droite, la vérité : les deux coins perdent.</figcaption></figure>
+<p>Si les ronds prennent un coin, les croix sont forcées de bloquer en prenant le dernier. Ce faisant, elles menacent deux lignes à la fois, et gagnent. L'habitude conseille donc deux fois plus les seuls coups qui perdent. Laissons le moteur vérifier :</p>
+<table class="num"><thead><tr><th>Case</th><th>2</th><th>3</th><th>4</th><th>6</th><th>7</th><th>8</th></tr></thead><tbody>
+<tr class="hot"><td>L'instinct</td><td>12 %</td><td>25 %</td><td>12 %</td><td>12 %</td><td>25 %</td><td>12 %</td></tr>
+<tr><td>10 essais</td><td>0</td><td>1</td><td>0</td><td>0</td><td>8</td><td>0</td></tr>
+<tr><td>30 essais</td><td>5</td><td>8</td><td>3</td><td>3</td><td>9</td><td>1</td></tr>
+<tr><td>100 essais</td><td>20</td><td>11</td><td>30</td><td>8</td><td>20</td><td>10</td></tr>
+<tr><td>1 000 essais</td><td>234</td><td>40</td><td>230</td><td>229</td><td>40</td><td>226</td></tr></tbody></table>
+<p>Après 10 essais, le moteur a suivi le conseil, et il perdrait. Quatre cases n'ont même pas été regardées. À 100 essais, il a changé d'avis. À 1 000, les coins sont abandonnés, et les quatre bords se partagent les essais. (Le total fait un de moins que prévu : le premier essai sert à écrire la page.)</p>
+<h3>Faut-il alors se passer d'instinct ?</h3>
+<p>Ce plateau, nous l'avons choisi exprès, parce que l'habitude s'y trompe. C'est donc le bon endroit pour savoir ce que coûte un mauvais conseil. Le programme refait ce même choix 1 000 fois, avec d'autres tirages au sort. Puis il recommence sans l'instinct : chaque case reçoit alors la même part.</p>
+<table class="num"><thead><tr><th>Bons choix, sur 100</th><th>10 essais</th><th>30</th><th>100</th><th>300</th></tr></thead><tbody>
+<tr><td>Avec le mauvais conseil</td><td>19</td><td>53</td><td>85</td><td>100</td></tr><tr><td>Sans conseil</td><td>68</td><td>64</td><td>82</td><td>100</td></tr></tbody></table>
+<p>Avec 10 essais, le mauvais conseil coûte très cher. Avec 100, <strong>il n'en reste plus rien</strong>. Avec 300, le moteur ne se trompe plus du tout.</p>
+<p>C'est ce que nous demandions à la formule : croire l'instinct d'abord, puis de moins en moins. Une personne qui suivrait l'habitude sans vérifier perdrait ici à chaque fois, face à un bon adversaire. Notre moteur, lui, s'en remet.</p>
+<p class="keep">Un mauvais conseil fait perdre du temps. Il ne fait pas perdre la partie, si l'on prend le temps de vérifier.</p>
+<p>Reste l'autre moitié de la question. Ce que les bons conseils font gagner vaut-il ce que les mauvais font perdre ? Un plateau choisi exprès ne peut pas le dire. Il faudra les essayer tous, et ce sera l'examen, un peu plus bas.</p>
+
+<h2>Regardez l'instinct s'effacer</h2>
+<p>Voici la même page de carnet, essai par essai. La note PUCT de chaque case a deux morceaux : la moyenne que le moteur a constatée, et le bonus qui vient de l'instinct. Quatre instincts sont proposés : « aucun » donne la même part à chaque case, « habitude » préfère le centre puis les coins, « habitude et gain » voit aussi un coup qui gagne tout de suite, et « à l'envers » préfère les bords.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><svg id="plat" viewBox="0 0 240 240" style="display:block;width:100%;max-width:15rem;height:auto;margin:auto" role="img" aria-label="Le plateau"></svg>
+<p id="etat" class="say" style="margin:10px 0 0!important;min-height:4.2em;text-align:center" aria-live="polite"></p></div>
+<div><div class="ctl" style="margin-top:0"><fieldset class="mode" style="border:0;padding:0;margin:0"><legend>Instinct</legend><span id="qui" style="display:contents"></span></fieldset></div>
+<svg id="page" viewBox="0 0 460 300" style="display:block;width:100%;height:auto;margin-top:8px" role="img" aria-label="La note de chaque case"></svg>
+<div class="ctl" style="margin-top:4px"><button type="button" class="main" data-n="1">1 essai</button><button type="button" class="main" data-n="10">10 essais</button><button type="button" class="main" data-n="100">100 essais</button><button id="zero" type="button">Effacer</button><button id="autre" type="button">Autre plateau</button></div></div></div>
+<figcaption>En violet, la moyenne constatée. En jaune, le bonus de l'instinct. Le triangle montre la case qui recevra le prochain essai : c'est toujours la plus longue barre.</figcaption></figure>
+<p>Essayez « à l'envers » sur le plateau du piège : ce mauvais instinct y tombe juste, puisqu'il préfère les bords. Un conseil n'est ni bon ni mauvais partout.</p>
+
+<h2 id="examen">L'examen</h2>
+<p>Un seul plateau ne prouve rien. Le programme se termine donc par l'examen du chapitre 7. Il montre au moteur, un par un, les 3 191 plateaux où un mauvais coup est possible. Il joue, l'arbitre corrige, et la note est le nombre de coups parfaits, sur 100. Trois instincts passent l'examen :</p>
+<ul><li><strong>l'habitude</strong> : le centre, les coins, les bords ;</li><li><strong>l'habitude et le gain</strong> : pareil, mais il voit aussi un coup qui gagne tout de suite ;</li><li><strong>à l'envers</strong> : les bords d'abord, le centre en dernier.</li></ul>
+<p>Chacun le passe d'abord <strong>seul</strong>, en jouant la case qu'il préfère, sans aucun essai. Puis il conseille le nouveau moteur, qui vérifie avec 10, 30, 100 ou 1 000 essais. Les deux premières lignes servent de repère : l'ancien moteur, et le nouveau sans instinct.</p>
+<table class="num"><thead><tr><th>Coups parfaits sur 100</th><th>Seul</th><th>10 essais</th><th>30</th><th>100</th><th>1 000</th></tr></thead><tbody>
+<tr><td>L'ancien moteur (UCB1)</td><td></td><td>81,1</td><td>92,9</td><td>97,1</td><td>99,7</td></tr>
+<tr><td>Le nouveau (PUCT), sans instinct</td><td></td><td>75,5</td><td>93,9</td><td>98,0</td><td>99,9</td></tr>
+<tr><td>L'habitude</td><td>54,4</td><td>79,3</td><td>92,2</td><td>98,2</td><td>100,0</td></tr>
+<tr class="hot"><td>L'habitude et le gain</td><td>78,6</td><td>88,4</td><td>96,6</td><td>99,1</td><td>100,0</td></tr>
+<tr><td>À l'envers</td><td>27,9</td><td>59,4</td><td>83,3</td><td>94,5</td><td>99,5</td></tr></tbody></table>
+<p>Trois choses à lire dans ce tableau :</p>
+<ul><li><strong>Un bon instinct fait gagner du temps.</strong> Avec lui, 100 essais donnent 99,1, autant que l'ancien moteur avec 300 essais (99,0).</li>
+<li><strong>Un instinct moyen ne sert presque à rien ici.</strong> Avec 10 essais, l'habitude fait même un peu moins bien que l'ancien moteur. Le morpion n'a que neuf cases : on peut presque tout regarder. L'instinct prend sa valeur quand les choix sont nombreux.</li>
+<li><strong>Un mauvais instinct coûte cher, mais se rattrape.</strong> À l'envers, on part de 27,9, moins bien qu'en choisissant sans regarder. Avec 1 000 essais, on arrive à 99,5.</li></ul>
+<p>Nous cherchions à dépenser moins d'essais pour décider aussi bien. C'est fait, à condition d'avoir un bon instinct. Et dans chaque ligne, sans exception, <strong>le moteur joue mieux que l'instinct qu'il écoute</strong>. C'est le résultat le plus important de ce chapitre, et le point de départ du suivant.</p>
+
+<h2 id="go">Le coup 37</h2>
+<p>Chercher en écoutant un instinct : cette méthode est devenue célèbre en mars 2016. À Séoul, le programme AlphaGo affronte Lee Sedol, l'un des meilleurs joueurs de go du monde. Au go, il y a 361 premiers coups possibles : tout essayer n'a aucun sens. AlphaGo a donc un instinct, un réseau de neurones formé sur 30 millions de positions jouées par des humains. Même sans aucune recherche, cet instinct jouait déjà au niveau des meilleurs programmes d'alors, qui simulaient des milliers de parties au hasard<sup><a href="#n4" id="r4">4</a></sup>.</p>
+<p>Dans la deuxième partie, au 37<sup>e</sup> coup, AlphaGo pose une pierre à un endroit qui stupéfie les commentateurs. D'après DeepMind, qui a créé le programme, un humain avait une chance sur 10 000 de jouer là<sup><a href="#n5" id="r5">5</a></sup>. AlphaGo l'a joué quand même, et a gagné la partie, puis le match, quatre à une.</p>
+<p>La suite va dans une seule direction : retirer ce que les humains avaient mis dedans.</p>
+<table class="stack"><thead><tr><th>Le programme</th><th>D'où vient l'instinct</th><th>Que vaut une situation</th></tr></thead><tbody>
+<tr><td><b>AlphaGo</b>, 2016</td><td data-l="L'instinct">Des parties humaines, puis des parties contre lui-même</td><td data-l="La valeur">Un réseau, mélangé à des parties simulées</td></tr>
+<tr><td><b>AlphaGo Zero</b>, 2017</td><td data-l="L'instinct">Seulement des parties contre lui-même</td><td data-l="La valeur">Le même réseau, sans partie simulée</td></tr>
+<tr><td><b>AlphaZero</b>, 2018</td><td data-l="L'instinct">Pareil</td><td data-l="La valeur">Pareil, pour trois jeux : le go, les échecs et le shogi, les échecs japonais</td></tr></tbody></table>
+<p>Notre moteur a maintenant la même forme que le leur. Il descend dans l'arbre avec PUCT, et demande deux avis : l'instinct, la <em>policy</em>, et la valeur, la <em>value</em>. AlphaGo les demandait à deux réseaux séparés. Depuis AlphaGo Zero, un seul réseau donne les deux, et c'est aussi ce que fait notre question <code>Evaluate</code>, qui rend les deux réponses ensemble. Ce qui nous manque, c'est quelqu'un qui sache y répondre.</p>
+
+<h2 id="suite">Vers le chapitre 14 : qui sera le professeur ?</h2>
+<p>Dans ce chapitre, j'ai écrit l'instinct à la main. Pour le morpion, trois lignes suffisent. Pour une négociation, je ne saurais pas quoi écrire. Et il faudrait recommencer pour chaque problème.</p>
+<p>Mais relisez la ligne « L'habitude et le gain » de l'examen. Seul, cet instinct a 78,6. Avec un moteur qui le vérifie par 10 petits essais, 88,4. La recherche rend une meilleure réponse que le conseil qu'elle a reçu. Alors pourquoi ne pas <strong>noter cette meilleure réponse, et en faire le conseil de la fois suivante</strong> ? L'instinct s'améliorerait, la recherche partirait de plus haut, et l'on recommencerait.</p>
+<p>Personne n'aurait à écrire l'instinct. Le programme serait son propre professeur. C'est le sujet du chapitre 14, et le début de la partie VII : apprendre.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://git-scm.com/">Git</a> et <a href="https://go.dev/dl/">Go</a> 1.26 ou plus. Si vous avez déjà récupéré le projet, lancez <code>git pull</code> dans son dossier, puis la dernière ligne :</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre13</code></pre></div>
+<p>Comptez moins d'une minute :</p>
+<div class="src out"><pre><code>Le partage, une seule offre, 10000 essais :
+ A garde  essais  moyenne pour A
+     0 €      21            0.05
+   100 €      24            0.12
+   200 €      28            0.20
+   300 €      34            0.28
+   400 €      42            0.35
+   500 €      55            0.43
+   600 €      77            0.49
+   700 €    9505            0.67
+   800 €      90            0.52
+   900 €      67            0.47
+  1000 €      56            0.43
+Choix : A propose : 700 € pour A, 300 € pour B
+
+Les croix tiennent les coins 1 et 9, les ronds le centre. Aux ronds :
+case             2     3     4     6     7     8
+instinct       12%   25%   12%   12%   25%   12%
+   10 essais     0     1     0     0     8     0
+   30 essais     5     8     3     3     9     1
+  100 essais    20    11    30     8    20    10
+ 1000 essais   234    40   230   229    40   226
+
+Le même plateau, 1000 fois. Coups parfaits sur 100 :
+               10    30   100   300 essais
+habitude       19    53    85   100
+aucun          68    64    82   100
+
+Examen du morpion, 3191 plateaux. Coups parfaits sur 100 :
+                     seul     10     30    100    300   1000 essais
+UCB1                    -   81.1   92.9   97.1   99.0   99.7
+sans instinct           -   75.5   93.9   98.0   99.4   99.9
+habitude             54.4   79.3   92.2   98.2   99.3  100.0
+habitude + gain      78.6   88.4   96.6   99.1   99.7  100.0
+à l&#x27;envers           27.9   59.4   83.3   94.5   98.2   99.5</code></pre></div>
+<details><summary>Le moteur, <code>mcts/mcts.go</code></summary><div class="src"><pre><code>// Package mcts contient le moteur du chapitre 12, qui demande maintenant deux avis :
+// ce que vaut une situation, et quels choix regarder d'abord.
+package mcts
+
+import (
+	"math"
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+)
+
+// Curiosity dose la curiosité : à 0, le moteur ne suit que la moyenne. Plus le nombre
+// est grand, plus il écoute l'instinct et le doute.
+const Curiosity = 1.5
+
+// Evaluator donne deux avis sur une situation.
+type Evaluator interface {
+	// Evaluate retourne l'instinct et la valeur.
+	//
+	// L'instinct (policy) a un nombre par choix, dans l'ordre de PossibleMoves. Leur
+	// somme fait 1. Par exemple {0.7, 0.2, 0.1} : « regardez surtout le premier ».
+	//
+	// La valeur (values) est celle du chapitre 12 : ce que chacun peut espérer, entre
+	// 0 et 1.
+	Evaluate(s decision.State) (
+		policy []float64,
+		values map[decision.ActorID]float64,
+	)
+}
+
+// Node est une ligne d'un carnet.
+type Node struct {
+	State    decision.State // la situation où mène ce choix
+	Prior    float64        // ce que l'instinct pense de ce choix, entre 0 et 1
+	Visits   float64        // nombre d'essais passés par ici, par exemple 10
+	Total    float64        // la somme des avis, pour celui qui a fait ce choix
+	parent   *Node          // la ligne d'avant
+	children []*Node        // le carnet d'après : une ligne par choix
+}
+
+// puct est la note d'AlphaZero : la moyenne, plus l'instinct, qui pèse de moins en
+// moins à mesure que l'on essaie ce choix.
+func puct(n *Node) float64 {
+	mean := 0.0
+	if n.Visits &gt; 0 {
+		mean = n.Total / n.Visits
+	}
+	return mean + Curiosity*n.Prior*math.Sqrt(n.parent.Visits)/(1+n.Visits)
+}
+
+// descend suit les meilleures notes, jusqu'à une situation jamais ouverte.
+func descend(n *Node) *Node {
+	for len(n.children) &gt; 0 {
+		best := n.children[0]
+		for _, child := range n.children {
+			if puct(child) &gt; puct(best) {
+				best = child
+			}
+		}
+		n = best
+	}
+	return n
+}
+
+// expand écrit d'un coup toutes les lignes du carnet, avec ce qu'en pense l'instinct.
+// Aucune n'est encore essayée.
+func expand(n *Node, policy []float64) {
+	for i, next := range n.State.PossibleMoves() {
+		n.children = append(n.children, &amp;Node{State: next, Prior: policy[i], parent: n})
+	}
+}
+
+// backpropagate remonte jusqu'au départ. Chaque ligne compte un essai de plus, et
+// ajoute ce que l'avis promet à celui qui a fait ce choix.
+func backpropagate(n *Node, values map[decision.ActorID]float64) {
+	for ; n != nil; n = n.parent {
+		n.Visits++
+		n.Total += values[n.State.PreviousActor()]
+	}
+}
+
+// Search fait des essais depuis une situation, et retourne la première page du
+// carnet.
+func Search(s decision.State, trials int, eval Evaluator) *Node {
+	root := &amp;Node{State: s}
+	for range trials {
+		n := descend(root)
+		policy, values := eval.Evaluate(n.State)
+		expand(n, policy)
+		backpropagate(n, values)
+	}
+	return root
+}
+
+// Best retourne le choix le plus essayé. À égalité, le premier.
+func (n *Node) Best() *Node {
+	best := n.children[0]
+	for _, child := range n.children {
+		if child.Visits &gt; best.Visits {
+			best = child
+		}
+	}
+	return best
+}
+
+// Children retourne la première page du carnet : une ligne par choix.
+func (n *Node) Children() []*Node {
+	return n.children
+}
+
+// Uniform est l'instinct de celui qui n'en a pas : la même part pour chaque choix.
+func Uniform(moves int) []float64 {
+	policy := make([]float64, moves)
+	for i := range policy {
+		policy[i] = 1 / float64(moves)
+	}
+	return policy
+}
+
+// Playout finit la partie au hasard, comme depuis le chapitre 4. Le gagnant a 1, et
+// les autres 0. Sans gagnant, chacun a 0,5.
+func Playout(s decision.State, actors []decision.ActorID, rng *rand.Rand) map[decision.ActorID]float64 {
+	for moves := s.PossibleMoves(); len(moves) &gt; 0; moves = s.PossibleMoves() {
+		s = moves[rng.Intn(len(moves))]
+	}
+	values := map[decision.ActorID]float64{}
+	for _, actor := range actors {
+		switch s.Evaluate() {
+		case actor:
+			values[actor] = 1
+		case decision.Stalemate:
+			values[actor] = 0.5
+		}
+	}
+	return values
+}</code></pre></div></details>
+<details><summary>Les avis, <code>opinions.go</code></summary><div class="src"><pre><code>package main
+
+import (
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre11/sharing"
+	"github.com/owulveryck/alphazego/livre/chapitre13/mcts"
+)
+
+// Money est l'avis du chapitre 12 pour le partage, sans instinct : toutes les offres
+// ont la même part.
+type Money struct{}
+
+// Evaluate compte l'argent à la fin. Avant, chacun peut espérer 0,5.
+func (Money) Evaluate(s decision.State) ([]float64, map[decision.ActorID]float64) {
+	d := s.(sharing.Deal)
+	if d.Evaluate() == decision.Undecided {
+		return mcts.Uniform(len(d.PossibleMoves())),
+			map[decision.ActorID]float64{sharing.A: 0.5, sharing.B: 0.5}
+	}
+	a, b := d.Gains()
+	return nil, map[decision.ActorID]float64{
+		sharing.A: float64(a) / sharing.Total,
+		sharing.B: float64(b) / sharing.Total,
+	}
+}
+
+// Instinct regarde un plateau de morpion, et donne un nombre à chaque case libre,
+// dans l'ordre de Moves. La somme fait 1.
+type Instinct func(b tictactoe.Board) []float64
+
+// None n'a pas d'instinct : la même part pour chaque case.
+func None(b tictactoe.Board) []float64 {
+	return mcts.Uniform(len(b.Moves()))
+}
+
+// Habit suit l'habitude des joueurs : le centre, puis les coins, puis les bords.
+func Habit(b tictactoe.Board) []float64 {
+	return prefer(b, 4, 2, 1)
+}
+
+// Reverse conseille le contraire : les bords d'abord, et le centre en dernier.
+func Reverse(b tictactoe.Board) []float64 {
+	return prefer(b, 1, 2, 4)
+}
+
+// Alert suit l'habitude, mais voit aussi un coup qui gagne tout de suite.
+func Alert(b tictactoe.Board) []float64 {
+	policy := Habit(b)
+	for i, cell := range b.Moves() {
+		if b.Play(cell).Winner() != 0 {
+			policy[i] = 20
+		}
+	}
+	return share(policy)
+}
+
+// prefer donne un poids au centre, aux coins et aux bords.
+func prefer(b tictactoe.Board, center, corner, side float64) []float64 {
+	var policy []float64
+	for _, cell := range b.Moves() {
+		switch {
+		case cell == 4:
+			policy = append(policy, center)
+		case cell%2 == 0:
+			policy = append(policy, corner)
+		default:
+			policy = append(policy, side)
+		}
+	}
+	return share(policy)
+}
+
+// share divise chaque poids par leur somme, pour que le tout fasse 1.
+func share(weights []float64) []float64 {
+	sum := 0.0
+	for _, w := range weights {
+		sum += w
+	}
+	for i := range weights {
+		weights[i] /= sum
+	}
+	return weights
+}
+
+// Player réunit un instinct et la partie au hasard.
+type Player struct {
+	Instinct Instinct
+	Rng      *rand.Rand
+}
+
+// Evaluate demande à l'instinct quels coups regarder, et au hasard ce que vaut le
+// plateau.
+func (p Player) Evaluate(s decision.State) ([]float64, map[decision.ActorID]float64) {
+	return p.Instinct(s.(tictactoe.Board)), mcts.Playout(s, []decision.ActorID{1, 2}, p.Rng)
+}</code></pre></div></details>
+<details><summary>Le programme principal, <code>main.go</code></summary><div class="src"><pre><code>// Le programme du chapitre 13 : le moteur écoute un instinct pour choisir où regarder,
+// puis vérifie. On mesure ce que vaut l'instinct seul, et ce que la recherche y ajoute.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math/rand"
+	"slices"
+	"sync"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	before "github.com/owulveryck/alphazego/livre/chapitre09/mcts"
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre11/sharing"
+	"github.com/owulveryck/alphazego/livre/chapitre13/mcts"
+)
+
+// Share montre le carnet du partage à une seule offre, sans instinct.
+func Share(trials int) {
+	root := mcts.Search(sharing.New(1), trials, Money{})
+	fmt.Printf("Le partage, une seule offre, %d essais :\n A garde  essais  moyenne pour A\n", trials)
+	for _, n := range root.Children() {
+		fmt.Printf("%6d €  %6.0f  %14.2f\n", n.State.(sharing.Deal).OnTable(), n.Visits, n.Total/n.Visits)
+	}
+	fmt.Println("Choix :", root.Best().State)
+}
+
+// Notebook montre ce que devient l'instinct sur un plateau, quand les essais
+// s'accumulent.
+func Notebook(b tictactoe.Board, instinct Instinct, trials []int, seed int64) {
+	fmt.Print("case        ")
+	for _, cell := range b.Moves() {
+		fmt.Printf("%6d", cell+1)
+	}
+	fmt.Print("\ninstinct    ")
+	for _, p := range instinct(b) {
+		fmt.Printf("%5.0f%%", 100*p)
+	}
+	fmt.Println()
+	for _, n := range trials {
+		fmt.Printf("%5d essais", n)
+		root := mcts.Search(b, n, Player{instinct, rand.New(rand.NewSource(seed))})
+		for _, child := range root.Children() {
+			fmt.Printf("%6.0f", child.Visits)
+		}
+		fmt.Println()
+	}
+}
+
+// position est une situation où l'on peut se tromper, et ses coups parfaits.
+type position struct {
+	state decision.State
+	best  []string // les ID des situations où mène un coup parfait
+}
+
+// Exam est l'arbitre du chapitre 7, avec la règle du chapitre 2 : l'acteur 1 garde
+// la plus grande note, l'acteur 2 la plus petite. Elle ne suppose rien sur l'ordre
+// des tours. Il retourne aussi la note du départ, vue par l'acteur 1.
+func Exam(start decision.State) (exam []position, value int) {
+	known := map[string]int{}
+	var solve func(s decision.State) int
+	solve = func(s decision.State) int {
+		if value, ok := known[s.ID()]; ok {
+			return value
+		}
+		value, best := 0, []string(nil)
+		switch s.Evaluate() {
+		case 1:
+			value = 1
+		case 2:
+			value = -1
+		}
+		moves := s.PossibleMoves()
+		for i, next := range moves {
+			note := solve(next)
+			better := note &gt; value
+			if s.CurrentActor() == 2 {
+				better = note &lt; value
+			}
+			if i == 0 || better {
+				value, best = note, nil
+			}
+			if note == value {
+				best = append(best, next.ID())
+			}
+		}
+		if len(best) &lt; len(moves) {
+			exam = append(exam, position{s, best})
+		}
+		known[s.ID()] = value
+		return value
+	}
+	value = solve(start)
+	return exam, value
+}
+
+// Alone fait passer l'examen à l'instinct seul : il joue la case qu'il préfère, la
+// première à égalité. Personne ne vérifie.
+func Alone(exam []position, instinct Instinct) float64 {
+	return grade(exam, func(b tictactoe.Board) decision.State {
+		policy := instinct(b)
+		return b.PossibleMoves()[slices.Index(policy, slices.Max(policy))]
+	})
+}
+
+// Checked fait passer l'examen à l'instinct, vérifié par la recherche.
+func Checked(exam []position, instinct Instinct, trials int, seed int64) float64 {
+	player := Player{instinct, rand.New(rand.NewSource(seed))}
+	return grade(exam, func(b tictactoe.Board) decision.State {
+		return mcts.Search(b, trials, player).Best().State
+	})
+}
+
+// Again refait 1 000 fois le même choix, avec d'autres tirages, et montre combien de
+// fois sur 100 le moteur trouve un coup parfait, avec et sans l'habitude.
+func Again(p position, trials []int, seed int64) {
+	fmt.Print("Le même plateau, 1000 fois. Coups parfaits sur 100 :\n           ")
+	for _, n := range trials {
+		fmt.Printf("%6d", n)
+	}
+	fmt.Println(" essais")
+	same := slices.Repeat([]position{p}, 1000)
+	fmt.Print("habitude   ")
+	for _, n := range trials {
+		fmt.Printf("%6.0f", Checked(same, Habit, n, seed))
+	}
+	fmt.Print("\naucun      ")
+	for _, n := range trials {
+		fmt.Printf("%6.0f", Checked(same, None, n, seed))
+	}
+	fmt.Println()
+}
+
+// Before fait passer l'examen au moteur du chapitre 9, avec UCB1.
+func Before(exam []position, trials int, seed int64) float64 {
+	rng := rand.New(rand.NewSource(seed))
+	return grade(exam, func(b tictactoe.Board) decision.State {
+		return before.Search(b, trials, rng).Best().State
+	})
+}
+
+// find retrouve un plateau dans l'examen, avec ses coups parfaits.
+func find(exam []position, b tictactoe.Board) position {
+	return exam[slices.IndexFunc(exam, func(p position) bool { return p.state.ID() == b.ID() })]
+}
+
+// grade retourne la part de coups parfaits, sur 100.
+func grade(exam []position, play func(tictactoe.Board) decision.State) float64 {
+	right := 0
+	for _, p := range exam {
+		if slices.Contains(p.best, play(p.state.(tictactoe.Board)).ID()) {
+			right++
+		}
+	}
+	return 100 * float64(right) / float64(len(exam))
+}
+
+// Report compare les instincts, seuls puis vérifiés. Les examens d'une ligne passent
+// en même temps.
+func Report(exam []position, trials []int, seed int64) {
+	fmt.Printf("Examen du morpion, %d plateaux. Coups parfaits sur 100 :\n%-18s   seul", len(exam), "")
+	for _, n := range trials {
+		fmt.Printf("%7d", n)
+	}
+	fmt.Println(" essais")
+	for _, line := range []struct {
+		name     string
+		instinct Instinct
+	}{{"UCB1", nil}, {"sans instinct", None}, {"habitude", Habit}, {"habitude + gain", Alert}, {"à l'envers", Reverse}} {
+		fmt.Printf("%-18s", line.name)
+		if line.instinct == nil || line.name == "sans instinct" {
+			fmt.Printf("%7s", "-")
+		} else {
+			fmt.Printf("%7.1f", Alone(exam, line.instinct))
+		}
+		grades := make([]float64, len(trials))
+		var wg sync.WaitGroup
+		for i, n := range trials {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if line.instinct == nil {
+					grades[i] = Before(exam, n, seed)
+				} else {
+					grades[i] = Checked(exam, line.instinct, n, seed)
+				}
+			}()
+		}
+		wg.Wait()
+		for _, g := range grades {
+			fmt.Printf("%7.1f", g)
+		}
+		fmt.Println()
+	}
+}
+
+func main() {
+	seed := flag.Int64("seed", 1, "graine du hasard")
+	flag.Parse()
+
+	Share(10000)
+	fmt.Println("\nLes croix tiennent les coins 1 et 9, les ronds le centre. Aux ronds :")
+	trap := tictactoe.NewBoard().Play(0).Play(4).Play(8)
+	Notebook(trap, Habit, []int{10, 30, 100, 1000}, *seed)
+	fmt.Println()
+	exam, _ := Exam(tictactoe.NewBoard())
+	Again(find(exam, trap), []int{10, 30, 100, 300}, *seed)
+	fmt.Println()
+	Report(exam, []int{10, 30, 100, 300, 1000}, *seed)
+}</code></pre></div></details>
+<h3>Deviner, puis vérifier</h3>
+<p>Tout se joue sur une ligne de <code>mcts/mcts.go</code> : <code>const Curiosity = 1.5</code>.</p>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut changer</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Et sans aucune curiosité ?</td><td><code>Curiosity = 0</code></td><td>Le moteur essaie la première case, lui trouve une moyenne au-dessus de zéro, et n'en regarde jamais d'autre. Tous les instincts tombent à 41,4, même avec 1 000 essais.</td></tr>
+<tr><td>Et s'il écoutait beaucoup plus l'instinct ?</td><td><code>Curiosity = 5</code></td><td>Il s'en défait trop lentement. Avec 100 essais, l'habitude tombe de 98,2 à 89,1.</td></tr>
+<tr><td>Et s'il l'écoutait deux fois moins ?</td><td><code>Curiosity = 0.75</code></td><td>Au partage, 9 759 essais vont à 700 €. C'est exactement ce que fait le vrai projet, et la note 3 dit pourquoi.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../explanation/de-mcts-a-alphazero.html">De MCTS à AlphaZero</a>, le même chemin en plus court</li><li><a href="../../explanation/alphago-et-reseaux-de-neurones.html">AlphaGo et les réseaux de neurones</a>, pour l'histoire complète</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#NewAlphaMCTS"><code>NewAlphaMCTS</code></a>, ce mode dans le vrai projet</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">La formule, avec tous ses symboles et un exemple chiffré, est dans <a href="../../reference/formules.html#puct-polynomial-upper-confidence-trees">les formules du projet</a>. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2">« AlphaGo evaluated thousands of times fewer positions than Deep Blue » : <a href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf">l'article d'AlphaGo</a>, 2016, dans sa conclusion. Les chiffres des échecs viennent de <a href="https://arxiv.org/abs/1712.01815">l'article d'AlphaZero</a>, 2017. <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+<li id="n3">Le vrai projet, avec <code>cpuct</code> à 1,5, en dépense encore moins : 9 759 essais sur 700 €. Il note de -1 à 1, et nous de 0 à 1. Ses écarts sont donc deux fois plus grands, et la même curiosité y pèse deux fois moins. <a href="#r3" aria-label="Retour au texte, note 3">Retour</a></li>
+<li id="n4">D. Silver et autres, <a href="https://research.google/pubs/mastering-the-game-of-go-with-deep-neural-networks-and-tree-search/">Mastering the game of Go with deep neural networks and tree search</a>, <em>Nature</em> 529, 2016. Le résumé le dit en une phrase. <a href="#r4" aria-label="Retour au texte, note 4">Retour</a></li>
+<li id="n5"><a href="https://blog.google/topics/machine-learning/what-we-learned-in-seoul-with-alphago/">What we learned in Seoul with AlphaGo</a>, mars 2016. Le même texte donne la même rareté au 78<sup>e</sup> coup de Lee Sedol dans la quatrième partie, celle qu'il a gagnée. <a href="#r5" aria-label="Retour au texte, note 5">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre12/">Chapitre 12. Demander un avis</a></p><p>Ensuite<br><a href="../partie7/">Partie VII : Apprendre</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+const PIEGE=from('X...O...X');
+// les instincts
+const parts=(c,f)=>{const w=moves(c).map(i=>f(c,i)),s=w.reduce((a,b)=>a+b,0);return w.map(x=>x/s)},rang=i=>i==4?0:i%2?2:1;
+const INST=[['aucun',()=>1],['habitude',(c,i)=>[4,2,1][rang(i)]],['habitude et gain',(c,i)=>winner(play(c,i))?20:[4,2,1][rang(i)]],["à l'envers",(c,i)=>[1,2,4][rang(i)]]];
+// en haut : seul, puis vérifié
+{let s=`<path d="M0 224h1200v16H0z" fill="${PL}"/>`;[["L'instinct seul",79],['+ 10 essais',88],['+ 100 essais',99]].forEach(([t,v],i)=>{const x=66+i*372,w=324;s+=gab(x,62,t,28,700)+gab(x+w,62,v,46,800,i?PL:RO,'end')+`<rect x="${x}" y="84" width="${w}" height="56" rx="10" fill="#fff"/><rect x="${x}" y="84" width="${w*.79}" height="56" rx="10" fill="${RO}"/>`+(i?`<rect x="${x+w*.79-10}" y="84" width="${w*(v-79)/100+10}" height="56" rx="10" fill="${PL}"/><rect x="${x+w*.79-12}" y="84" width="12" height="56" fill="${RO}"/>`:'')});$('haut').innerHTML=s+gab(66,186,'Coups parfaits sur 100, au morpion. En rose, ce que l\'instinct trouvait déjà.',22,600)}
+// où vont 10 000 essais
+$('deuxf').innerHTML=[['UCB1',7546,2454],['PUCT',9505,494]].map(([t,a,b],k)=>{const y=40+k*86,w=a/10000*600;return T(8,y+34,t)+`<rect x="96" y="${y}" width="${w}" height="54" fill="${RO}"/><rect x="${96+w}" y="${y}" width="${600-w}" height="54" fill="var(--avg)"/>`+gab(112,y+35,nb(a),24,800,'#fff')+`<text class="b" x="696" y="${y-9}" text-anchor="end">${nb(b)}</text>`}).join('');
+// le piège des coins
+{const txt=Array(9).fill(null),P=parts(PIEGE,INST[1][1]);moves(PIEGE).forEach((i,k)=>txt[i]=[Math.floor(P[k]*100)+' %']);const v=Array(9).fill(null),hi=[];moves(PIEGE).forEach(i=>{v[i]=[i%2?'nul':'perd'];hi[i]=i%2?'#ffd02e':'#ffd9e3'});
+$('piegef').innerHTML=plate(90,42,210,PIEGE,{txt,fs:21,ink:Array(9).fill(PL),hi:[,,'#ffd02e',,,,'#ffd02e']})+plate(420,42,210,PIEGE,{txt:v,fs:21,ink:Array(9).fill(PL),hi})+T(195,26,"Ce que dit l'habitude",mid)+T(525,26,'La vérité',mid)}
+// l'arbitre du chapitre 2, vu par celui qui vient de jouer
+const VU={},val=c=>{const k=c.join('');if(k in VU)return VU[k];const m=moves(c);return VU[k]=m.length?Math[turn(c)==1?'max':'min'](...m.map(i=>val(play(c,i)))):[0,1,-1][winner(c)]};
+// le moteur, essai par essai
+const Page=(c,f)=>({c,f,p:0,v:0,w:0,who:3-turn(c),k:[],up:null}),pn=n=>1.5*n.p*Math.sqrt(n.up.v)/(1+n.v),mo=n=>n.v?n.w/n.v:0,top1=n=>n.k.reduce((a,b)=>mo(b)+pn(b)>mo(a)+pn(a)?b:a);
+const essai=r=>{let n=r;while(n.k.length)n=top1(n);const m=moves(n.c),P=parts(n.c,r.f);m.forEach((i,j)=>n.k.push({c:play(n.c,i),i,p:P[j],v:0,w:0,who:turn(n.c),k:[],up:n}));let e=n.c;while(!over(e)){const q=moves(e);e=play(e,q[Math.random()*q.length|0])}const g=winner(e);for(;n;n=n.up){n.v++;n.w+=g==n.who?1:g?0:.5}};
+const DEPART=null,note=null,Moteur=(c,q,t)=>{const r=Page(c,INST[q][1]);for(let i=0;i<=t;i++)essai(r);return r};
+{const PL8=[PIEGE,Array(9).fill(0),from('XX..O...O'),from('X........')];let b=0,q=1,hist=0,R;const neuf=()=>{R=Page(PL8[b],INST[q][1]);essai(R)};
+$('qui').innerHTML=INST.map(([n],i)=>`<label><input type="radio" name="q" value="${i}">${n}</label>`).join('');
+const show=()=>{const c=R.c,n=R.v-1,t=top1(R),be=R.k.reduce((a,b)=>b.v>a.v?b:a),mx=Math.max(1,...R.k.map(k=>mo(k)+pn(k)));
+$('plat').innerHTML=plate(3,3,234,c,{num:true,fs:26,hi:n?Array.from({length:9},(_,i)=>i==be.i?'#ffd02e':null):[]});
+$('etat').innerHTML=(turn(c)==1?'Aux croix.':'Aux ronds.')+` ${nb(n)} essai${n>1?'s':''}.`+(n?`<br>Le moteur jouerait en ${be.i+1} : ${R.k.every(k=>val(k.c)==val(c))?'ici, tout se vaut':val(be.c)==val(c)?'coup parfait':'une faute'}.`:'<br>Rien que l\'instinct.');
+const h=31;$('page').innerHTML=`<text class="k" x="22" y="14" fill="currentColor" font-family="Gabarito,sans-serif" font-size="14">case</text><text class="k" x="452" y="14" text-anchor="end" fill="currentColor" font-family="Gabarito,sans-serif" font-size="14">essais</text>`+R.k.map((k,j)=>{const y=20+j*h,W=320/mx,a=mo(k)*W,u=pn(k)*W;return(k==t?`<path d="M2 ${y+6}l12 8-12 8z" fill="var(--rose)"/>`:'')+`<text class="b" x="30" y="${y+20}" text-anchor="middle" fill="currentColor" font-family="Gabarito,sans-serif" font-weight="800" font-size="17">${k.i+1}</text><rect x="48" y="${y+3}" width="${a}" height="${h-9}" fill="var(--avg)"/><rect x="${48+a}" y="${y+3}" width="${Math.max(u,.5)}" height="${h-9}" fill="#ffd02e"/><text class="b" x="452" y="${y+20}" text-anchor="end" fill="currentColor" font-family="Gabarito,sans-serif" font-weight="800" font-size="17">${nb(k.v)}</text>`}).join('');
+for(const e of document.getElementsByName('q'))e.checked=+e.value==q;$('zero').disabled=!n};
+for(const x of document.querySelectorAll('[data-n]'))x.onclick=()=>{for(let i=0;i<+x.dataset.n;i++)essai(R);show()};
+$('zero').onclick=()=>{neuf();show()};$('autre').onclick=()=>{b=(b+1)%PL8.length;neuf();show()};for(const e of document.getElementsByName('q'))e.onchange=()=>{q=+e.value;neuf();show()};
+neuf();show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

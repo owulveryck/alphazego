@@ -71,3 +71,15 @@ func TestInstincts(t *testing.T) {
 		}
 	}
 }
+
+// Un mauvais conseil coûte cher avec 10 essais, et ne coûte plus rien avec 300.
+func ExampleAgain() {
+	trap := tictactoe.NewBoard().Play(0).Play(4).Play(8)
+	exam, _ := Exam(tictactoe.NewBoard())
+	Again(find(exam, trap), []int{10, 300}, 1)
+	// Output:
+	// Le même plateau, 1000 fois. Coups parfaits sur 100 :
+	//                10   300 essais
+	// habitude       19   100
+	// aucun          68   100
+}

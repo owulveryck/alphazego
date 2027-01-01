@@ -112,12 +112,37 @@ func Checked(exam []position, instinct Instinct, trials int, seed int64) float64
 	})
 }
 
+// Again refait 1 000 fois le même choix, avec d'autres tirages, et montre combien de
+// fois sur 100 le moteur trouve un coup parfait, avec et sans l'habitude.
+func Again(p position, trials []int, seed int64) {
+	fmt.Print("Le même plateau, 1000 fois. Coups parfaits sur 100 :\n           ")
+	for _, n := range trials {
+		fmt.Printf("%6d", n)
+	}
+	fmt.Println(" essais")
+	same := slices.Repeat([]position{p}, 1000)
+	fmt.Print("habitude   ")
+	for _, n := range trials {
+		fmt.Printf("%6.0f", Checked(same, Habit, n, seed))
+	}
+	fmt.Print("\naucun      ")
+	for _, n := range trials {
+		fmt.Printf("%6.0f", Checked(same, None, n, seed))
+	}
+	fmt.Println()
+}
+
 // Before fait passer l'examen au moteur du chapitre 9, avec UCB1.
 func Before(exam []position, trials int, seed int64) float64 {
 	rng := rand.New(rand.NewSource(seed))
 	return grade(exam, func(b tictactoe.Board) decision.State {
 		return before.Search(b, trials, rng).Best().State
 	})
+}
+
+// find retrouve un plateau dans l'examen, avec ses coups parfaits.
+func find(exam []position, b tictactoe.Board) position {
+	return exam[slices.IndexFunc(exam, func(p position) bool { return p.state.ID() == b.ID() })]
 }
 
 // grade retourne la part de coups parfaits, sur 100.
@@ -176,8 +201,11 @@ func main() {
 
 	Share(10000)
 	fmt.Println("\nLes croix tiennent les coins 1 et 9, les ronds le centre. Aux ronds :")
-	Notebook(tictactoe.NewBoard().Play(0).Play(4).Play(8), Habit, []int{10, 30, 100, 1000}, *seed)
+	trap := tictactoe.NewBoard().Play(0).Play(4).Play(8)
+	Notebook(trap, Habit, []int{10, 30, 100, 1000}, *seed)
 	fmt.Println()
 	exam, _ := Exam(tictactoe.NewBoard())
+	Again(find(exam, trap), []int{10, 30, 100, 300}, *seed)
+	fmt.Println()
 	Report(exam, []int{10, 30, 100, 300, 1000}, *seed)
 }

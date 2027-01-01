@@ -139,7 +139,7 @@ A big formula, made of thousands of small additions and multiplications, whose n
 
 ### Policy
 
-The network's opinion on the moves: a chance for each one, 100% in total. **For example**: 92% for the center, 2% for a corner. In the code: [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
+The network's opinion on the moves: a chance for each one, 100% in total. **For example**: 92% for the center, 2% for a corner. The book calls it [the instinct](../livre/chapitre13/index.html). In the code: [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
 
 ### Value
 
