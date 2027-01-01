@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and ten chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), and [chapter 10, "Alone with the puzzle"](chapitre10/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and eleven chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), and [chapter 11, "Splitting €1,000"](chapitre11/index.html).
 
 ## The idea
 
@@ -178,13 +178,15 @@ What matters is the distance, the smallest number of moves to solve the puzzle. 
 
 ### Chapter 11. Splitting €1,000
 
+[Read the draft of the chapter](chapitre11/index.html)
+
 **In this chapter, we will see how** to describe a first negotiation: A proposes a split, B accepts, or refuses and proposes in turn. Without an agreement, each falls back on their other option, their [BATNA](../reference/glossaire.md#batna). For example, another customer who would bring in €150. The abstraction holds, even when the same person refuses then proposes.
 
 **At the end of the chapter, you will have** a well-described problem and a clear failure. The engine has 10,000 trials to choose between eleven splits, and it tries each one 909 or 910 times: it has no preference. For it, earning €800 or €200 is always "a draw".
 
-**Toward chapter 12.** With the puzzle, random trials find nothing. Here, they do, but the engine cannot read the result. Both failures have the same cure: someone has to say what a situation is worth.
+**Toward chapter 12.** With the puzzle, random trials find nothing. Here, they do, but the engine cannot read the result. Both failures have the same cure: someone has to say what a situation is worth. The question to ask them is not "who won?", but "how much is this situation worth, for each one?".
 
-*Material: [negotiating with MCTS](../explanation/negociation.md#connecting-negotiation-to-the-engine), the [`negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation) package.*
+*Material: [negotiating with MCTS](../explanation/negociation.md#connecting-negotiation-to-the-engine), the [`negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation) package. The program is in `livre/chapitre11`.*
 
 ## Part VI: The evaluator
 

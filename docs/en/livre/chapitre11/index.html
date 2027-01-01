@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Splitting €1,000 | AlphaZeGo</title>
+<meta name="description" content="A first negotiation, described with the same questions as tic-tac-toe. The MCTS engine fails, because it does not know what an agreement is worth. This failure gives the question to ask an evaluator.">
+<link rel="alternate" hreflang="fr" href="https://owulveryck.github.io/alphazego/livre/chapitre11/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Deciding: from player to negotiator</a>. Part V, chapter 11 (draft) · <a href="../../../livre/chapitre11/" hreflang="fr" lang="fr">Français</a></p>
+<h1>Splitting €1,000</h1>
+<div class="goals">
+<p><b>In this chapter, we will see how</b> to describe a first negotiation with our questions, and hand it over to the engine without modifying it.</p>
+<p><b>At the end of the chapter, you will have</b> a well-described problem, a complete failure, and the precise reason for this failure. It is what will open the rest of the book.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 240" role="img" aria-label="Eleven possible splits of €1,000, from €0 to €1,000 for A. Under each one, the same score: 0.5."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#pourquoi">Why</a><a href="#regles">The rules</a><a href="#reponses">Describe</a><a href="#juste">The right offer</a><a href="#echec">The failure</a><a href="#chance">No reason</a><a href="#duel">A duel?</a><a href="#sim">Your turn</a><a href="#remede">The cure</a><a href="#suite">What comes next</a><a href="#tester">Try it</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="pourquoi">Two craftspeople, one envelope</h2>
+<p>Two craftspeople have just finished a job together. The customer leaves them an envelope of €1,000, for both of them. Let's call them A and B.</p>
+<ol><li>A: "€700 for me, €300 for you."</li><li>B: "No."</li><li>B: "€600 for me, €400 for you."</li><li>A: "Deal."</li></ol>
+<p>This is the first negotiation that we will hand over to the engine. It follows a basic principle of negotiation, <strong>alternating offers</strong>: one proposes, the other accepts, or else refuses and proposes in turn<sup><a href="#n1" id="r1">1</a></sup>. For example, at the market: "€20 for the lamp? — No, 30. — 25, and I'll take it."</p>
+<p>Our split is simpler than buying the bike, because each one knows everything about the other. But it already has the essentials: two people, offers, refusals, and an agreement that can suit both.</p>
+<p>Can our engine advise A? In <a href="../chapitre10/">chapter 10</a>, it got lost in a puzzle, because its trials almost never reached the end. Here, a negotiation always ends, and quickly. So it should succeed. <strong>Yet it is going to fail completely</strong>, for another reason. That reason is what we are looking for.</p>
+<h3>What we are going to do</h3>
+<p>As in chapter 10, <strong>we will not modify the engine</strong>. We are going to:</p>
+<ol><li><strong>Set the rules</strong> of this negotiation.</li>
+<li><strong>Describe it</strong> in a new package, which answers the questions of the engine.</li>
+<li><strong>Compute by hand</strong> the right offer, to know what the engine should find.</li>
+<li><strong>Hand it over to the engine</strong>, and compare.</li>
+<li><strong>Understand</strong> its failure, then try the cure that comes to mind at once. It will be a bad one, and it will teach us what is really missing.</li></ol>
+
+<h2 id="regles">€1,000 to split: the rules</h2>
+<p>Let's keep our two craftspeople, and establish exactly what is allowed:</p>
+<ol><li>A proposes a split, in steps of €100. For example: "€700 for me, €300 for you".</li><li>B accepts, and it is over. Or B refuses, and proposes in turn.</li><li>The number of offers is limited. If there are none left, there is no agreement.</li></ol>
+<p>Without an agreement, each one goes back to another customer, who brings in <strong>€150</strong>. That is what each can get without the other. Negotiators call this a <strong>BATNA</strong> (<em>Best Alternative To a Negotiated Agreement</em>): what we will do if the discussion fails<sup><a href="#n2" id="r2">2</a></sup>. For example, if a garage already offers you €4,000 for your car, you have no reason to accept 3,500 from a private buyer.</p>
+<h3 id="secret">Here, nobody has a secret</h3>
+<p>In this negotiation, <strong>everybody knows everything</strong>. A and B both know the sum to split, the number of offers left, and what each will earn without an agreement. A knows that B has €150 elsewhere, B knows the same about A, and each knows that the other knows it. We call this <strong>complete information</strong><sup><a href="#n3" id="r3">3</a></sup>.</p>
+<p>It is a great advantage: we can <strong>put ourselves in the other's place, and compute their answer</strong>. For example, A does not need to ask B whether they would accept €100. A knows they would not, since B has better elsewhere. We are going to use this to find the right offer.</p>
+<p>Now imagine that B keeps the €150 quiet. A offers €200, and B answers: "No, I have better elsewhere." Is it true, or is it a bluff? A can no longer compute. <strong>A has to guess.</strong></p>
+<p>This is what awaits you with the bike: the seller has a price below which they will not sell, and they will not tell you. We will learn to guess a secret in chapter 20. Until then, let's do without, because this split already brings a new difficulty.</p>
+<h3 id="nouveau">What is new, and what we are looking for</h3>
+<p>What do we have here that we did not have before? <strong>An ending that is neither a victory nor a defeat.</strong> Let's compare with the problems that our engine already knows:</p>
+<table class="stack"><thead><tr><th></th><th>Tic-tac-toe</th><th>The sliding puzzle</th><th>The split</th></tr></thead><tbody>
+<tr><td>Who acts?</td><td data-l="Tic-tac-toe">Two people</td><td data-l="The sliding puzzle">Only one</td><td data-l="The split">Two people</td></tr>
+<tr><td>How does it end?</td><td data-l="Tic-tac-toe">One wins and the other loses, or a draw</td><td data-l="The sliding puzzle">Solved, or given up</td><td data-l="The split"><strong>Each leaves with a sum</strong></td></tr>
+<tr><td>What do we want?</td><td data-l="Tic-tac-toe">To beat the other</td><td data-l="The sliding puzzle">To solve the puzzle</td><td data-l="The split"><strong>To earn as much as possible</strong></td></tr></tbody></table>
+<p>For the first time, both people can gain from it. It will be the same with the bike: if you agree, you have your bike, the seller has their money, and nobody has beaten anybody.</p>
+<p>We are not yet trying to build a good negotiator. We are looking for <strong>what our engine is missing to become one</strong>. Chapter 10 ended on a question: the day we give it an evaluator, someone who judges a situation, what will we have to ask this evaluator? This split is going to tell us. Without a secret, it is simple enough for us to compute the right offer ourselves, and to see exactly where the engine goes wrong.</p>
+
+<h2 id="reponses">Describing the negotiation</h2>
+<p>We add a package, <code>sharing</code>. Like <code>tictactoe</code> for tic-tac-toe and <code>taquin</code> for the puzzle, it answers the questions of the <code>State</code> interface, those that the engine asks every problem: where are we, who has to act, who has just acted, what can we do, is it over?</p>
+<p>Let's start with "what can we do?". In tic-tac-toe, the answer was always of the same kind: put our mark in an empty square. Here, <strong>it depends on the moment of the discussion</strong>. Let's go back to our two craftspeople:</p>
+<table class="stack"><thead><tr><th>The moment</th><th>Whose turn to speak?</th><th>What can they do?</th></tr></thead><tbody>
+<tr><td>The discussion begins</td><td data-l="Whose turn to speak?">A</td><td data-l="What can they do?">Make an offer</td></tr>
+<tr><td>A has just said: "€700 for me, €300 for you"</td><td data-l="Whose turn to speak?">B</td><td data-l="What can they do?">Accept or refuse</td></tr>
+<tr><td>B has just refused</td><td data-l="Whose turn to speak?">B</td><td data-l="What can they do?">Make an offer in turn</td></tr>
+<tr><td>A has just accepted B's offer</td><td data-l="Whose turn to speak?">Nobody</td><td data-l="What can they do?">Nothing, it is over</td></tr></tbody></table>
+<p>So, as long as the discussion goes on, there are only two kinds of moments. Either someone has to <strong>make an offer</strong>, or someone has to <strong>answer</strong> the one they have just heard. In our program, these two moments are called <code>proposing</code> and <code>answering</code>.</p>
+<p>We can now write the answer. The <code>State</code> interface asks the question "what can we do?" under the name <code>PossibleMoves</code>, and each problem <strong>implements</strong> it, that is, answers it in its own way. Tic-tac-toe gave its empty squares, the sliding puzzle the tiles to slide. Our negotiation will give the list of the offers, or of the answers.</p>
+<p><strong>It is this list that makes it possible to use MCTS.</strong> The engine does not know what an offer is, and it does not need to know. In each situation, it asks for the list, and uses it twice: to grow its tree, with one branch per choice, and to finish its trials, by drawing a choice at random. Here is our implementation:</p>
+<div class="src" data-go><pre><code>func (d Deal) PossibleMoves() []decision.State {
+	switch d.stage {
+	case proposing:
+		var moves []decision.State
+		for keep := 0; keep &lt;= Total; keep += Step {
+			moves = append(moves, d.Offer(keep))
+		}
+		return moves
+	case answering:
+		return []decision.State{d.Accept(), d.Refuse()}
+	}
+	return nil
+}</code></pre></div>
+<p><code>d</code> is the discussion under way, the deal. <code>d.stage</code> is the moment it has reached. The program looks at it, and there are three cases:</p>
+<ul><li><strong><code>proposing</code>, someone has to make an offer.</strong> For example A, at the beginning. The program prepares all the allowed offers for them. <code>keep</code> is what A would keep: €0, then €100, then €200, up to €1,000. That makes eleven offers.</li>
+<li><strong><code>answering</code>, someone has to answer.</strong> For example B, who has just heard "€700 for me, €300 for you". There are only two choices: accept, <code>Accept</code>, or refuse, <code>Refuse</code>.</li>
+<li><strong>Otherwise, it is over.</strong> Nobody has anything left to do: <code>nil</code>, an empty list.</li></ul>
+<p>Let's move on to "who has just acted?", the question that we added in <a href="../chapitre9/">chapter 9</a>. In this negotiation, it is essential:</p>
+<figure><svg id="fil" class="fig" viewBox="0 0 720 200" role="img" aria-label="A proposes 900 and 100. B refuses, then B proposes 600 and 400. A accepts. B acts twice in a row."></svg>
+<figcaption>B refuses, then proposes: the same person acts twice in a row. The old engine, which guessed "it must be the other one", would have taken B's refusal for a choice of A's.</figcaption></figure>
+<p>That leaves the last question: "is it over, and who wins?". If A gets €700 and B €300, who won? Neither has beaten the other. They both have more than their €150. Yet our question expects an answer, and only one: a winner, or nobody. So we answer "nobody":</p>
+<div class="src" data-go><pre><code>func (d Deal) Evaluate() decision.ActorID {
+	if d.stage == agreed || d.stage == failed {
+		return decision.Stalemate
+	}
+	return decision.Undecided
+}</code></pre></div>
+<p><code>agreed</code> means that we have reached an agreement, and <code>failed</code> that we have parted without one. In both cases, it is over, and nobody has won: <code>Stalemate</code>, a draw. It is honest, and the program works. But it is <strong>this answer, "nobody won"</strong>, that will make everything fail.</p>
+
+<h2 id="juste">The right offer, computed by hand</h2>
+<p>Before we ask the engine, let's find the right answer ourselves. Without it, we would not know whether the engine is wrong. Let's take the simplest case, and leave only <strong>one offer</strong>: A proposes, B answers, and it is finished.</p>
+<p>Let's start from the end, as in <a href="../chapitre2/">chapter 2</a>. B has €150 elsewhere. If A leaves them €100, B earns more by refusing. If A leaves them €200, B earns more by accepting. A knows all this, and wants to keep as much as possible. So the perfect offer is <strong>€800 for A, €200 for B</strong>. This is what the engine should find.</p>
+<p>It is not fair. It is only the best one for A, if B looks at nothing but their wallet. Real people often refuse an offer that seems unfair to them, even if it earns them something. We will listen to them in part IX.</p>
+<p>That is where we will leave pure logic behind. Our program will already have started to learn, from part VII on, but by playing against itself. In part IX, it will learn from real negotiations, <strong>to behave like humans</strong>, and not like a perfect calculator.</p>
+
+<h2 id="echec">What the engine finds</h2>
+<p>Now let's hand this negotiation over to the engine. <strong>Let's run the program of the chapter</strong> (the section <a href="#tester">Try it</a> explains how to do the same):</p>
+<div class="src"><pre><code>go run ./livre/chapitre11</code></pre></div>
+<p>Only one offer is allowed. The engine makes 10,000 trials, which is a lot to choose between eleven offers, and writes each one down in its notebook, with one line per offer. Usually, it devotes more and more trials to the choices that pay off. Here is its notebook:</p>
+<figure><svg id="plat" class="fig" viewBox="0 0 720 300" role="img" aria-label="The number of trials of each offer, from €0 to €1,000 for A: 910 for the first one, 909 for the ten others."></svg>
+<figcaption>The number of trials devoted to each offer. In yellow, the best offer for A. In pink, the one the engine chooses.</figcaption></figure>
+<p>Eleven almost identical bars: the first has one more trial, because 10,000 cannot be divided by eleven. After 10,000 trials, the engine has <strong>not the slightest preference</strong>. With 100,000 trials, it gives 9,091 or 9,090 to each. More time does not help.</p>
+<p>Yet it chooses, since we ask it to. When all are equal, it takes the first offer on the list. Here it is: "<strong>€0 for me, €1,000 for you</strong>". And B accepts, because accepting is the first of their two choices.</p>
+<p>Why? Remember <a href="../chapitre4/#gestes">chapter 4</a>: at the end of each trial, the engine carries the result back up and counts the points. Let's read again, in the <code>mcts</code> package, the line that takes care of it when nobody has won:</p>
+<div class="src"><pre><code>case decision.Stalemate: // a draw
+	n.Wins += 0.5</code></pre></div>
+<table class="num"><thead><tr><th>How it ends</th><th>What A earns</th><th>What the engine writes down</th></tr></thead><tbody>
+<tr><td>B accepts 800 / 200</td><td>€800</td><td>0.5</td></tr><tr><td>B accepts 0 / 1,000</td><td>€0</td><td>0.5</td></tr><tr><td>B refuses</td><td>€150</td><td>0.5</td></tr></tbody></table>
+<p>All the endings have the same score: half a point. That is the reason for the failure. The trials all reach the end, but <strong>the engine does not know what they earn</strong>. The <code>sharing</code> package knows the sums. But none of the questions of <code>State</code> asks for them.</p>
+
+<h2 id="chance">A choice that looks like a strategy</h2>
+<p>Let's check that the engine really chooses for no reason. Let's give the engine exactly the same offers, but <strong>in reverse order</strong>, from €1,000 to €0. Its choice becomes: "€1,000 for me, €0 for you". And B, whose first choice is now to refuse, refuses.</p>
+<p>If you had only seen this negotiation, what would you have thought? That A is a very tough negotiator, a little too greedy. And that B was right not to be pushed around. It is easy to imagine a strategy. <strong>There is none.</strong> Both times, the engine took the first line of its list.</p>
+<p class="keep">Do not judge a program by what it chooses. Look also at whether it had a reason to choose it.</p>
+<p>The notebook gives this reason. If it is flat, the choice means nothing, even when it looks clever.</p>
+
+<h2 id="duel">A false good idea</h2>
+<p>The cure that comes to mind is simple. The engine only understands victories? Let's give it victories. Let's say that <strong>whoever gets the most has won</strong>. With 700 / 300, A wins. With 400 / 600, B does.</p>
+<p>Here again, we do not touch the engine. It is the answer of the problem that we change. Before, to the question "is it over, and who wins?", every end of a negotiation answered "nobody". Now, it compares the two sums:</p>
+<div class="src" data-go><pre><code>switch a, b := d.Gains(); {
+case a > b:
+	return sharing.A
+case b > a:
+	return sharing.B
+}
+return decision.Stalemate</code></pre></div>
+<p><code>Gains</code> gives what each one earns in euros: <code>a</code> for A, <code>b</code> for B. Let's call this new rule <strong>the duel</strong>. With it, the notebook is no longer flat:</p>
+<figure><svg id="duelc" class="fig" viewBox="0 0 720 300" role="img" aria-label="With the duel rule: 67 trials for the offers from €0 to €400, 1,325 for €500, and about 1,670 for each of the offers from €600 to €1,000. The engine chooses €700."></svg>
+<figcaption>The number of trials devoted to each offer, with the duel rule. In yellow, the best offer for A. In pink, the one the engine chooses.</figcaption></figure>
+<p>The engine has a real preference: keep half or more. Is it progress? Let's look at what happens next:</p>
+<div class="src out"><pre><code>A proposes: €700 for A, €300 for B
+B refuses, no agreement: €150 each</code></pre></div>
+<p>B had the choice between €300 and €150. They took €150. Why? With the duel rule, receiving €300 when the other receives 700 is <em>losing</em>. Leaving with €150 each is a draw. B prefers the draw.</p>
+<p>A lost out too: they leave with €150 instead of 700. <strong>Both played well at the game we gave them, and both are poorer.</strong> The engine did not make a mistake. We are the ones who described the problem badly: what we wanted was money, not a victory.</p>
+<p>This is what separates a negotiation from a game. In tic-tac-toe, what one wins, the other loses. In a negotiation, both can win, or both can lose. No winner's number can say that.</p>
+
+<h2>Your turn to negotiate</h2>
+<p>You are A, the engine is B. There are three offers at most: yours, its own, then a last one from you. Try the two rules we have just written, the draw and the duel, and find out how far you can push the engine.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><div class="ctl" style="margin-top:0"><fieldset class="mode" style="border:0;padding:0;margin:0"><legend>The rule</legend><label><input type="radio" name="r" value="0" checked>draw</label><label><input type="radio" name="r" value="1">duel</label></fieldset></div>
+<p id="etat" class="say" style="margin:14px 0 4px!important;min-height:1.4em" aria-live="polite"></p><div id="choix" class="ctl" style="margin-top:8px;min-height:104px;align-content:flex-start"></div><div class="ctl"><button id="neuf" type="button">Start again</button></div></div>
+<div><h3>The discussion</h3><ul id="dits" style="margin:0;padding-left:1.2em;min-height:7em"></ul><h3 style="margin-top:12px">Its notebook</h3><p id="carnet" style="margin:0;min-height:3.2em"></p></div></div>
+<figcaption>The engine makes 2,000 trials before each choice. You choose what you keep.</figcaption></figure>
+<p>With the draw, the engine accepts everything, even €0. With the duel, it refuses everything that leaves it less than you, even €400. In both cases, it does not know what an offer is worth.</p>
+
+<h2 id="remede">Two failures, a single cure</h2>
+<p>Let's put the two problems of this part of the book side by side:</p>
+<table class="stack"><thead><tr><th></th><th>The sliding puzzle</th><th>The split</th></tr></thead><tbody>
+<tr><td>Do the trials reach the end?</td><td data-l="The sliding puzzle">Almost never, if the solution is far away</td><td data-l="The split">Always</td></tr>
+<tr><td>Can the engine read the ending?</td><td data-l="The sliding puzzle">Yes: solved, or not</td><td data-l="The split">No: everything is "a draw"</td></tr>
+<tr><td>What is missing</td><td data-l="The sliding puzzle">Knowing whether we are getting closer</td><td data-l="The split">Knowing how much an agreement is worth</td></tr></tbody></table>
+<p>The two gaps are alike. In both cases, we need someone to look at a situation and answer with a <strong>number</strong>, and not with a winner. "This puzzle is almost solved: 0.9." "This agreement earns €800 for A and €200 for B: 0.8 and 0.2."</p>
+<p>This is what we have been looking for since the end of chapter 10, the question to ask the evaluator. It is not "who won?". It is <strong>"how much is this situation worth, for each one?"</strong></p>
+<p>Notice also what did <em>not</em> fail. The engine of chapter 9 accepted a puzzle and a negotiation, without one more line. The questions of <code>State</code> describe these problems well. What the engine is missing is someone to judge.</p>
+
+<h2 id="suite">Toward chapter 12: asking for an opinion</h2>
+<p>We now know what to add to our program: <strong>an evaluator</strong>, which the engine will ask "how much is this situation worth, for each one?", and which will answer with numbers.</p>
+<p>Who can play this part? For an agreement, it is easy: we only have to count the money. For a situation that is still under way, it is trickier, because we have to <em>estimate</em>. A good chess player does this at a glance: they do not compute the whole game, they look and say "White is better".</p>
+<p>In chapter 12, we will make this addition in two stages:</p>
+<ol><li><strong>In the engine</strong>, the ability to ask for an opinion. This time, we will modify it.</li>
+<li><strong>Next to the engine</strong>, the first evaluators, written by hand: one for the split, then others for the sliding puzzle.</li></ol>
+<p>The problems themselves will stay as we have described them. And we will ask the question of this chapter again: with a single offer, will the engine find the €800 at last?</p>
+
+<h2 id="tester">Try it</h2>
+<h3>Run the program</h3>
+<p>You need <a href="https://git-scm.com/">Git</a> and <a href="https://go.dev/dl/">Go</a> 1.26 or later. If you have already fetched the project, run <code>git pull</code> in its folder, then the last line:</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre11</code></pre></div>
+<p>The answer comes at once. In the project, the program and its comments are in French; here, they are translated:</p>
+<div class="src out"><pre><code>An agreement is a draw, a single offer, 10000 trials:
+A keeps  trials  share of the points
+€0          910                  50%
+€100        909                  50%
+€200        909                  50%
+€300        909                  50%
+€400        909                  50%
+€500        909                  50%
+€600        909                  50%
+€700        909                  50%
+€800        909                  50%
+€900        909                  50%
+€1000       909                  50%
+What comes of it:
+  A proposes: €0 for A, €1000 for B
+  B accepts: €0 for A, €1000 for B
+
+The same offers, in reverse order, a single offer, 10000 trials:
+A keeps  trials  share of the points
+€1000       910                  50%
+€900        909                  50%
+€800        909                  50%
+€700        909                  50%
+€600        909                  50%
+€500        909                  50%
+€400        909                  50%
+€300        909                  50%
+€200        909                  50%
+€100        909                  50%
+€0          909                  50%
+What comes of it:
+  A proposes: €1000 for A, €0 for B
+  B refuses, no agreement: €150 each
+
+Whoever gets the most has won, a single offer, 10000 trials:
+A keeps  trials  share of the points
+€0           67                   9%
+€100         67                   9%
+€200         67                   9%
+€300         67                   9%
+€400         67                   9%
+€500       1325                  50%
+€600       1662                  51%
+€700       1670                  51%
+€800       1670                  51%
+€900       1669                  51%
+€1000      1669                  51%
+What comes of it:
+  A proposes: €700 for A, €300 for B
+  B refuses, no agreement: €150 each</code></pre></div>
+<details><summary>The main program, <code>main.go</code></summary><div class="src"><pre><code>// The program of chapter 11: the engine of chapter 9 splits €1,000 between two people.
+// It cannot say what an agreement is worth, and it shows.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math/rand"
+	"slices"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/mcts"
+	"github.com/owulveryck/alphazego/livre/chapitre11/sharing"
+)
+
+// duel is a false good idea: declaring whoever gets the most the winner.
+type duel struct{ sharing.Deal }
+
+func (d duel) PossibleMoves() []decision.State {
+	moves := d.Deal.PossibleMoves()
+	for i, next := range moves {
+		moves[i] = duel{next.(sharing.Deal)}
+	}
+	return moves
+}
+
+func (d duel) Evaluate() decision.ActorID {
+	if d.Deal.Evaluate() == decision.Undecided {
+		return decision.Undecided
+	}
+	switch a, b := d.Gains(); {
+	case a &gt; b:
+		return sharing.A
+	case b &gt; a:
+		return sharing.B
+	}
+	return decision.Stalemate
+}
+
+// backwards gives the engine the same choices, in reverse order.
+type backwards struct{ sharing.Deal }
+
+func (r backwards) PossibleMoves() []decision.State {
+	moves := r.Deal.PossibleMoves()
+	for i, next := range moves {
+		moves[i] = backwards{next.(sharing.Deal)}
+	}
+	slices.Reverse(moves)
+	return moves
+}
+
+// Trials shows the first page of the notebook: the trials devoted to each offer.
+func Trials(start decision.State, trials int, rng *rand.Rand) {
+	fmt.Println("A keeps  trials  share of the points")
+	for _, n := range mcts.Search(start, trials, rng).Children() {
+		a := n.State.(interface{ OnTable() int }).OnTable()
+		fmt.Printf("€%-6d  %6.0f  %18.0f%%\n", a, n.Visits, 100*n.Wins/n.Visits)
+	}
+}
+
+// Play lets the engine play both people, and tells the story.
+func Play(s decision.State, trials int, rng *rand.Rand) {
+	for s.Evaluate() == decision.Undecided {
+		s = mcts.Search(s, trials, rng).Best().State
+		fmt.Println(" ", s)
+	}
+}
+
+// Compare shows, for each rule, the engine's notebook and what it makes of it.
+func Compare(trials int, seed int64) {
+	for _, test := range []struct {
+		name  string
+		start decision.State
+	}{
+		{"An agreement is a draw", sharing.New(1)},
+		{"The same offers, in reverse order", backwards{sharing.New(1)}},
+		{"Whoever gets the most has won", duel{sharing.New(1)}},
+	} {
+		fmt.Printf("%s, a single offer, %d trials:\n", test.name, trials)
+		Trials(test.start, trials, rand.New(rand.NewSource(seed)))
+		fmt.Println("What comes of it:")
+		Play(test.start, trials, rand.New(rand.NewSource(seed)))
+		fmt.Println()
+	}
+}
+
+func main() {
+	trials := flag.Int("n", 10000, "number of trials before each choice")
+	seed := flag.Int64("seed", 1, "random seed")
+	flag.Parse()
+	Compare(*trials, *seed)
+}</code></pre></div></details>
+<details><summary>The negotiation, <code>sharing/sharing.go</code></summary><div class="src"><pre><code>// Package sharing describes a first negotiation: two people split €1,000, in steps of
+// €100. Each one proposes in turn, and the other accepts or refuses.
+package sharing
+
+import (
+	"fmt"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+)
+
+// The two people. A makes the first offer.
+const (
+	A decision.ActorID = 1
+	B decision.ActorID = 2
+)
+
+const (
+	Total    = 1000 // the sum to split, in euros
+	Step     = 100  // we negotiate in steps of €100
+	Fallback = 150  // what each earns without an agreement: their other customer
+)
+
+// stage says where the discussion stands.
+type stage int
+
+const (
+	proposing stage = iota // someone has to make an offer
+	answering              // someone has to answer
+	agreed                 // it is accepted
+	failed                 // no more offers possible: no agreement
+)
+
+// Deal is a situation: the offer on the table, and who has to speak.
+type Deal struct {
+	stage    stage
+	forA     int // what A would get with the offer on the table. B gets the rest
+	left     int // how many offers are still possible
+	current  decision.ActorID
+	previous decision.ActorID
+}
+
+// New starts a negotiation, with a maximum number of offers.
+func New(offers int) Deal {
+	return Deal{left: offers, current: A, previous: B}
+}
+
+// other returns the other person.
+func other(who decision.ActorID) decision.ActorID { return A + B - who }
+
+// Offer proposes a split: keep is what the one who proposes keeps.
+func (d Deal) Offer(keep int) Deal {
+	d.forA = keep
+	if d.current == B {
+		d.forA = Total - keep
+	}
+	d.left--
+	d.stage = answering
+	d.previous, d.current = d.current, other(d.current)
+	return d
+}
+
+// Accept accepts the offer on the table.
+func (d Deal) Accept() Deal {
+	d.stage = agreed
+	d.previous, d.current = d.current, other(d.current)
+	return d
+}
+
+// Refuse refuses the offer. The one who refuses proposes in turn, if an offer is left:
+// they therefore act twice in a row.
+func (d Deal) Refuse() Deal {
+	d.previous = d.current
+	d.stage = proposing
+	if d.left == 0 {
+		d.stage = failed
+	}
+	return d
+}
+
+// OnTable gives what A would get with the offer on the table.
+func (d Deal) OnTable() int { return d.forA }
+
+// Agreed says whether the negotiation succeeded.
+func (d Deal) Agreed() bool { return d.stage == agreed }
+
+// Gains gives, at the end, what each one earns in euros. The engine does not ask this
+// question: it does not even know that it exists.
+func (d Deal) Gains() (a, b int) {
+	if d.stage == agreed {
+		return d.forA, Total - d.forA
+	}
+	return Fallback, Fallback
+}
+
+// The answers to the questions.
+
+// CurrentActor answers "who has to act?".
+func (d Deal) CurrentActor() decision.ActorID { return d.current }
+
+// PreviousActor answers "who has just acted?". After a refusal, it is the same person
+// as the one who has to act.
+func (d Deal) PreviousActor() decision.ActorID { return d.previous }
+
+// PossibleMoves answers "what can we do?": make one of the eleven offers, from giving
+// everything to keeping everything, or else accept or refuse.
+func (d Deal) PossibleMoves() []decision.State {
+	switch d.stage {
+	case proposing:
+		var moves []decision.State
+		for keep := 0; keep &lt;= Total; keep += Step {
+			moves = append(moves, d.Offer(keep))
+		}
+		return moves
+	case answering:
+		return []decision.State{d.Accept(), d.Refuse()}
+	}
+	return nil
+}
+
+// Evaluate answers "is it over, and who wins?". An agreement has no winner: at the
+// end, all that is left is "a draw".
+func (d Deal) Evaluate() decision.ActorID {
+	if d.stage == agreed || d.stage == failed {
+		return decision.Stalemate
+	}
+	return decision.Undecided
+}
+
+// ID answers "where are we?".
+func (d Deal) ID() string {
+	return fmt.Sprintf("stage %d, €%d for A, %d offers, turn of %d", d.stage, d.forA, d.left, d.current)
+}
+
+// String tells the situation.
+func (d Deal) String() string {
+	name := map[decision.ActorID]string{A: "A", B: "B"}
+	switch d.stage {
+	case proposing:
+		return name[d.current] + " has to propose"
+	case answering:
+		return fmt.Sprintf("%s proposes: €%d for A, €%d for B", name[d.previous], d.forA, Total-d.forA)
+	case agreed:
+		return fmt.Sprintf("%s accepts: €%d for A, €%d for B", name[d.previous], d.forA, Total-d.forA)
+	}
+	return fmt.Sprintf("%s refuses, no agreement: €%d each", name[d.previous], Fallback)
+}</code></pre></div></details>
+<h3>Guess, then check</h3>
+<p>Each time, place your bet on two notebooks, that of the draw and that of the duel.</p>
+<table class="stack"><thead><tr><th>The question</th><th>What to change</th><th>The answer</th></tr></thead><tbody>
+<tr><td>What if the other customer paid €650?</td><td>In <code>sharing.go</code>, write <code>Fallback = 650</code></td><td>No agreement can suit both any more: it would take €1,300. The notebook of the draw does not move by a single trial. The engine has never looked at this number.</td></tr>
+<tr><td>What about ten times more trials?</td><td>Add <code>-n 100000</code></td><td>Draw: still flat. Duel: still no agreement.</td></tr>
+<tr><td>What about three offers instead of one?</td><td>In <code>main.go</code>, replace the three <code>sharing.New(1)</code> with <code>sharing.New(3)</code></td><td>Draw: A still proposes €0, and B accepts. Duel: three offers, three refusals, and €150 each.</td></tr></tbody></table>
+<h3>To read in the documentation</h3>
+<ul><li><a href="../../explanation/negociation.html">Negotiating with MCTS</a>, where the same problem is solved for any number of offers</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation">The <code>negotiation</code> package</a> of the real project, which adds patience: a late agreement is worth less</li><li><a href="../../reference/glossaire.html#batna">BATNA</a>, in the words of the project</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">Economists study negotiation with this model. Ingolf Ståhl's, in 1972, limits the number of offers and cuts the sum into shares, as we are about to do. Ariel Rubinstein's, in 1982, is the best known, and has no limit: <a href="https://doi.org/10.2307/1912531">"Perfect Equilibrium in a Bargaining Model"</a>. See also <a href="../../reference/glossaire.html#alternating-offers">alternating offers</a>, in the words of the project. <a href="#r1" aria-label="Back to the text, note 1">Back</a></li>
+<li id="n2">The word BATNA comes from the book by Roger Fisher and William Ury, <a href="https://en.wikipedia.org/wiki/Getting_to_Yes"><em>Getting to Yes</em></a>, published in 1981. <a href="#r2" aria-label="Back to the text, note 2">Back</a></li>
+<li id="n3">As soon as one of the two hides something, the information is said to be incomplete. For example, in an auction, you know how high you are ready to go, but not how high the others will. See <a href="https://en.wikipedia.org/wiki/Complete_information"><em>Complete information</em></a>. <a href="#r3" aria-label="Back to the text, note 3">Back</a></li>
+</ol>
+<nav class="suite" aria-label="Nearby pages"><p>Previous<br><a href="../chapitre10/">Chapter 10. Alone with the puzzle</a></p><p>Next<br><a href="../partie6/">Part VI: The evaluator</a></p></nav>
+<p class="licence">Text and figures: Olivier Wulveryck, under the <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.en">Creative Commons BY-SA 4.0</a> license. Programs: <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a> license.</p>
+</main><script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('en-US'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+const eur=x=>'€'+nb(x);
+// en haut : onze partages, une seule note
+{let s=`<path d="M0 224h1200v16H0z" fill="${PL}"/>`+gab(56,34,'A keeps',20,800,RO)+gab(1144,34,'B gets',20,800,VI,'end');for(let i=0;i<=10;i++){const x=56+i*100,h=i*11;s+=`<rect x="${x}" y="50" width="88" height="110" fill="${VI}"/><rect x="${x}" y="${160-h}" width="88" height="${h}" fill="${RO}"/>`+gab(x+44,202,'0.5',30,800,PL,'middle')}$('haut').innerHTML=s}
+// une négociation à deux offres
+{const E=[['A','proposes','900 / 100',RO],['B','refuses','',VI],['B','proposes','600 / 400',VI],['A','accepts','600 / 400',RO]];$('fil').innerHTML=E.map(([w,t,n,c],i)=>{const x=80+i*186;return`<circle cx="${x}" cy="72" r="36" fill="${c}"/>`+gab(x,84,w,34,800,'#fff','middle')+T(x,136,t,mid)+(n?`<text class="b" x="${x}" y="162" ${mid}>${n}</text>`:'')+(i<3?arrow(x+46,72,x+138,72):'')}).join('')+`<path d="M230 22v-8H488v8" fill="none" stroke="var(--avg)" stroke-width="4" stroke-linecap="round"/><text class="k" x="359" y="194" ${mid} style="fill:var(--avg)">twice in a row</text>`}
+// les deux carnets
+const barres=(id,D,c,m)=>{let s='';D.forEach((v,i)=>{const x=22+i*62,h=v/m*190;s+=`<rect x="${x}" y="${240-h}" width="50" height="${Math.max(h,2)}" rx="4" fill="${i==c?'var(--rose)':i==8?'#ffd02e':'var(--avg)'}"/><text class="b" x="${x+25}" y="${232-h}" ${mid} style="font-size:16px">${v}</text><text class="k" x="${x+25}" y="264" ${mid} style="font-size:16px">${nb(i*100)}</text>`});$(id).innerHTML=s+T(360,292,'what A proposes to keep, in euros',mid)};
+barres('plat',[910,...Array(10).fill(909)],0,1100);barres('duelc',[67,67,67,67,67,1325,1662,1670,1670,1669,1669],7,1800);
+// la négociation : e 0 il faut proposer, 1 il faut répondre, 2 accord, 3 échec
+const D=(e,a,l,who,prev,duel)=>({e,a,l,who,prev,duel,moves(){return e==0?[...Array(11).keys()].map(i=>offre(this,i*100)):e==1?[D(2,a,l,3-who,who,duel),D(l?0:3,a,l,who,who,duel)]:[]},result:()=>e<2?0:!duel||e==3||a==500?-1:a>500?1:2});
+const offre=(d,k)=>D(1,d.who==1?k:1000-k,d.l-1,3-d.who,d.who,d.duel);
+const Moteur=(s,trials)=>{const N=(s,up)=>({s,up,v:0,w:0,k:[],m:s.moves()}),root=N(s,null);for(let t=0;t<trials;t++){let n=root;
+while(n.k.length&&n.k.length==n.m.length){let b=null,top=-1;for(const k of n.k){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(n.v)/k.v);if(u>top){top=u;b=k}}n=b}
+if(n.m.length){const k=N(n.m[n.k.length],n);n.k.push(k);n=k}let e=n.s;for(let m=e.moves();m.length;m=e.moves())e=m[Math.floor(Math.random()*m.length)];const g=e.result();
+for(;n;n=n.up){n.v++;if(g==n.s.prev)n.w++;else if(g==-1)n.w+=.5}}return root};
+{let S,dits,car,duel=false;const debut=()=>{S=D(0,0,3,1,2,duel);dits=[];car=''};
+const dit=(w,t)=>dits.push([w,t]);
+const lui=()=>{while(S.who==2&&S.e<2){const r=Moteur(S,2000),b=r.k.reduce((a,b)=>b.v>a.v?b:a);if(S.e==1){car=`Accept: ${nb(r.k[0].v)} trials. Refuse: ${nb(r.k[1].v)} trials.`+(Math.abs(r.k[0].v-r.k[1].v)<20?' No preference: it takes the first one.':'');dit('Engine',b.s.e==2?'Deal.':'No.')}else dit('Engine',`I keep ${eur(1000-b.s.a)}, you get ${eur(b.s.a)}.`);S=b.s}};
+const show=()=>{const c=$('choix');c.innerHTML='';const but=(t,f,m)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(m)b.className='main';b.onclick=()=>{f();lui();show()};c.append(b)};
+if(S.e==0)for(let k=0;k<=1000;k+=100)but(eur(k),()=>{S=offre(S,k);dit('You',`I keep ${eur(k)}, you get ${eur(1000-k)}.`)});
+else if(S.e==1){but('Accept',()=>{S=S.moves()[0];dit('You','Deal.')},1);but('Refuse',()=>{S=S.moves()[1];dit('You','No.')})}
+$('etat').textContent=S.e==0?`What do you keep? ${S.l==1?'Last offer.':''}`:S.e==1?`It leaves you ${eur(S.a)}.`:S.e==2?`Agreement: ${eur(S.a)} for you, ${eur(1000-S.a)} for the engine.`:'No agreement: €150 each.';
+$('dits').innerHTML=dits.map(([w,t])=>`<li><b>${w}</b>: ${t}</li>`).join('')||'<li>You start.</li>';$('carnet').textContent=car||'It has not searched yet.';for(const e of document.getElementsByName('r'))e.checked=+e.value==+duel};
+for(const e of document.getElementsByName('r'))e.onchange=()=>{duel=e.value=='1';debut();show()};$('neuf').onclick=()=>{debut();show()};
+debut();show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',()=>{getSelection().selectAllChildren(e);b.textContent='Selected'});c.append(b)}
+}
+</script></body></html>

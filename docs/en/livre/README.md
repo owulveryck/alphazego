@@ -2,7 +2,7 @@
 
 **Building a learning machine, brick by brick, with the principles of AlphaZero.**
 
-> **In progress.** The book is being written. [The introduction](introduction/index.html) and ten chapters out of twenty-five are ready to read, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), and [chapter 10, "Alone with the puzzle"](chapitre10/index.html). The other pages say what each chapter will contain, and [the working outline](plan.md) what remains to be done.
+> **In progress.** The book is being written. [The introduction](introduction/index.html) and eleven chapters out of twenty-five are ready to read, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), and [chapter 11, "Splitting €1,000"](chapitre11/index.html). The other pages say what each chapter will contain, and [the working outline](plan.md) what remains to be done.
 
 A bike is listed at €1,000. What price should you offer? The book asks this question on the first page and answers it on the last. In between, the reader builds everything needed to answer it, starting from an empty folder.
 
@@ -48,7 +48,7 @@ What does the search need to know?
 Does the same engine work elsewhere?
 
 - [Chapter 10. Alone with the puzzle](chapitre10/index.html) -- *Ready to read, as a draft*
-- [Chapter 11. Splitting €1,000](chapitre11/README.md) -- *In progress*
+- [Chapter 11. Splitting €1,000](chapitre11/index.html) -- *Ready to read, as a draft*
 
 ## [Part VI: The evaluator](partie6/index.html)
 

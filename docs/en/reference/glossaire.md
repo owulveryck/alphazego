@@ -240,6 +240,10 @@ A conversation in which each side makes an offer in turn, until they agree or on
 
 Each side makes an offer in turn. **For example**: "8 for me, 2 for you. — No, rather 5 and 5. — Agreed." [The project's model](../explanation/negociation.md#the-model). In the code: [`negotiation.Negotiation`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Negotiation).
 
+### Complete information
+
+When each one knows everything about the other: what they can do, and what they earn from it. We can then compute their answer. **For example**, if you know that they have €150 elsewhere, you know that they will refuse €100. If they hide this sum, the information is incomplete, and you have to guess. [Chapter 11 of the book](../livre/chapitre11/index.html), and [Wikipedia](https://en.wikipedia.org/wiki/Complete_information).
+
 ### BATNA
 
 *Best Alternative To a Negotiated Agreement*: what you will do if the negotiation fails. It is your fallback option. **For example**, you are selling a car, and a garage already offers you €4,000 for it: refuse any lower offer. The better your BATNA, the more demanding you can be. [Wikipedia](https://en.wikipedia.org/wiki/Best_alternative_to_a_negotiated_agreement). In the code: [`negotiation.Params.BATNA`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision/samples/negotiation#Params.BATNA).
