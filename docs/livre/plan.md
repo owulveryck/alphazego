@@ -338,6 +338,8 @@ Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzz
 
 ## Conclusion : retour au vélo
 
+[Lire le brouillon de la conclusion](conclusion/index.html)
+
 **Dans cette conclusion, nous allons voir comment** répondre à la question de la première page, et ce que chaque brique apporte à la réponse. Le réseau apprend, la recherche décide, et le problème reste séparé des deux.
 
 **À la fin du livre, vous aurez** un programme dont vous connaissez chaque ligne, une réponse pour le vélo, et une idée claire de ce qui est prouvé et de ce qui ne l'est pas.

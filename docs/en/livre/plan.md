@@ -338,6 +338,8 @@ What matters is the distance, the smallest number of moves to solve the puzzle. 
 
 ## Conclusion: back to the bike
 
+[Read the draft of the conclusion](conclusion/index.html)
+
 **In this conclusion, we will see how** to answer the question from the first page, and what each brick brings to the answer. The network learns, the search decides, and the problem stays separate from both.
 
 **At the end of the book, you will have** a program whose every line you know, an answer for the bike, and a clear idea of what is proven and what is not.

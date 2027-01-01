@@ -176,14 +176,17 @@ livre/                             Les programmes du livre, un dossier par chapi
 ├── chapitre08/                    Le moteur et le morpion, dans deux packages qui s'ignorent
 ├── chapitre09/                    Un moteur qui demande qui vient d'agir, au lieu de le deviner
 ├── chapitre10/                    Le même moteur, seul face à un taquin, et le moment où il se perd
-└── chapitre11/                    Partager 1 000 € : le moteur échoue, car il ne sait pas ce que vaut un accord
+├── chapitre11/                    Partager 1 000 € : le moteur échoue, car il ne sait pas ce que vaut un accord
+├── chapitre12/                    Le moteur demande un avis à un évaluateur, au lieu de finir au hasard
+├── chapitre13/                    Le moteur écoute un instinct pour choisir où chercher (PUCT), puis vérifie
+└── chapitre14/                    Le programme joue contre lui-même, et remplit un cahier de ce qu'il apprend
 ```
 
 ## Documentation
 
 **[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**, ou [en anglais](https://owulveryck.github.io/alphazego/en/). GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
-**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et onze chapitres sont à lire.
+**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et onze chapitres et la conclusion sont à lire. Les programmes des chapitres 12 à 14 sont déjà là, avant leur texte.
 
 Pour commencer :
 

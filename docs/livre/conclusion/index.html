@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Retour au vélo | AlphaZeGo</title>
+<meta name="description" content="Combien offrir pour le vélo à 1 000 € ? La réponse de vrais vendeurs, ce qui est prouvé et ce qui ne l'est pas, et ce que l'on peut construire ensuite.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/conclusion/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.ouv{margin-top:18px;font-size:clamp(20px,2.3vw,25px);line-height:1.4;max-width:34em}.ouv p+p{margin-top:8px}.ouv b{font-family:var(--title);font-weight:800}
+.fort{font-size:clamp(19px,2vw,22px);line-height:1.45}.fort b{font-family:var(--title);font-weight:800}
+.fil{display:flex;flex-direction:column;min-height:74px}
+.bulle{max-width:88%;width:fit-content;border-radius:16px;padding:9px 15px;margin:0 0 10px!important;font-size:17px;line-height:1.4}.bulle small{display:block;font:600 14px/1.3 var(--title);opacity:.85}
+.bulle.lui{background:light-dark(#fff,#1d1127);border:2px solid var(--line);border-bottom-left-radius:4px}.bulle.moi{background:#6b4a86;color:#fff;margin-left:auto!important;border-bottom-right-radius:4px}
+.question{font-size:clamp(26px,3.6vw,38px)!important;line-height:1.2!important;text-align:center}
+.rep{display:flex;height:46px;border-radius:12px;overflow:hidden;background:var(--line)}.rep i{display:block;transition:width .3s}
+.replist{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:16px}.replist li{margin:0;display:flex;align-items:center;gap:7px}.replist i{width:14px;height:14px;border-radius:4px}.replist b{font:800 19px/1 var(--title);font-variant-numeric:tabular-nums}
+.fil{margin:26px 0}.fil .bulle{font-size:20px}
+@media(prefers-reduced-motion:reduce){.rep i{transition:none}}
+.agent{background:#2a1638!important;border:2px solid light-dark(#2a1638,#6b4a86)}.agent code{background:none;padding:0;font-size:17px;color:#ffd02e}.agent i{display:inline-block;width:.55em;height:1.1em;margin-left:.4em;vertical-align:-.2em;background:#ffd02e;animation:cur 1.1s steps(2,jump-none) infinite}@keyframes cur{to{opacity:0}}@media(prefers-reduced-motion:reduce){.agent i{animation:none}}
+.apart{font-size:16px;color:var(--mute)}
+@media(max-width:600px){.agent code{font-size:15px}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Conclusion (brouillon, les chapitres 12 à 25 sont en cours d'écriture) · <a href="../../en/livre/conclusion/" hreflang="en" lang="en">English</a></p>
+<h1>Retour au vélo</h1>
+<div class="ouv"><p>Il est toujours là. Bon état, 1 000 €. Et votre message aussi : « Bonjour, je vous en propose… »</p><p>Cette fois, allons jusqu'au bout de la phrase. <b>Combien ?</b></p></div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 270" role="img" aria-label="Le vélo de l'introduction, avec son étiquette de 1 000 €, et le même message commencé : bonjour, je vous en propose, puis un blanc"></svg>
+</header>
+<main>
+<p>Ce livre a commencé devant une annonce : un vélo, un prix, et une phrase que vous n'aviez pas finie. Vous aviez essayé quelques offres, et un vendeur vous avait répondu. Mais ce vendeur n'existait pas. Je l'avais inventé, pour que vous puissiez jouer.</p>
+<p>Depuis, nous avons rencontré de <strong>vrais vendeurs</strong>. Ce sont des gens qui ont mis un objet en vente sur eBay, et à qui un acheteur a proposé moins que le prix affiché. Certains ont dit oui, d'autres non, d'autres ont discuté, et quelques-uns n'ont rien répondu du tout.</p>
+<p>Reprenons donc la scène du début, avec eux cette fois. Choisissez votre offre, et voyez ce qu'ils ont répondu quand on leur a proposé la même part du prix.</p>
+<figure class="panel" id="sim"><div id="prix" class="ctl" style="margin-top:0"></div>
+<p id="etat" class="say" style="margin:18px 0 10px!important;min-height:1.4em" aria-live="polite"></p>
+<div id="barre" class="rep"></div><ul id="leg" class="replist"></ul><p id="gain" style="margin:12px 0 0;min-height:3.2em"></p>
+<figcaption>La réponse à une première offre, dans 28 millions de négociations menées sur eBay en 2012 et 2013. Par exemple, offrir 600 € pour un vélo à 1 000 €, c'est offrir 60 % du prix.</figcaption></figure>
+
+<h2 id="reponse">Ma réponse</h2>
+<p class="keep question">« Bonjour, je vous en propose 800 €. »</p>
+<p>Deux raisons me la font choisir, si l'on ne fait qu'une seule offre.</p>
+<ul><li><strong>Les vrais acheteurs.</strong> Devant des objets identiques, offrir 60, 70 ou 80 % du prix fait économiser presque autant. Mais à 80 %, l'offre est bien plus souvent acceptée.</li>
+<li><strong>Notre programme.</strong> Il a appris à répondre comme ces vendeurs, puis il a cherché la meilleure offre. Pour un objet d'occasion affiché 1 000 $, il arrive lui aussi à 80 %. Ce n'est pas une seconde preuve, car il a tout appris de ces mêmes vendeurs, mais il ne dit pas le contraire.</li></ul>
+<p>Vingt-cinq chapitres pour offrir 800 € ? Vous l'auriez peut-être dit dès la première page. Mais vous auriez dit 800 comme on lance un dé. Maintenant, vous savez <strong>d'où vient ce nombre, à quel point il est sûr, et ce qui le ferait changer</strong>.</p>
+<p>Par exemple, si vous tenez à ce vélo-là, offrez plus : ce calcul considère qu'un vélo manqué ne coûte rien. Et si vous avez droit à trois offres, le programme en conseille d'autres : 250 €, puis 550, puis 750. Je ne vous les conseille pas encore. Rien ne montre qu'elles marchent avec de vraies personnes.</p>
+
+<h2 id="question">Alors, peut-elle apprendre à négocier ?</h2>
+<p>C'était la question de départ. La réponse tient en deux mots : <strong>oui, mais.</strong></p>
+<table class="stack"><thead><tr><th>La question</th><th>La réponse</th><th>Ce que nous avons mesuré</th></tr></thead><tbody>
+<tr><td>Apprend-elle seule à négocier ?</td><td data-l="La réponse"><strong>Oui</strong>, dans un monde simplifié</td><td data-l="Ce que nous avons mesuré">Dans 300 négociations jamais vues, sa première offre est parfaite 75 fois sur 100. Sans apprentissage : 46 fois sur 100.</td></tr>
+<tr><td>Prévoit-elle ce que répondront de vrais vendeurs ?</td><td data-l="La réponse"><strong>Oui</strong>, sur eBay</td><td data-l="Ce que nous avons mesuré">Quand elle annonce qu'une offre a 25 chances sur 100 d'être acceptée, elle l'est 24 fois sur 100.</td></tr>
+<tr><td>Ses conseils battent-ils une règle simple ?</td><td data-l="La réponse"><strong>On ne sait pas</strong></td><td data-l="Ce que nous avons mesuré">Comparée à « toujours offrir 65 % », sa première offre fait économiser 1 € de moins sur 100 €, à 3 € près. L'écart est plus petit que l'erreur possible : on ne peut pas conclure.</td></tr>
+<tr><td>A-t-elle fait gagner de l'argent à quelqu'un ?</td><td data-l="La réponse"><strong>Pas encore</strong></td><td data-l="Ce que nous avons mesuré">Personne n'a rien acheté en suivant ses conseils.</td></tr></tbody></table>
+<p>J'aurais aimé finir sur une victoire. Je préfère finir sur ce tableau. Un programme qui dit « je ne sais pas » au bon endroit est plus utile qu'un programme sûr de lui, et vous en avez rencontré plusieurs qui l'étaient à tort.</p>
+
+<h2 id="pieces">Ce que vous avez construit</h2>
+<p>Je vous avais promis que chaque pièce arriverait parce que la précédente aurait échoué. Voici la liste de nos échecs. C'est aussi la table des matières.</p>
+<table class="stack"><thead><tr><th>Ce que nous avons essayé</th><th>Pourquoi cela n'a pas suffi</th><th>Ce que nous avons ajouté</th></tr></thead><tbody>
+<tr><td>Tout calculer</td><td data-l="Pourquoi cela n'a pas suffi">Même pour un vélo, il y a trop de suites possibles</td><td data-l="Ce que nous avons ajouté">La recherche, qui essaie et insiste sur ce qui marche</td></tr>
+<tr><td>Finir les essais au hasard</td><td data-l="Pourquoi cela n'a pas suffi">Le hasard ne range pas un puzzle, et ne sait pas ce que vaut un accord</td><td data-l="Ce que nous avons ajouté">Un évaluateur, à qui demander un avis</td></tr>
+<tr><td>Écrire cet avis à la main</td><td data-l="Pourquoi cela n'a pas suffi">Un avis raisonnable peut faire pire que le hasard</td><td data-l="Ce que nous avons ajouté">Un réseau de neurones, qui apprend l'avis en jouant contre lui-même</td></tr>
+<tr><td>Jouer contre soi-même</td><td data-l="Pourquoi cela n'a pas suffi">Cela n'apprend rien sur les autres</td><td data-l="Ce que nous avons ajouté">De vraies négociations, à écouter</td></tr>
+<tr><td>Croire ce qu'il a appris</td><td data-l="Pourquoi cela n'a pas suffi">Là où il n'avait rien vu, il inventait : 50 € pour un vélo à 1 000 €</td><td data-l="Ce que nous avons ajouté">Une règle : ne conseiller que ce qui a déjà été vu</td></tr></tbody></table>
+<p>À la fin, il reste trois pièces, et chacune fait une seule chose :</p>
+<ul><li><strong>Le problème</strong> dit ce qui est possible. Par exemple : accepter, refuser, ou proposer un prix.</li>
+<li><strong>La recherche</strong> réfléchit. Elle imagine les suites, choisit, puis oublie tout.</li>
+<li><strong>Le réseau</strong> se souvient. Il garde ce que l'expérience lui a appris, et donne son avis d'un coup d'œil.</li></ul>
+<p>Changez la première, et les deux autres servent encore. C'est ainsi que le même moteur a joué au morpion, rangé des puzzles, puis partagé 1 000 €. Le prochain problème sera peut-être le vôtre.</p>
+
+<h2 id="alphazero">Et AlphaZero, dans tout cela ?</h2>
+<p>Vous l'avez reconstruit, pièce par pièce. Une recherche qui réfléchit, un réseau qui la conseille, et des parties contre soi-même pour que le réseau progresse : <strong>c'est la recette d'AlphaZero</strong>. Avec elle, le programme de DeepMind a appris le go, les échecs et le shogi (les échecs japonais), en ne connaissant au départ que leurs règles.</p>
+<h3>Que manque-t-il à notre programme pour jouer aux échecs ?</h3>
+<p>Dans l'idée, rien. Le moteur et la boucle d'apprentissage ne connaissent aucun jeu : ils resteraient les mêmes. Il faudrait écrire les règles des échecs, en répondant aux questions du <a href="../chapitre8/">chapitre 8</a>. Et surtout, il faudrait tout voir en plus grand<sup><a href="#n1" id="r1">1</a></sup> :</p>
+<table class="stack"><thead><tr><th></th><th>Nous, au morpion</th><th>AlphaZero, aux échecs</th></tr></thead><tbody>
+<tr><td>Décrire le plateau</td><td data-l="Nous">27 nombres</td><td data-l="AlphaZero">119 grilles de 64 cases, soit 7 616 nombres</td></tr>
+<tr><td>Les coups à noter</td><td data-l="Nous">9 cases</td><td data-l="AlphaZero">4 672 coups</td></tr>
+<tr><td>Le réseau</td><td data-l="Nous">2 442 nombres réglables</td><td data-l="AlphaZero">Plus de 20 millions de nombres réglables</td></tr>
+<tr><td>S'entraîner</td><td data-l="Nous">8 000 parties, sur un ordinateur ordinaire</td><td data-l="AlphaZero">44 millions de parties, sur 5 000 processeurs spécialisés</td></tr></tbody></table>
+<p>Ce réseau n'est pas seulement plus gros. Il regarde autrement. Prenons un pion qui protège une pièce : c'est la même idée à gauche, à droite ou au milieu de l'échiquier. Notre petit réseau ne le sait pas. Il reçoit une liste de nombres, sans savoir quelles cases se touchent, et il devrait apprendre cette idée <strong>une fois pour chaque endroit</strong>.</p>
+<p>Celui d'AlphaZero regarde l'échiquier à travers une petite fenêtre de 3 cases sur 3, qu'il fait glisser partout. Ce qu'il apprend à un endroit lui sert donc <strong>partout ailleurs</strong>. On appelle cela un réseau <strong>convolutif</strong>, et c'est aussi ainsi que des programmes reconnaissent un visage, où qu'il soit sur la photo.</p>
+<p>Il manque donc un autre réseau, et beaucoup de machines. Un bon premier pas serait un jeu entre les deux, comme le Puissance 4.</p>
+<h3>Que manquait-il à AlphaZero pour acheter un vélo ?</h3>
+<p>Cette fois, c'est l'inverse : la taille ne suffirait pas. Un vendeur n'est pas un joueur d'échecs, et il a fallu changer trois choses dans la recette :</p>
+<table class="stack"><thead><tr><th>Ce qui change</th><th>AlphaZero, devant un échiquier</th><th>Vous, devant le vélo</th></tr></thead><tbody>
+<tr><td>Le but</td><td data-l="AlphaZero">Ce que l'un gagne, l'autre le perd</td><td data-l="Vous">Un accord peut arranger les deux : chacun a donc sa propre note</td></tr>
+<tr><td>Ce que l'on voit</td><td data-l="AlphaZero">Tout est sur le plateau</td><td data-l="Vous">Le vendeur cache son prix minimum : il faut le deviner</td></tr>
+<tr><td>Le professeur</td><td data-l="AlphaZero">Lui-même, et personne d'autre</td><td data-l="Vous">Soi-même d'abord, puis de vraies personnes</td></tr></tbody></table>
+<p>La dernière ligne est la plus importante. AlphaZero est devenu très fort sans regarder jouer un seul humain. Aux échecs, c'est possible : un coup qui gagne à coup sûr gagne contre tout le monde. Devant une annonce, non. <strong>La bonne offre dépend de la personne qui la reçoit</strong>, et pour connaître les gens, il faut finir par les écouter.</p>
+<p class="keep">Pour jouer aux échecs, il nous manque des machines. Pour acheter un vélo, il manquait à AlphaZero d'écouter les gens.</p>
+
+<h2 id="garder">Ce que vous gardez, même sans ordinateur</h2>
+<ol><li><strong>Sachez où vous irez si l'on vous dit non.</strong> C'est la <a href="../../reference/glossaire.html#batna">BATNA</a>. Un autre vélo repéré à 850 €, et vous ne lirez plus la réponse du vendeur de la même façon.</li>
+<li><strong>Demandez-vous ce que vous voulez vraiment.</strong> Nous avions demandé au moteur de gagner, et il a préféré voir deux personnes repartir plus pauvres. Il avait obéi.</li>
+<li><strong>Méfiez-vous d'un conseil trop beau.</strong> Demandez combien de fois il a été essayé, et sur qui.</li></ol>
+
+<h2 id="apres">Ce qui reste à écrire</h2>
+<p>Trois portes sont restées fermées. Je ne les ai pas encore ouvertes :</p>
+<ul><li><strong>Le bluff.</strong> Et si chacun cache quelque chose, et sait que l'autre le sait ?</li>
+<li><strong>Autre chose qu'un prix.</strong> Un délai, une garantie, une livraison : on peut alors céder sur un point pour gagner sur un autre.</li>
+<li><strong>La vraie vie.</strong> Il manque un essai honnête, où l'on tire au sort entre le conseil du programme et votre habitude. <a href="../../how-to/apprendre-de-votre-historique.html">Le projet explique comment le faire</a>, avec vos propres achats.</li></ul>
+
+<h2 id="ouverture">Un squelette, et ce que vous mettrez dedans</h2>
+<p>Les pièces de ce livre sont petites, et c'était voulu : il fallait pouvoir les lire en entier. Notre premier réseau tient en 2 442 nombres. Ceux des IA génératives, qui écrivent et discutent avec vous, en comptent des milliards.</p>
+<p>Mais souvenez-vous du <a href="../chapitre8/">chapitre 8</a>. Notre moteur ne connaît ni le morpion, ni le vélo. Il pose des questions, et accepte <strong>quiconque sait y répondre</strong>. C'est tout l'intérêt des interfaces : derrière chaque question, vous pouvez mettre autre chose que ce que nous y avons mis.</p>
+<table class="stack"><thead><tr><th>La question du moteur</th><th>Qui répond dans ce livre</th><th>Qui pourrait répondre demain</th></tr></thead><tbody>
+<tr><td>Que puis-je proposer ?</td><td data-l="Dans ce livre">Une liste de prix</td><td data-l="Demain">Un modèle de langage, qui pense aussi à un délai, à un échange, à une livraison</td></tr>
+<tr><td>Que vaut cette situation ?</td><td data-l="Dans ce livre">Un petit réseau</td><td data-l="Demain">Un réseau bien plus grand, qui lit aussi les messages du vendeur, et pas seulement ses prix</td></tr>
+<tr><td>Que va-t-il répondre ?</td><td data-l="Dans ce livre">Un vendeur appris sur eBay</td><td data-l="Demain">Un modèle qui joue le rôle du vendeur, avec son caractère et ses mots</td></tr></tbody></table>
+<p>L'IA générative a bousculé beaucoup de métiers en très peu de temps. Elle improvise, elle trouve les mots, elle propose ce que l'on n'attendait pas. Mais posez-lui deux fois la même question, et vous aurez parfois deux réponses différentes. On dit qu'elle n'est pas <strong>déterministe</strong>. Pour écrire un message, c'est une richesse. Pour engager votre argent, c'est un risque.</p>
+<p>Notre squelette, c'est l'algorithme du livre, le MCTS. Il a les qualités inverses. Il ne sait pas écrire une phrase, mais il sait négocier : il compte, il compare, et il ne dépasse jamais la limite que vous lui avez donnée. On peut relire chacun de ses essais, et savoir pourquoi il a choisi. Ensemble, ils feraient ce que nous faisons depuis le chapitre 13 : écouter l'instinct, puis vérifier.</p>
+<p class="keep">Au MCTS, la négociation. Au réseau de neurones, l'intuition. Et à l'IA générative, peut-être, une intuition meilleure encore.</p>
+<p>Ce n'est pas un résultat, c'est une invitation. Le projet contient <a href="../../explanation/mcts-genai.html">un premier essai</a>, où un modèle de langage propose des idées, un autre les note, et notre moteur choisit entre elles. Il est expérimental, et il ne négocie pas encore. La place est libre.</p>
+
+<h2 id="message">Votre message</h2>
+<p class="fort">Vous ne savez toujours pas ce que le vendeur cache. Personne ne le sait, et aucun réseau ne vous le dira.</p>
+<p class="fort">Mais vous savez tenter, écouter, corriger, et décider quand même. Vous le saviez déjà avant la première page. <b>Maintenant, vous savez aussi l'apprendre à une machine.</b></p>
+<div class="fil" style="min-height:0"><p class="bulle moi"><small>Vous</small>Bonjour, je vous en propose <span id="mien">…</span></p><p class="bulle moi agent"><small>Votre agent</small><code>go run ./decision/samples/haggling/cmd -price 1000</code><i aria-hidden="true"></i></p></div>
+<p class="apart">Cette commande existe, dans <a href="https://github.com/owulveryck/alphazego">le dépôt du projet</a>. Je ne vous dis pas ce qu'elle répond. Sachez seulement qu'elle imagine un vendeur inventé, et qu'elle a droit à plusieurs offres : elle ne dira pas forcément comme moi.</p>
+<p class="fort">Allez-y. Il attend.</p>
+<h2 id="notes" style="font-size:22px">Note</h2>
+<ol class="notes"><li id="n1">D. Silver et autres, <a href="https://arxiv.org/abs/1712.01815">Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm</a>, 2017. Les nombres d'AlphaZero viennent de cet article. Un seul est notre calcul, la taille du réseau : AlphaZero reprend celui d'AlphaGo Zero, soit près de 40 couches de 590 000 nombres chacune. Les 5 000 processeurs jouaient les parties. Il en fallait 64 autres, plus récents, pour entraîner le réseau. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li></ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre25/">Chapitre 25. Et dans la vraie vie ?</a></p><p>Ensuite<br><a href="../annexes/">Annexes</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+// en haut : le vélo, son étiquette, et le message commencé
+{const L=(d,w=9,c=PL)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,R=x=>{let s='';for(let i=0;i<12;i++){const a=i*Math.PI/6;s+=`M${x} 188l${(52*Math.cos(a)).toFixed(1)} ${(52*Math.sin(a)).toFixed(1)}`}return L(s,1.5)+`<circle cx="${x}" cy="188" r="55" fill="none" stroke="${PL}" stroke-width="8"/><circle cx="${x}" cy="188" r="7" fill="${PL}"/>`};
+let s=R(140)+R(352)+L('M140 188H232L206 96zM232 188L322 102L210 106',9,RO)+L('M314 74L352 188',9,RO)+L('M206 96L202 80M182 78H226',9)+L('M314 74L308 58H338Q356 60 350 76',8)+`<circle cx="232" cy="188" r="17" fill="#ffd02e" stroke="${PL}" stroke-width="6"/>`+L('M232 188L246 218M236 219H258',6);
+s+=L('M346 62Q392 40 428 84',3)+`<g transform="rotate(7 500 120)"><path d="M428 84L452 66H610V150H452L428 128z" fill="#fff" stroke="${PL}" stroke-width="4" stroke-linejoin="round"/><circle cx="447" cy="107" r="6" fill="${PL}"/>${gab(532,121,'1 000 €',38,800,PL,'middle')}</g>`;
+s+=`<path d="M716 62H1120Q1142 62 1142 84V178Q1142 200 1120 200H1118L1146 226L1080 200H716Q694 200 694 178V84Q694 62 716 62z" fill="#6b4a86"/>`+gab(724,112,'Bonjour, je vous en',34,600,'#fff')+gab(724,160,'propose',34,600,'#fff')+`<path d="M866 166H1010" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 11"/><path class="cur" d="M872 130V164" stroke="#ffd02e" stroke-width="5" stroke-linecap="round"/>`+gab(1024,160,'€',34,600,'#fff');
+$('haut').innerHTML=s+`<path d="M0 247h1200v23H0z" fill="${PL}"/>`}
+// les réponses des vrais vendeurs, d'après docs/explanation/vraies-negociations.md : accepte, discute, refuse, sans réponse ; puis l'économie, en points, face à une offre de 65 %, à objet identique
+{const R={300:[6,31,52,10],400:[11,35,44,9,-5.2],500:[20,36,35,8,-1.9],600:[27,34,32,7,-.6],650:[33,31,29,6,0],700:[36,29,28,6,1.2],800:[50,22,23,5,1],900:[58,16,20,4,-1.6]},N=['acceptent','discutent','refusent','ne répondent pas'],C=['#ffd02e','#6b4a86','#c8174f','#8a7a98'];
+const euro=x=>nb(x)+'\u00a0€';let p=0;
+const show=()=>{for(const b of $('prix').children){const on=+b.value==p;b.className=on?'main':'';b.setAttribute('aria-pressed',on)}
+const r=R[p];$('etat').textContent=r?`Vous offrez ${euro(p)}. Sur 100 vendeurs :`:'Votre offre ?';
+$('barre').innerHTML=(r||[0,0,0,0]).slice(0,4).map((v,i)=>`<i style="width:${v}%;background:${C[i]}"></i>`).join('');
+$('leg').innerHTML=N.map((t,i)=>`<li><i style="background:${C[i]}"></i><b>${r?r[i]:'–'}</b> ${t}</li>`).join('');
+const d=r&&r[4];$('gain').textContent=!r?'':d===undefined?'Pour une offre aussi basse, nous n\'avons pas de comparaison fiable.':d==0?'C\'est l\'offre qui nous sert de repère pour comparer les autres.':`En moyenne, échecs compris, vous économisez ${euro(Math.abs(Math.round(d*10)))} de ${d>0?'plus':'moins'} qu'avec une offre de 650\u00a0€.`+(p>=600&&p<=800?' C\'est presque pareil : entre 600 et 800\u00a0€, l\'écart est très petit.':'');
+$('mien').textContent=p?euro(p)+'.':'…'};
+for(const k in R){const b=document.createElement('button');b.type='button';b.value=k;b.textContent=euro(+k);b.onclick=()=>{p=+k;show()};$('prix').append(b)}
+show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>
