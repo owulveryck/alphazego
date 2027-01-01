@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et treize chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), et [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et quatorze chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html), et [le chapitre 14, « Jouer contre soi-même »](chapitre14/index.html).
 
 ## L'idée
 
@@ -218,13 +218,15 @@ Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzz
 
 ### Chapitre 14. Jouer contre soi-même
 
-**Dans ce chapitre, nous allons voir comment** le programme fabrique ses propres exemples. C'est l'[auto-jeu](../reference/glossaire.md#auto-jeu). Il joue les deux camps, note dans un cahier ce que la recherche a préféré et qui a gagné, puis s'en sert à la partie suivante. Le cahier est une [`Table`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table), avec une page par situation.
+[Lire le brouillon du chapitre](chapitre14/index.html)
 
-**À la fin du chapitre, vous aurez** la boucle complète d'AlphaZero, sans aucun réseau de neurones. Après 1 500 parties, le cahier seul, sans recherche, fait match nul contre lui-même au morpion.
+**Dans ce chapitre, nous allons voir comment** le programme tire ses propres leçons, au lieu de suivre un instinct écrit à la main. C'est l'[auto-jeu](../reference/glossaire.md#auto-jeu). Il joue les deux camps, note dans un cahier ce que la recherche a préféré et qui a gagné, puis s'en sert à la partie suivante. Le cahier est une [`Table`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Table), avec une page par situation.
 
-**Vers le chapitre 15.** Le cahier est presque parfait sur les positions qu'on lui a montrées, avec plus de 99 % de bons coups. Sur des positions tenues cachées, il tombe entre 62 et 70 %. Il a retenu, il n'a pas compris.
+**À la fin du chapitre, vous aurez** la boucle complète d'AlphaZero, sans aucun réseau de neurones. Après 1 500 parties, le cahier seul, sans recherche, fait match nul contre lui-même au morpion. Sans un peu de hasard mêlé à l'instinct, trois cahiers sur huit s'enferment dans une erreur ; avec un quart de hasard, aucun.
 
-*Matière : [l'auto-jeu](../explanation/auto-jeu.md), le package [`selfplay`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay).*
+**Vers le chapitre 15.** Là où il a une page, le cahier trouve 99 coups parfaits sur 100. Sur les plateaux sans page, il reste à 43, à peine mieux qu'avant de jouer. Il a retenu, il n'a pas compris.
+
+*Matière : [l'auto-jeu](../explanation/auto-jeu.md), le package [`selfplay`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay). Le programme est dans `livre/chapitre14`.*
 
 ### Chapitre 15. Un réseau de neurones, sans bibliothèque
 

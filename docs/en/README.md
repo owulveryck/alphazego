@@ -15,7 +15,7 @@ The [home page of the site](https://owulveryck.github.io/alphazego/en/) shows th
 
 The same journey, told from the beginning, for those who are new to the subject.
 
-- [Deciding: from player to negotiator](livre/README.md) -- A book being written: the full contents, and thirteen chapters to read out of twenty-five, and the conclusion
+- [Deciding: from player to negotiator](livre/README.md) -- A book being written: the full contents, and fourteen chapters to read out of twenty-five, and the conclusion
 
 ## Tutorials
 

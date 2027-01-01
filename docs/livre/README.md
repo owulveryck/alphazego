@@ -2,7 +2,7 @@
 
 **Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.**
 
-> **In progress.** Le livre est en cours d'écriture. [L'introduction](introduction/index.html) et treize chapitres sur vingt-cinq sont à lire, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), et [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html). [La conclusion, « Retour au vélo »](conclusion/index.html), se lit déjà, avant les chapitres qui y mènent. Les autres pages disent ce que chaque chapitre contiendra, et [le plan de travail](plan.md) ce qui reste à faire.
+> **In progress.** Le livre est en cours d'écriture. [L'introduction](introduction/index.html) et quatorze chapitres sur vingt-cinq sont à lire, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html), et [le chapitre 14, « Jouer contre soi-même »](chapitre14/index.html). [La conclusion, « Retour au vélo »](conclusion/index.html), se lit déjà, avant les chapitres qui y mènent. Les autres pages disent ce que chaque chapitre contiendra, et [le plan de travail](plan.md) ce qui reste à faire.
 
 Un vélo est affiché 1 000 €. Quel prix proposer ? Le livre pose cette question à la première page et y répond à la dernière. Entre les deux, le lecteur construit tout ce qu'il faut pour y répondre, en partant d'un dossier vide.
 
@@ -61,7 +61,7 @@ Comment donner un avis à la recherche ?
 
 Le programme peut-il trouver cet avis seul ?
 
-- [Chapitre 14. Jouer contre soi-même](chapitre14/README.md) -- *In progress*
+- [Chapitre 14. Jouer contre soi-même](chapitre14/index.html) -- *À lire, en brouillon*
 - [Chapitre 15. Un réseau de neurones, sans bibliothèque](chapitre15/README.md) -- *In progress*
 - [Chapitre 16. Apprendre n'est pas retenir](chapitre16/README.md) -- *In progress*
 - [Chapitre 17. Sans professeur](chapitre17/README.md) -- *In progress*

@@ -189,7 +189,7 @@ Learning from a few examples whose answer is known, and from many others whose a
 
 ### Self-play
 
-The program plays against itself, and uses its games as examples. **For example**, 8,000 games for tic-tac-toe, without ever seeing a human play. [The project's page](../explanation/auto-jeu.md). In the code: [`selfplay.Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer).
+The program plays against itself, and uses its games as examples. **For example**, 8,000 games for tic-tac-toe, without ever seeing a human play. [Chapter 14 of the book](../livre/chapitre14/index.html), [the project's page](../explanation/auto-jeu.md). In the code: [`selfplay.Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer).
 
 ### Loss
 

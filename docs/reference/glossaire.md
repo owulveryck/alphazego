@@ -189,7 +189,7 @@ Apprendre de quelques exemples dont on connaît la réponse, et de beaucoup d'au
 
 ### Auto-jeu
 
-Le programme joue contre lui-même, et ses parties lui servent d'exemples. En anglais, *self-play*. **Par exemple**, 8 000 parties pour le morpion, sans jamais voir jouer un humain. [La page du projet](../explanation/auto-jeu.md). Dans le code : [`selfplay.Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer).
+Le programme joue contre lui-même, et ses parties lui servent d'exemples. En anglais, *self-play*. **Par exemple**, 8 000 parties pour le morpion, sans jamais voir jouer un humain. [Le chapitre 14 du livre](../livre/chapitre14/index.html), [la page du projet](../explanation/auto-jeu.md). Dans le code : [`selfplay.Trainer`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Trainer).
 
 ### Perte
 

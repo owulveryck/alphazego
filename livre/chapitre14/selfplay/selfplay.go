@@ -1,4 +1,4 @@
-package main
+package selfplay
 
 import (
 	"math/rand"
@@ -8,14 +8,14 @@ import (
 )
 
 // Play joue une partie contre soi-même. À chaque tour, le moteur cherche en demandant
-// son avis au cahier, et l'on garde sa réponse. Le résultat est ajouté à la fin.
-// daring est la part de hasard mêlée à l'instinct de chaque coup.
-func Play(s decision.State, table *Table, trials int, daring float64, rng *rand.Rand) []Example {
-	var game []Example
+// son avis à un évaluateur, ici le cahier, et l'on garde sa réponse. Le résultat est
+// ajouté à la fin. daring est la part de hasard mêlée à l'instinct de chaque coup.
+func Play(s decision.State, table mcts.Evaluator, trials int, daring float64, rng *rand.Rand) []Lesson {
+	var game []Lesson
 	for s.Evaluate() == decision.Undecided {
 		advice := &Daring{Evaluator: table, share: daring, rng: rng}
 		policy := Shares(mcts.Search(s, trials, advice))
-		game = append(game, Example{State: s, Policy: policy})
+		game = append(game, Lesson{State: s, Policy: policy})
 		s = s.PossibleMoves()[Draw(policy, rng)]
 	}
 	for i := range game {
@@ -61,22 +61,26 @@ func Train(s decision.State, table *Table, games, trials int, daring float64, rn
 // Daring est un évaluateur qui ose. Il répond comme celui qu'il enveloppe, mais mêle du
 // hasard au premier instinct demandé : celui de la situation où l'on doit jouer.
 type Daring struct {
-	mcts.Evaluator
-	share float64 // la part du hasard, par exemple 0,25
-	rng   *rand.Rand
-	done  bool // le premier instinct a été donné
+	mcts.Evaluator            // celui à qui il demande d'abord : le cahier
+	share          float64    // la part du hasard, par exemple 0,25
+	rng            *rand.Rand // de quoi tirer au sort
+	done           bool       // a-t-il déjà osé, pour ce coup ?
 }
 
 // Evaluate mélange l'instinct et le hasard, la première fois seulement.
-func (d *Daring) Evaluate(s decision.State) ([]float64, map[decision.ActorID]float64) {
-	policy, values := d.Evaluator.Evaluate(s)
+func (d *Daring) Evaluate(s decision.State) (
+	policy []float64,
+	values map[decision.ActorID]float64,
+) {
+	policy, values = d.Evaluator.Evaluate(s)
 	if d.done || d.share == 0 {
 		return policy, values
 	}
 	d.done = true
-	mixed := Noise(len(policy), d.rng)
+	noise := Noise(len(policy), d.rng)
+	mixed := make([]float64, len(policy))
 	for i := range mixed {
-		mixed[i] = (1-d.share)*policy[i] + d.share*mixed[i]
+		mixed[i] = (1-d.share)*policy[i] + d.share*noise[i]
 	}
 	return mixed, values
 }
