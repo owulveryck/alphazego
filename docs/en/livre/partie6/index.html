@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Part VI: The evaluator | AlphaZeGo</title>
+<meta name="description" content="Part VI of the book &quot;Deciding: from player to negotiator&quot;: where we come from, and what we will discover. How to give the search an opinion?">
+<link rel="alternate" hreflang="fr" href="https://owulveryck.github.io/alphazego/livre/partie6/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+
+.etape{background:var(--sun);color:#2a1638;padding:clamp(24px,3.4vw,44px) 0 10px}
+.etape .in{display:grid;gap:6px}.etape p{margin:0;font:600 18px/1.35 var(--title)}.etape h2{font-size:clamp(34px,5.4vw,58px);letter-spacing:-.015em;margin:0}.etape .q{font-size:clamp(20px,2.4vw,25px)}
+.chemin{display:block;width:min(100% - 24px,58rem);height:auto;margin:14px auto 0}
+.corps{width:min(100% - 2*max(4vw,16px),62rem);margin:0 auto;padding:clamp(30px,4vw,48px) 0 clamp(54px,7vw,88px)}
+.cite{margin:0 0 38px;max-width:50rem}.cite blockquote{margin:0;font:600 clamp(23px,3vw,33px)/1.28 var(--title);text-wrap:pretty}
+.cite figcaption{margin:14px 0 0;font-size:16px;color:var(--mute);width:auto}.cite figcaption i{display:block;margin-top:4px}
+.deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px 56px}.deux h3{margin:0 0 10px}.deux p{margin:0}
+.chap{list-style:none;padding:20px 0 0;margin:32px 0 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 30px}.chap li+li{margin:0}.chap b{font-family:var(--title)}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+.etape a{color:inherit}.etape h1{font-size:clamp(36px,5.6vw,62px);margin:0}.etape .book{margin-bottom:10px}main.corps{padding-bottom:64px}.corps>*{width:auto!important;margin-inline:0!important}.corps h2{font-size:22px;margin:0 0 10px}.chap span{color:var(--mute)}.suite{margin-top:40px!important}
+.chemin a:focus-visible{outline-offset:1px}.chemin a:hover circle{stroke:#c8174f}
+</style></head><body>
+<header class="etape"><div class="in"><p class="book"><a href="../">Deciding: from player to negotiator</a> · <a href="../../../livre/partie6/" hreflang="fr" lang="fr">Français</a></p>
+<p>Part VI. Stage 6 of 9</p><h1>The evaluator</h1><p class="q">How to give the search an opinion?</p></div><svg class="chemin" viewBox="0 0 720 112" role="group" aria-label="The path of the book, in nine stages, from the bike to the bike. We are at stage 6."><path d="M38 76C71.0 76 71.0 79 104 79" fill="none" stroke="#2a1638" stroke-width="5" stroke-linecap="round"/><path d="M104 79C136.0 79 136.0 45 168 45" fill="none" stroke="#2a1638" stroke-width="5" stroke-linecap="round"/><path d="M168 45C200.0 45 200.0 79 232 79" fill="none" stroke="#2a1638" stroke-width="5" stroke-linecap="round"/><path d="M232 79C264.0 79 264.0 45 296 45" fill="none" stroke="#2a1638" stroke-width="5" stroke-linecap="round"/><path d="M296 45C328.0 45 328.0 79 360 79" fill="none" stroke="#2a1638" stroke-width="5" stroke-linecap="round"/><path d="M360 79C392.0 79 392.0 45 424 45" fill="none" stroke="#2a1638" stroke-width="5" stroke-linecap="round"/><path d="M424 45C456.0 45 456.0 79 488 79" fill="none" stroke="#2a1638" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><path d="M488 79C520.0 79 520.0 45 552 45" fill="none" stroke="#2a1638" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><path d="M552 45C584.0 45 584.0 79 616 79" fill="none" stroke="#2a1638" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><path d="M616 79C649.0 79 649.0 76 682 76" fill="none" stroke="#2a1638" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><a href="../introduction/" aria-label="Introduction"><rect x="12" y="46" width="52" height="42" fill="#ffd02e"/><g transform="translate(36 78) scale(1)"><circle cx="-13" cy="0" r="9" fill="none" stroke="#2a1638" stroke-width="2.6"/><circle cx="13" cy="0" r="9" fill="none" stroke="#2a1638" stroke-width="2.6"/><path d="M-13 0L-5 -14H8L0 0ZM8 -14L13 0M0 0L-7 -18M-11 -18H-3M8 -14L6 -20H12" fill="none" stroke="#c8174f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></g></a><a href="../conclusion/" aria-label="Conclusion"><rect x="656" y="46" width="52" height="42" fill="#ffd02e"/><g transform="translate(684 78) scale(1)"><circle cx="-13" cy="0" r="9" fill="none" stroke="#2a1638" stroke-width="2.6"/><circle cx="13" cy="0" r="9" fill="none" stroke="#2a1638" stroke-width="2.6"/><path d="M-13 0L-5 -14H8L0 0ZM8 -14L13 0M0 0L-7 -18M-11 -18H-3M8 -14L6 -20H12" fill="none" stroke="#c8174f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></g></a><a href="../partie1/" aria-label="Part I: Deciding"><circle cx="104" cy="79" r="16" fill="#2a1638" stroke="#2a1638" stroke-width="3"/><text x="104" y="84" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="13" fill="#fff">I</text></a><a href="../partie2/" aria-label="Part II: MCTS"><circle cx="168" cy="45" r="16" fill="#2a1638" stroke="#2a1638" stroke-width="3"/><text x="168" y="50" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="13" fill="#fff">II</text></a><a href="../partie3/" aria-label="Part III: The game"><circle cx="232" cy="79" r="16" fill="#2a1638" stroke="#2a1638" stroke-width="3"/><text x="232" y="84" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="13" fill="#fff">III</text></a><a href="../partie4/" aria-label="Part IV: The abstraction"><circle cx="296" cy="45" r="16" fill="#2a1638" stroke="#2a1638" stroke-width="3"/><text x="296" y="50" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="13" fill="#fff">IV</text></a><a href="../partie5/" aria-label="Part V: First trials beyond tic-tac-toe"><circle cx="360" cy="79" r="16" fill="#2a1638" stroke="#2a1638" stroke-width="3"/><text x="360" y="84" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="13" fill="#fff">V</text></a><circle cx="424" cy="45" r="23" fill="#c8174f" stroke="#2a1638" stroke-width="4"/><text x="424" y="51" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="17" fill="#fff">VI</text><a href="../partie7/" aria-label="Part VII: Learning"><circle cx="488" cy="79" r="16" fill="#fffdf3" stroke="#2a1638" stroke-width="3"/><text x="488" y="84" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="13" fill="#2a1638">VII</text></a><a href="../partie8/" aria-label="Part VIII: Negotiating"><circle cx="552" cy="45" r="16" fill="#fffdf3" stroke="#2a1638" stroke-width="3"/><text x="552" y="50" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="13" fill="#2a1638">VIII</text></a><a href="../partie9/" aria-label="Part IX: The real world"><circle cx="616" cy="79" r="16" fill="#fffdf3" stroke="#2a1638" stroke-width="3"/><text x="616" y="84" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="13" fill="#2a1638">IX</text></a></svg></header>
+<main class="corps"><figure class="cite"><blockquote>“A wealth of information creates a poverty of attention.”</blockquote><figcaption>Herbert Simon, computer scientist and economist, 1971. <a href="https://gwern.net/doc/design/1971-simon.pdf">Source</a></figcaption></figure>
+<div class="deux"><div><h2>Where we come from</h2><p>From two failures. On the puzzle, random trials almost never find a distant solution. On the split, they do find some, but the engine cannot say that one deal is better than another.</p></div><div><h2>What we will discover</h2><p>Two kinds of opinion. The first says what a situation is worth. The second, instinct, says where to look first, because not everything can be examined. We will write them by hand, and see that an opinion can do worse than chance.</p></div></div>
+<ul class="chap"><li><b>12.</b> <a href="../chapitre12/">Asking for an opinion</a> <span>(in progress)</span></li><li><b>13.</b> <a href="../chapitre13/">Listening to instinct, then checking</a> <span>(in progress)</span></li></ul>
+<nav class="suite" aria-label="Nearby pages"><p>Previous<br><a href="../chapitre11/">Chapter 11. Splitting €1,000</a></p><p>Next<br><a href="../chapitre12/">Chapter 12. Asking for an opinion</a></p></nav>
+<p class="licence">Text and figures, except the quotation: Olivier Wulveryck, under the <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.en">Creative Commons BY-SA 4.0</a> license. Programs: <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a> license.</p>
+</main>
+</body></html>

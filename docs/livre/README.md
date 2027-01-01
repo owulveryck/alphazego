@@ -14,21 +14,21 @@ Un vélo est affiché 1 000 €. Quel prix proposer ? Le livre pose cette questi
 
 - [Un vélo à 1 000 €](introduction/index.html) -- *À lire, en brouillon*
 
-## [Partie I : Décider](partie1/README.md)
+## [Partie I : Décider](partie1/index.html)
 
 Qu'est-ce qu'une décision ?
 
 - [Chapitre 1. Qu'est-ce qu'une décision ?](chapitre1/index.html) -- *À lire, en brouillon*
 - [Chapitre 2. Tout calculer, et pourquoi cela ne suffit pas](chapitre2/index.html) -- *À lire, en brouillon*
 
-## [Partie II : MCTS](partie2/README.md)
+## [Partie II : MCTS](partie2/index.html)
 
 Comment choisir sans tout calculer ?
 
 - [Chapitre 3. Essayer pour savoir](chapitre3/index.html) -- *À lire, en brouillon*
 - [Chapitre 4. Un arbre qui pousse](chapitre4/index.html) -- *À lire, en brouillon*
 
-## [Partie III : Le jeu](partie3/README.md)
+## [Partie III : Le jeu](partie3/index.html)
 
 Est-ce que cela marche ?
 
@@ -36,28 +36,28 @@ Est-ce que cela marche ?
 - [Chapitre 6. Le programme joue](chapitre6/index.html) -- *À lire, en brouillon*
 - [Chapitre 7. Il joue, mais joue-t-il bien ?](chapitre7/index.html) -- *À lire, en brouillon*
 
-## [Partie IV : L'abstraction](partie4/README.md)
+## [Partie IV : L'abstraction](partie4/index.html)
 
 Qu'est-ce que la recherche a besoin de savoir ?
 
 - [Chapitre 8. Cinq questions suffisent](chapitre8/index.html) -- *À lire, en brouillon*
 - [Chapitre 9. Qui décide ?](chapitre9/README.md) -- *In progress*
 
-## [Partie V : Premiers essais hors du morpion](partie5/README.md)
+## [Partie V : Premiers essais hors du morpion](partie5/index.html)
 
 Le même moteur sert-il ailleurs ?
 
 - [Chapitre 10. Seul face au puzzle](chapitre10/README.md) -- *In progress*
 - [Chapitre 11. Partager 1 000 €](chapitre11/README.md) -- *In progress*
 
-## [Partie VI : L'évaluateur](partie6/README.md)
+## [Partie VI : L'évaluateur](partie6/index.html)
 
 Comment donner un avis à la recherche ?
 
 - [Chapitre 12. Demander un avis](chapitre12/README.md) -- *In progress*
 - [Chapitre 13. Écouter l'instinct, puis vérifier](chapitre13/README.md) -- *In progress*
 
-## [Partie VII : Apprendre](partie7/README.md)
+## [Partie VII : Apprendre](partie7/index.html)
 
 Le programme peut-il trouver cet avis seul ?
 
@@ -66,7 +66,7 @@ Le programme peut-il trouver cet avis seul ?
 - [Chapitre 16. Apprendre n'est pas retenir](chapitre16/README.md) -- *In progress*
 - [Chapitre 17. Sans professeur](chapitre17/README.md) -- *In progress*
 
-## [Partie VIII : Négocier](partie8/README.md)
+## [Partie VIII : Négocier](partie8/index.html)
 
 Peut-il apprendre à négocier ?
 
@@ -75,7 +75,7 @@ Peut-il apprendre à négocier ?
 - [Chapitre 20. L'autre a un secret](chapitre20/README.md) -- *In progress*
 - [Chapitre 21. Deviner les habitudes](chapitre21/README.md) -- *In progress*
 
-## [Partie IX : Le monde réel](partie9/README.md)
+## [Partie IX : Le monde réel](partie9/index.html)
 
 Et face à de vrais vendeurs ?
 

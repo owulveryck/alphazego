@@ -14,21 +14,21 @@ A bike is listed at €1,000. What price should you offer? The book asks this qu
 
 - [A bike at €1,000](introduction/index.html) -- *Ready to read, as a draft*
 
-## [Part I: Deciding](partie1/README.md)
+## [Part I: Deciding](partie1/index.html)
 
 What is a decision?
 
 - [Chapter 1. What is a decision?](chapitre1/index.html) -- *Ready to read, as a draft*
 - [Chapter 2. Computing everything, and why it is not enough](chapitre2/index.html) -- *Ready to read, as a draft*
 
-## [Part II: MCTS](partie2/README.md)
+## [Part II: MCTS](partie2/index.html)
 
 How to choose without computing everything?
 
 - [Chapter 3. Trying in order to know](chapitre3/index.html) -- *Ready to read, as a draft*
 - [Chapter 4. A growing tree](chapitre4/index.html) -- *Ready to read, as a draft*
 
-## [Part III: The game](partie3/README.md)
+## [Part III: The game](partie3/index.html)
 
 Does it work?
 
@@ -36,28 +36,28 @@ Does it work?
 - [Chapter 6. The program plays](chapitre6/index.html) -- *Ready to read, as a draft*
 - [Chapter 7. It plays, but does it play well?](chapitre7/index.html) -- *Ready to read, as a draft*
 
-## [Part IV: The abstraction](partie4/README.md)
+## [Part IV: The abstraction](partie4/index.html)
 
 What does the search need to know?
 
 - [Chapter 8. Five questions are enough](chapitre8/index.html) -- *Ready to read, as a draft*
 - [Chapter 9. Who decides?](chapitre9/README.md) -- *In progress*
 
-## [Part V: First trials beyond tic-tac-toe](partie5/README.md)
+## [Part V: First trials beyond tic-tac-toe](partie5/index.html)
 
 Does the same engine work elsewhere?
 
 - [Chapter 10. Alone with the puzzle](chapitre10/README.md) -- *In progress*
 - [Chapter 11. Splitting €1,000](chapitre11/README.md) -- *In progress*
 
-## [Part VI: The evaluator](partie6/README.md)
+## [Part VI: The evaluator](partie6/index.html)
 
 How to give the search an opinion?
 
 - [Chapter 12. Asking for an opinion](chapitre12/README.md) -- *In progress*
 - [Chapter 13. Listening to instinct, then checking](chapitre13/README.md) -- *In progress*
 
-## [Part VII: Learning](partie7/README.md)
+## [Part VII: Learning](partie7/index.html)
 
 Can the program find this opinion on its own?
 
@@ -66,7 +66,7 @@ Can the program find this opinion on its own?
 - [Chapter 16. Learning is not memorizing](chapitre16/README.md) -- *In progress*
 - [Chapter 17. Without a teacher](chapitre17/README.md) -- *In progress*
 
-## [Part VIII: Negotiating](partie8/README.md)
+## [Part VIII: Negotiating](partie8/index.html)
 
 Can it learn to negotiate?
 
@@ -75,7 +75,7 @@ Can it learn to negotiate?
 - [Chapter 20. The other side has a secret](chapitre20/README.md) -- *In progress*
 - [Chapter 21. Guessing the habits](chapitre21/README.md) -- *In progress*
 
-## [Part IX: The real world](partie9/README.md)
+## [Part IX: The real world](partie9/index.html)
 
 And facing real sellers?
 
