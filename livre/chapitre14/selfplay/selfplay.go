@@ -1,4 +1,4 @@
-package main
+package selfplay
 
 import (
 	"math/rand"
@@ -8,9 +8,9 @@ import (
 )
 
 // Play joue une partie contre soi-même. À chaque tour, le moteur cherche en demandant
-// son avis au cahier, et l'on garde sa réponse. Le résultat est ajouté à la fin.
-// daring est la part de hasard mêlée à l'instinct de chaque coup.
-func Play(s decision.State, table *Table, trials int, daring float64, rng *rand.Rand) []Example {
+// son avis à un évaluateur, ici le cahier, et l'on garde sa réponse. Le résultat est
+// ajouté à la fin. daring est la part de hasard mêlée à l'instinct de chaque coup.
+func Play(s decision.State, table mcts.Evaluator, trials int, daring float64, rng *rand.Rand) []Example {
 	var game []Example
 	for s.Evaluate() == decision.Undecided {
 		advice := &Daring{Evaluator: table, share: daring, rng: rng}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
 	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre14/selfplay"
 )
 
 const (
@@ -19,15 +20,15 @@ const (
 
 // Learners remplit un cahier par hasard, de 1 à n, avec le même nombre de parties. Ils
 // apprennent en même temps.
-func Learners(n, games int, daring float64) []*Table {
-	tables := make([]*Table, n)
+func Learners(n, games int, daring float64) []*selfplay.Table {
+	tables := make([]*selfplay.Table, n)
 	var wg sync.WaitGroup
 	for i := range tables {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			tables[i] = NewTable()
-			Train(tictactoe.NewBoard(), tables[i], games, trials, daring, rand.New(rand.NewSource(int64(i+1))))
+			tables[i] = selfplay.NewTable()
+			selfplay.Train(tictactoe.NewBoard(), tables[i], games, trials, daring, rand.New(rand.NewSource(int64(i+1))))
 		}()
 	}
 	wg.Wait()
@@ -35,7 +36,7 @@ func Learners(n, games int, daring float64) []*Table {
 }
 
 // Beliefs montre ce que chaque cahier pense de la feuille vide.
-func Beliefs(tables []*Table) {
+func Beliefs(tables []*selfplay.Table) {
 	fmt.Println("hasard  pages  croix  ronds")
 	for i, table := range tables {
 		_, values := table.Evaluate(tictactoe.NewBoard())
@@ -44,7 +45,7 @@ func Beliefs(tables []*Table) {
 }
 
 // Show montre la page du cahier sur un plateau.
-func Show(table *Table, b tictactoe.Board) {
+func Show(table *selfplay.Table, b tictactoe.Board) {
 	policy, values := table.Evaluate(b)
 	fmt.Print("case     ")
 	for _, cell := range b.Moves() {
@@ -58,17 +59,17 @@ func Show(table *Table, b tictactoe.Board) {
 }
 
 // Progress montre ce que sait un cahier, à mesure que les parties s'accumulent.
-func Progress(games []int, seed int64) *Table {
-	exam := Exam(tictactoe.NewBoard())
+func Progress(games []int, seed int64) *selfplay.Table {
+	exam := selfplay.Exam(tictactoe.NewBoard())
 	fmt.Printf("L'examen : %d plateaux. Coups parfaits sur 100, sans recherche :\n", len(exam))
 	fmt.Println("parties  pages  à l'examen  avec page  sans page  contre lui-même")
-	table, rng, played := NewTable(), rand.New(rand.NewSource(seed)), 0
+	table, rng, played := selfplay.NewTable(), rand.New(rand.NewSource(seed)), 0
 	for _, n := range games {
-		Train(tictactoe.NewBoard(), table, n-played, trials, daring, rng)
+		selfplay.Train(tictactoe.NewBoard(), table, n-played, trials, daring, rng)
 		played = n
-		var known, unknown []position
+		var known, unknown []selfplay.Position
 		for _, p := range exam {
-			if table.Knows(p.state) {
+			if table.Knows(p.State) {
 				known = append(known, p)
 			} else {
 				unknown = append(unknown, p)
@@ -78,46 +79,13 @@ func Progress(games []int, seed int64) *Table {
 		if len(known) == 0 {
 			fmt.Printf("  %9s", "-")
 		} else {
-			fmt.Printf("  %9.1f", Grade(known, Alone(table)))
+			fmt.Printf("  %9.1f", selfplay.Grade(known, selfplay.Alone(table)))
 		}
 		names := map[decision.ActorID]string{1: "croix", 2: "ronds", decision.Stalemate: "nul"}
-		end := Duel(Alone(table), Alone(table))
-		fmt.Printf("  %9.1f  %15s\n", Grade(unknown, Alone(table)), names[end])
+		end := selfplay.Duel(selfplay.Alone(table), selfplay.Alone(table))
+		fmt.Printf("  %9.1f  %15s\n", selfplay.Grade(unknown, selfplay.Alone(table)), names[end])
 	}
 	return table
-}
-
-// Duel joue une partie de morpion, et retourne son résultat.
-func Duel(cross, circle func(decision.State) decision.State) decision.ActorID {
-	var s decision.State = tictactoe.NewBoard()
-	for s.Evaluate() == decision.Undecided {
-		if s.CurrentActor() == 1 {
-			s = cross(s)
-		} else {
-			s = circle(s)
-		}
-	}
-	return s.Evaluate()
-}
-
-// Losses compte les défaites d'un joueur en 1 000 parties contre quelqu'un qui joue
-// au hasard. Il a les croix une fois sur deux.
-func Losses(play func(decision.State) decision.State, seed int64) int {
-	rng := rand.New(rand.NewSource(seed))
-	random := func(s decision.State) decision.State {
-		moves := s.PossibleMoves()
-		return moves[rng.Intn(len(moves))]
-	}
-	lost := 0
-	for range 500 {
-		if Duel(play, random) == 2 {
-			lost++
-		}
-		if Duel(random, play) == 1 {
-			lost++
-		}
-	}
-	return lost
 }
 
 func main() {
@@ -136,9 +104,9 @@ func main() {
 	Show(table, tictactoe.NewBoard().Play(0).Play(4).Play(8))
 
 	fmt.Println("\nDéfaites en 1 000 parties contre le hasard :")
-	blank := NewTable()
-	fmt.Printf("cahier vide, seul         %4d\n", Losses(Alone(blank), 1))
-	fmt.Printf("cahier rempli, seul       %4d\n", Losses(Alone(table), 1))
-	fmt.Printf("cahier vide, 30 essais    %4d\n", Losses(Checked(blank, 30), 1))
-	fmt.Printf("cahier rempli, 30 essais  %4d\n", Losses(Checked(table, 30), 1))
+	blank := selfplay.NewTable()
+	fmt.Printf("cahier vide, seul         %4d\n", selfplay.Losses(selfplay.Alone(blank), 1))
+	fmt.Printf("cahier rempli, seul       %4d\n", selfplay.Losses(selfplay.Alone(table), 1))
+	fmt.Printf("cahier vide, 30 essais    %4d\n", selfplay.Losses(selfplay.Checked(blank, 30), 1))
+	fmt.Printf("cahier rempli, 30 essais  %4d\n", selfplay.Losses(selfplay.Checked(table, 30), 1))
 }

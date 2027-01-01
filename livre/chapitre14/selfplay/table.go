@@ -1,4 +1,6 @@
-package main
+// Package selfplay contient le cahier du chapitre 14, les parties que le programme joue
+// contre lui-même pour le remplir, et l'examen qui dit ce qu'il sait.
+package selfplay
 
 import (
 	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
