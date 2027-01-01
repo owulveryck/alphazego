@@ -10,7 +10,7 @@ Everything you need to know to continue, at a given moment. It is also called a 
 
 ### Actor
 
-The one who has to act in a situation. **For example**, you, then the seller, in turn. Chance can be an actor too, like a die. In the code: [`decision.ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID).
+The one who has to act in a situation. **For example**, you, then the seller. The same actor can act twice in a row: the seller refuses, then offers another price. Chance can be an actor too, like a die. [Chapter 9 of the book](../livre/chapitre9/index.html). In the code: [`decision.ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID).
 
 ### Decision tree
 

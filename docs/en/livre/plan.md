@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and eight chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), and [chapter 8, "Five questions are enough"](chapitre8/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and nine chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), and [chapter 9, "Who decides?"](chapitre9/index.html).
 
 ## The idea
 
@@ -144,13 +144,15 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 ### Chapter 9. Who decides?
 
-**In this chapter, we will see how** to replace "the player" with "the actor", a simple number: the [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID). It is up to the problem, not the engine, to say who [has just acted](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor). There can be one actor, two, or more, and the same one can act twice in a row.
+[Read the draft of the chapter](chapitre9/index.html)
+
+**In this chapter, we will see how** to replace "the player" with "the actor", a simple number: the [`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID). It is up to the problem, not the engine, to say who [has just acted](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor). There can be one actor, two, or more, and the same one can act twice in a row. A tic-tac-toe where each player puts down two marks shows it: the old engine levels off at 65 good moves out of 100, the new one reaches 100.
 
 **At the end of the chapter, you will have** an engine that knows neither how many they are, nor in which order they act. It only knows whom to credit with a win.
 
 **Toward chapter 10.** An abstraction drawn from a single example is only a promise. To keep it, we need a problem that does not look like tic-tac-toe.
 
-*Material: [what is an ActorID?](../explanation/agent.md), commit [`b308e53`](https://github.com/owulveryck/alphazego/commit/b308e53).*
+*Material: [what is an ActorID?](../explanation/agent.md), commit [`b308e53`](https://github.com/owulveryck/alphazego/commit/b308e53). The program is in `livre/chapitre09`.*
 
 ## Part V: First trials beyond tic-tac-toe
 

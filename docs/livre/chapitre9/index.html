@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Qui décide ? | AlphaZeGo</title>
+<meta name="description" content="Le moteur MCTS croit que deux personnes agissent chacune leur tour. Un morpion où chacun pose deux signes montre cette limite, et une question de plus, PreviousActor, la lève.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre9/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie IV, chapitre 9 (brouillon) · <a href="../../en/livre/chapitre9/" hreflang="en" lang="en">English</a></p>
+<h1>Qui décide ?</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> enlever une habitude que le moteur garde du morpion : il croit que deux personnes agissent toujours chacune leur tour. Dans une négociation, c'est souvent faux.</p>
+<p><b>À la fin du chapitre, vous aurez</b> un moteur qui accepte une, deux ou trois personnes, dans n'importe quel ordre. Et une méthode pour trouver ce qu'un programme suppose sans le dire.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 230" role="img" aria-label="Une suite de coups : une croix, deux ronds, deux croix, deux ronds, deux croix. Sous la moitié d'entre eux, le moteur se trompe d'auteur."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#pourquoi">Pourquoi</a><a href="#calcul">Le calcul</a><a href="#deux">Deux signes</a><a href="#question">La question</a><a href="#sim">À vous</a><a href="#mesure">La mesure</a><a href="#acteurs">Un, deux, trois</a><a href="#lecon">La règle</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="pourquoi">Le vendeur parle deux fois de suite</h2>
+<p>Notre but est un moteur qui nous aide à décider au-delà des jeux, par exemple pour négocier le prix d'un vélo. Au <a href="../chapitre8/">chapitre 8</a>, nous en avons retiré tous les mots du morpion. Il lui reste pourtant une habitude de ce jeu : <strong>il croit que deux personnes agissent, chacune leur tour</strong>.</p>
+<p>Or voici une négociation tout à fait ordinaire :</p>
+<ol><li>Vous : « Je vous en propose 600 €. »</li><li>Le vendeur : « Non, c'est trop peu. »</li><li>Le vendeur : « Je vous le laisse à 800 €. »</li></ol>
+<p>Le vendeur vient d'agir deux fois de suite : il refuse, <em>puis</em> il propose. Notre moteur ne l'imagine pas. Après le refus, il voit que c'est au vendeur d'agir. Il en conclut que l'action d'avant était la vôtre. Il croit donc que c'est <em>vous</em> qui avez refusé.</p>
+<p>Est-ce grave ? Oui. Pour vous conseiller, le moteur imagine ce que chacun fera, en supposant que chacun défend son propre intérêt. S'il croit que le refus vient de vous, il imagine un vendeur qui refuse quand cela <em>vous</em> arrange. Ce vendeur-là n'existe pas, et le conseil sera mauvais.</p>
+<h3>Ce que nous allons faire</h3>
+<ol><li><strong>Trouver</strong> la ligne du moteur où se cache cette croyance.</li>
+<li><strong>Montrer sa limite</strong>, avec un morpion à peine modifié, où chacun pose deux signes à la suite. Nous verrons le moteur donner ses points à la mauvaise personne.</li>
+<li><strong>Modifier le moteur</strong> pour lever cette limite. Il posera une question de plus au problème : « <strong>qui vient d'agir ?</strong> ». Dans notre exemple, la négociation répondra : « le vendeur ». Le moteur n'aura plus à deviner.</li>
+<li><strong>Vérifier</strong>. Nous comparerons l'ancien moteur et le nouveau, puis nous essaierons le nouveau avec une, deux ou trois personnes.</li></ol>
+<p>Pourquoi revenir au morpion, si c'est la négociation qui nous intéresse ? Parce que le morpion est assez petit pour que l'on calcule tous ses coups parfaits. Nous pouvons donc <em>prouver</em> que le moteur joue mal, puis qu'il joue bien. Dans une négociation, personne ne connaît le prix parfait : le moteur nous conseillerait mal, et nous n'en saurions rien.</p>
+
+<h2 id="calcul">La ligne qui devine</h2>
+<p>Rappelons comment le moteur travaille. Avant de choisir, il imagine beaucoup de parties, les <strong>essais</strong>, et note leurs résultats dans un carnet, avec une ligne par choix. Chaque essai se termine par le même geste : remonter le résultat, de la fin de la partie jusqu'au départ. À chaque ligne traversée, il faut donner un point <strong>si celui qui a fait ce choix a gagné</strong>.</p>
+<p>Il faut donc savoir qui a fait ce choix. Voici comment le moteur s'y prend :</p>
+<div class="src"><pre><code>case 3 - n.State.CurrentActor(): // l'autre : celui qui vient d'agir
+	n.Wins++</code></pre></div>
+<p><code>CurrentActor</code> donne le numéro de celui dont c'est le tour. Le moteur en déduit « l'autre ». Si c'est à 1, alors 2 vient d'agir, car 3 − 1 = 2. Si c'est à 2, alors 1 vient d'agir, car 3 − 2 = 1.</p>
+<p>Le moteur ne <em>sait</em> donc pas qui vient d'agir : il le <strong>devine</strong>. Et il ne devine juste que si deux choses sont vraies :</p>
+<ul><li><strong>il y a deux acteurs</strong>, numérotés 1 et 2. C'est faux pour un puzzle, que l'on résout seul, ou pour une vente avec un intermédiaire ;</li><li><strong>ils agissent chacun leur tour</strong>. C'est faux pour notre vendeur.</li></ul>
+<p>Ce sont deux <strong>suppositions</strong> : le moteur les tient pour vraies, sans le dire et sans le vérifier.</p>
+<p>Est-ce une erreur ? Non. Au morpion, les deux sont vraies à chaque coup, et le moteur joue juste. C'est une <strong>limite</strong> : il est fait pour les problèmes où deux personnes alternent. Il ne se trompe que si nous lui en confions un autre. Or c'est exactement notre projet.</p>
+
+<h2 id="deux">Un morpion à peine modifié</h2>
+<p>Pour voir cette limite, il nous faut un jeu où la même personne joue deux fois de suite, comme notre vendeur. Fabriquons-le, en changeant une seule règle du morpion. Il restera assez petit pour que l'<strong>arbitre</strong> du <a href="../chapitre7/">chapitre 7</a>, le programme qui connaît tous les coups parfaits, puisse encore noter le moteur.</p>
+<p>Les croix posent un signe pour commencer. Ensuite, <strong>chacun pose deux signes à la suite</strong>. Le premier qui aligne trois signes gagne, comme d'habitude. Comme notre vendeur, chaque joueur agit donc deux fois de suite. Le même principe existe dans un vrai jeu, Connect6, où il faut en aligner six<sup><a href="#n1" id="r1">1</a></sup>.</p>
+<p>Dans le code des règles, il suffit de compter les signes qui restent à poser :</p>
+<div class="src" data-go><pre><code>func (b Board) Play(cell int) Board {
+	b.cells[cell] = b.next
+	b.previous = b.next
+	b.left--
+	if b.left == 0 { // le tour est fini : à l'autre
+		b.next, b.left = b.next.opponent(), b.marks
+	}
+	return b
+}</code></pre></div>
+<p><code>marks</code> est le nombre de signes par tour, 1 ou 2, et <code>left</code> ce qu'il en reste. Quand <code>left</code> arrive à zéro, on passe à l'autre joueur. Le plateau retient aussi <code>previous</code>, celui qui vient de jouer. Cette information va bientôt nous servir.</p>
+
+<h2 id="points">À qui vont les points ?</h2>
+<p>Suivons une partie. Au-dessous de chaque signe : la personne à qui le moteur attribue ce coup, d'après son petit calcul.</p>
+<figure><svg id="suitec" class="fig" viewBox="0 0 720 262" role="img" aria-label="Neuf coups : X, O, O, X, X, O, O, X, X. Le moteur les attribue à X, X, O, O, X, X, O, O, X. Il se trompe sur quatre des neuf coups : le premier de chaque tour de deux."></svg>
+<figcaption>En rose, les croix. En violet, les ronds. Barrés, les coups attribués à la mauvaise personne.</figcaption></figure>
+<p>Les ronds posent leur premier signe. C'est <em>encore</em> à eux de jouer. Le moteur regarde à qui c'est le tour : les ronds. Il en conclut que les croix viennent d'agir. C'est faux.</p>
+<p>Si les ronds gagnent ensuite, ce coup ne reçoit aucun point. S'ils perdent, il en reçoit un. L'effet est celui de la première erreur du <a href="../chapitre7/#erreur1">chapitre 7</a>, qui donnait les points au mauvais joueur, mais <strong>un coup sur deux seulement</strong>. Le moteur cherche tantôt à gagner, tantôt à perdre.</p>
+
+<h2 id="question">Nous modifions le moteur</h2>
+<p>Le moteur ne doit plus deviner qui vient d'agir. Nous allons donc changer son code. Rappelons où il se trouve. Au <a href="../chapitre8/">chapitre 8</a>, nous avons rangé notre programme dans trois <strong>packages</strong>, des dossiers de code qui portent chacun une seule idée :</p>
+<ul><li><code>decision</code> contient l'interface <code>State</code>, la liste des questions que le moteur peut poser ;</li><li><code>tictactoe</code> contient le problème, ici le morpion, qui répond à ces questions ;</li><li><code>mcts</code> contient <strong>le moteur</strong>, qui pose les questions et fait les essais.</li></ul>
+<p>C'est dans <code>mcts</code> que se trouve la ligne qui devine. Par quoi la remplacer ? On pourrait compliquer le calcul : regarder combien de signes chacun doit poser, et à quel moment du tour on se trouve. Mais ce serait remettre des règles de jeu dans le moteur, juste après les en avoir sorties.</p>
+<p>Or quelqu'un sait déjà qui vient d'agir : le problème. Le moteur n'a qu'à le lui <strong>demander</strong>. Pour cela, il faut toucher aux trois packages, dans cet ordre : ajouter la question à l'interface, apprendre au morpion à y répondre, puis modifier le moteur pour qu'il la pose.</p>
+<p>À la fin, nous aurons donc deux versions du moteur : <strong>l'ancien</strong>, celui du chapitre 8, qui devine, et <strong>le nouveau</strong>, qui demande. Nous gardons l'ancien, pour pouvoir les comparer.</p>
+<h3>1. Dans <code>decision</code> : une question de plus</h3>
+<p>C'est toujours la liste du chapitre 8, avec une nouvelle ligne, la troisième :</p>
+<div class="src"><pre><code>type State interface {
+	ID() string              // où en est-on ?
+	CurrentActor() ActorID   // qui doit agir ?
+	PreviousActor() ActorID  // qui vient d'agir ?
+	PossibleMoves() []State  // que peut-il faire ?
+	Evaluate() ActorID       // est-ce fini, et qui gagne ?
+}</code></pre></div>
+<p>Le titre du chapitre 8 promettait que cinq questions suffisent. Les cinq questions de la grille suffisent à <em>décrire</em> une décision. Pour <em>apprendre</em> de ce qui s'est passé, il en faut une sixième, tournée vers le passé.</p>
+<h3>2. Dans <code>tictactoe</code> : le morpion répond</h3>
+<p>À un ou deux signes, la réponse est la même :</p>
+<div class="src" data-go><pre><code>func (b Board) PreviousActor() decision.ActorID {
+	return decision.ActorID(b.previous)
+}</code></pre></div>
+<p>Le plateau l'avait retenu en jouant le coup, il n'a plus qu'à le dire.</p>
+<h3>3. Dans <code>mcts</code> : le moteur pose la question</h3>
+<p>Il reste à modifier le moteur lui-même. Voici la ligne de l'ancien, celle qui devine :</p>
+<div class="src"><pre><code>case 3 - n.State.CurrentActor(): // l'autre : celui qui vient d'agir
+	n.Wins++</code></pre></div>
+<p>Et la même ligne, dans le nouveau. Le calcul <code>3 - …</code> a disparu, une question l'a remplacé :</p>
+<div class="src" data-go><pre><code>case n.State.PreviousActor(): // celui qui vient d'agir
+	n.Wins++</code></pre></div>
+<p>C'est la seule ligne du moteur qui change, et <strong>le nouveau moteur est prêt</strong>. Le reste ne bouge pas : descendre, ouvrir une ligne et finir au hasard n'ont jamais eu besoin de savoir qui joue.</p>
+<h3>L'arbitre supposait la même chose</h3>
+<p>Au chapitre 7, l'arbitre calculait la note du coup avec un signe moins : ce que l'autre gagne, je le perds. C'était court et élégant. Mais <code>-solve(...)</code> suppose que le tour suivant est celui de l'autre. <strong>L'arbitre croyait donc, lui aussi, que chacun joue à son tour.</strong> Avec deux signes à la suite, il aurait donné de fausses corrections.</p>
+<p>Le remède est de revenir à la règle du <a href="../chapitre2/">chapitre 2</a>. La note est toujours vue par le même joueur, les croix. Quand c'est aux croix, on garde la plus grande. Quand c'est aux ronds, la plus petite. Peu importe alors qui vient avant ou après.</p>
+<p>Un juge peut donc partager les suppositions de celui qu'il note. S'ils se trompent de la même façon, ils seront d'accord, et personne ne verra rien.</p>
+
+<h2>L'ancien moteur et le nouveau</h2>
+<p>Comparons maintenant nos deux moteurs. Une seule ligne les sépare, celle qui dit <strong>qui vient d'agir</strong> :</p>
+<ul><li><strong>L'ancien moteur</strong>, celui des chapitres 4 à 8, le devine avec son calcul : 3 moins le numéro de celui dont c'est le tour ;</li><li><strong>Le nouveau moteur</strong>, celui que nous venons de modifier, le demande au jeu avec <code>PreviousActor</code>.</li></ul>
+<p>Lequel joue le mieux au morpion à deux signes ? Jouez contre l'un, puis contre l'autre, et comparez.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><p id="etat" class="say" style="min-height:1.4em" aria-live="polite"></p><div id="jeu" class="jeu"></div></div>
+<div><div class="ctl" style="margin-top:0"><fieldset class="mode" style="border:0;padding:0;margin:0"><legend>Le moteur</legend><label><input type="radio" name="g" value="1" checked>l'ancien</label><label><input type="radio" name="g" value="0">le nouveau</label></fieldset></div>
+<div class="ctl"><fieldset class="mode" style="border:0;padding:0;margin:0"><legend>Vous jouez</legend><label><input type="radio" name="moi" value="1">les croix</label><label><input type="radio" name="moi" value="2" checked>les ronds</label></fieldset></div>
+<h3 style="margin-top:20px">Ses derniers coups</h3><ul id="coups" style="margin:0;padding-left:1.2em;min-height:7.5em"></ul>
+<div class="ctl"><button id="neuf" type="button">Nouvelle partie</button></div></div></div>
+<figcaption>Le moteur fait 1 000 essais avant chaque signe. L'arbitre dit ensuite si le coup était parfait.</figcaption></figure>
+<p>Les croix ont ici un gros avantage : si elles jouent parfaitement, <strong>elles gagnent toujours</strong>. Si vous jouez les ronds contre le nouveau moteur, ne vous en voulez pas.</p>
+<p>Comment le savons-nous ? Grâce à l'arbitre. Le moteur fait des essais, et se fait une idée. L'arbitre, lui, calcule tout, car ce jeu n'a que 5 478 plateaux possibles. Il part des parties terminées, où l'on voit qui a gagné, et remonte coup par coup jusqu'au plateau vide. Sa réponse est donc une certitude : si les croix commencent au centre ou dans un coin, elles peuvent gagner quoi que fassent les ronds. Si elles commencent au milieu d'un côté, ce sont les ronds qui peuvent toujours gagner.</p>
+
+<h2 id="mesure">Le moteur trouve-t-il les bons coups ?</h2>
+<p>L'arbitre vient de nous parler du <em>jeu</em> : il existe, pour les croix, une façon de toujours gagner. Mais il ne dit rien du <em>moteur</em>. Le moteur ne connaît pas les réponses de l'arbitre. Trouve-t-il les bons coups tout seul, avec ses essais ?</p>
+<p>Vous avez peut-être vu, en jouant, l'ancien moteur faire des coups étranges. Mais avec deux ou trois parties, cela peut être un hasard. Faisons donc passer aux deux moteurs l'examen du chapitre 7. On leur montre, un par un, tous les plateaux où un mauvais coup est possible. Ils jouent, et l'arbitre corrige : le coup est parfait, ou non. La note est le nombre de coups parfaits, sur 100.</p>
+<figure><svg id="courbes" class="fig" viewBox="0 0 720 440" role="img" aria-label="Notes sur 100 au morpion à deux signes. Le nouveau moteur : 80,5 avec 10 essais, 93,2, 98,1, 99,7, puis 100 avec 1 000. L'ancien moteur : 66,7, 65,6, 66,5, 65,6, 64,8. Le hasard : 44."></svg>
+<figcaption>Au morpion à deux signes, sur 2 497 plateaux. La note sur 100, selon le nombre d'essais avant chaque coup.</figcaption></figure>
+<p><strong>Le nouveau moteur</strong>, qui demande au jeu qui vient d'agir, progresse avec le nombre d'essais. Avec 1 000, il ne se trompe plus. <strong>L'ancien</strong>, qui devine encore qui vient d'agir, reste autour de 65. Il fait mieux que le hasard, qui a 44, car environ la moitié de ses points vont à la bonne personne. Mais lui donner cent fois plus d'essais ne change rien.</p>
+<p>Et sur le morpion habituel ? Voici les notes des deux mêmes moteurs :</p>
+<table class="num"><thead><tr><th>Essais</th><th>L'ancien moteur</th><th>Le nouveau moteur</th></tr></thead><tbody>
+<tr><td>10</td><td>81,1</td><td>81,1</td></tr><tr><td>30</td><td>92,9</td><td>92,9</td></tr><tr><td>100</td><td>97,1</td><td>97,1</td></tr><tr><td>300</td><td>99,0</td><td>99,0</td></tr></tbody></table>
+<p>Aucune différence, même d'un dixième. C'est la leçon la plus importante de ce chapitre : <strong>sur le morpion habituel, aucun test ne pouvait montrer cette limite</strong>. Il ne manquait pas de tests. Il manquait un problème différent.</p>
+<p>Une règle du chapitre 7 l'aurait tout de même signalée sur le nouveau jeu, et sans arbitre : donner plus de temps, et vérifier que cela aide. Ici, cela n'aide pas : quelque chose ne va pas.</p>
+
+<h2 id="acteurs">Un, deux ou trois</h2>
+<p>Le moteur supposait aussi qu'il y a exactement deux acteurs, numérotés 1 et 2. Cette limite-là vient de disparaître en même temps. Il ne calcule plus jamais avec le numéro d'un acteur : il compare seulement deux numéros. Le gagnant est-il celui qui a fait ce choix ? Il peut donc y en avoir autant que l'on veut.</p>
+<p>Vérifions avec l'escalier du chapitre 8, où l'on monte d'une ou de deux marches. Cette fois, une, deux ou trois personnes le montent, chacune son tour. Nous sommes à deux marches du haut :</p>
+<figure><svg id="trois" class="fig" viewBox="0 0 720 210" role="img" aria-label="Seul : le moteur monte d'une marche, 100 % des points. À deux : de deux marches, 100 %. À trois : de deux marches, 100 %."></svg>
+<figcaption>Le conseil du moteur, après 1 000 essais. Seul, rien ne presse. À plusieurs, il faut arriver tout de suite, sinon la personne suivante gagne.</figcaption></figure>
+<p>Avec l'ancien calcul, la troisième personne aurait porté le numéro 3, et 3 − 3 = 0. Le moteur aurait cherché une personne numéro 0, qui n'existe pas.</p>
+<p>C'est aussi pour cela que nous disons « <strong>acteur</strong> », et non « joueur ». Un acteur, c'est quelqu'un qui choisit : une personne, une équipe, une entreprise, ou un programme. Le moteur ne demande jamais ce que c'est. Une limite reste cependant : il ne connaît qu'un gagnant, ou aucun. Deux acteurs qui gagnent <em>ensemble</em>, comme dans un bon accord, il ne sait pas encore le dire. Ce sera le sujet du chapitre 11.</p>
+
+<h2 id="lecon">Ce que nous retenons</h2>
+<p>Résumons. Notre moteur jouait bien au morpion. Nous aurions pu lui faire passer mille tests de plus, toujours au morpion : ils auraient tous réussi. Il a suffi d'un jeu un peu différent pour que sa limite apparaisse.</p>
+<p>C'est la quatrième règle du livre, après les trois du <a href="../chapitre7/">chapitre 7</a> :</p>
+<p class="keep">Pour connaître les limites d'un programme, essayez-le sur un problème différent.</p>
+<p>Mais lequel choisir ? Nous l'avons trouvé en trois étapes, et elles marchent pour n'importe quel programme :</p>
+<ol><li><strong>Prendre une ligne du code, et dire ce qu'elle suppose.</strong> Par exemple, <code>3 - n.State.CurrentActor()</code> suppose que deux personnes agissent, chacune leur tour.</li>
+<li><strong>Chercher une situation où c'est faux.</strong> Par exemple, le vendeur qui refuse, puis propose un prix.</li>
+<li><strong>Construire le plus petit problème qui contient cette situation.</strong> Par exemple, un morpion où chacun pose deux signes à la suite.</li></ol>
+
+<h2 id="suite">Vers le chapitre 10 : quitter le morpion</h2>
+<p>Notre moteur est maintenant général, du moins sur le papier. Pour le vérifier, nous avons utilisé des jeux que nous avions faits nous-mêmes, petits et arrangeants : un morpion, sa variante, et un escalier.</p>
+<p>Il est temps de lui donner un problème qui ne ressemble à rien de tout cela. Il n'y aura pas d'adversaire, pas de tour de jeu, et parfois des dizaines de coups avant la fin. Au chapitre 10, le moteur se retrouve seul face à un puzzle : le taquin. Nous n'y changerons pas une ligne, et nous verrons jusqu'où il tient.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://git-scm.com/">Git</a> et <a href="https://go.dev/dl/">Go</a> 1.26 ou plus. Si vous avez déjà récupéré le projet au chapitre 8, lancez <code>git pull</code> dans son dossier, puis la dernière ligne :</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre09</code></pre></div>
+<p>Comptez une quarantaine de secondes. Vous devez retrouver les notes des deux moteurs, sur les deux morpions. « il devine » est l'ancien moteur, « il demande » le nouveau :</p>
+<div class="src out"><pre><code>Morpion habituel, examen de 3191 plateaux :
+essais  il devine  il demande
+    10       81.1       81.1
+    30       92.9       92.9
+   100       97.1       97.1
+   300       99.0       99.0
+
+Morpion à deux signes, examen de 2497 plateaux :
+essais  il devine  il demande
+    10       66.7       80.5
+    30       65.6       93.2
+   100       66.5       98.1
+   300       65.6       99.7
+  1000       64.8      100.0</code></pre></div>
+<details><summary>Le programme principal, <code>main.go</code></summary><div class="src"><pre><code>// Le programme du chapitre 9 : le moteur demande au problème qui vient d'agir, au
+// lieu de le deviner. On le met à l'épreuve sur un morpion où chacun pose deux
+// signes à la suite.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"math/rand"
+	"slices"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/mcts"
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+)
+
+// guess fait jouer le nouveau moteur comme l'ancien, celui du chapitre 8, sans le
+// modifier : à la question « qui vient d'agir ? », ce problème répond toujours
+// « l'autre ».
+type guess struct{ decision.State }
+
+func (g guess) PreviousActor() decision.ActorID { return 3 - g.CurrentActor() }
+
+func (g guess) PossibleMoves() []decision.State {
+	moves := g.State.PossibleMoves()
+	for i := range moves {
+		moves[i] = guess{moves[i]}
+	}
+	return moves
+}
+
+// position est une situation où l'on peut se tromper, et ses coups parfaits.
+type position struct {
+	state decision.State
+	best  []string // les ID des situations où mène un coup parfait
+}
+
+// Exam est l'arbitre du chapitre 7, avec la règle du chapitre 2 : l'acteur 1 garde
+// la plus grande note, l'acteur 2 la plus petite. Elle ne suppose rien sur l'ordre
+// des tours. Il retourne aussi la note du départ, vue par l'acteur 1.
+func Exam(start decision.State) (exam []position, value int) {
+	known := map[string]int{}
+	var solve func(s decision.State) int
+	solve = func(s decision.State) int {
+		if value, ok := known[s.ID()]; ok {
+			return value
+		}
+		value, best := 0, []string(nil)
+		switch s.Evaluate() {
+		case 1:
+			value = 1
+		case 2:
+			value = -1
+		}
+		moves := s.PossibleMoves()
+		for i, next := range moves {
+			note := solve(next)
+			better := note &gt; value
+			if s.CurrentActor() == 2 {
+				better = note &lt; value
+			}
+			if i == 0 || better {
+				value, best = note, nil
+			}
+			if note == value {
+				best = append(best, next.ID())
+			}
+		}
+		if len(best) &lt; len(moves) {
+			exam = append(exam, position{s, best})
+		}
+		known[s.ID()] = value
+		return value
+	}
+	value = solve(start)
+	return exam, value
+}
+
+// Grade fait passer l'examen au moteur : la part de ses coups qui sont parfaits.
+func Grade(exam []position, trials int, guessing bool, rng *rand.Rand) float64 {
+	right := 0
+	for _, p := range exam {
+		s := p.state
+		if guessing {
+			s = guess{s}
+		}
+		if slices.Contains(p.best, mcts.Search(s, trials, rng).Best().State.ID()) {
+			right++
+		}
+	}
+	return float64(right) / float64(len(exam))
+}
+
+// Report compare l'ancien moteur, qui devine, et le nouveau, qui demande. Chaque
+// ligne s'affiche dès qu'elle est prête.
+func Report(name string, start decision.State, trials []int, seed int64) {
+	exam, _ := Exam(start)
+	fmt.Printf("%s, examen de %d plateaux :\nessais  il devine  il demande\n", name, len(exam))
+	for _, n := range trials {
+		fmt.Printf("%6d", n)
+		for _, guessing := range []bool{true, false} {
+			fmt.Printf("  %9.1f", 100*Grade(exam, n, guessing, rand.New(rand.NewSource(seed))))
+		}
+		fmt.Println()
+	}
+}
+
+func main() {
+	seed := flag.Int64("seed", 1, "graine du hasard")
+	flag.Parse()
+	Report("Morpion habituel", tictactoe.NewBoard(), []int{10, 30, 100, 300}, *seed)
+	fmt.Println()
+	Report("Morpion à deux signes", tictactoe.NewDouble(), []int{10, 30, 100, 300, 1000}, *seed)
+}</code></pre></div></details>
+<details><summary>Le moteur, <code>mcts/mcts.go</code></summary><div class="src"><pre><code>// Package mcts contient le moteur du chapitre 8, sans sa dernière trace de morpion :
+// il ne sait plus combien de personnes agissent, ni dans quel ordre.
+package mcts
+
+import (
+	"math"
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+)
+
+// Node est une ligne d'un carnet : ce que l'on a vécu en arrivant dans une
+// situation.
+type Node struct {
+	State    decision.State // la situation où mène ce choix
+	Visits   float64        // nombre d'essais passés par ici, par exemple 10
+	Wins     float64        // les points de celui qui a fait ce choix
+	parent   *Node          // la ligne d'avant
+	children []*Node        // le carnet d'après : une ligne par choix essayé
+}
+
+// ucb1 est la note du chapitre 3 : la moyenne, plus un bonus pour le doute.
+func ucb1(n *Node) float64 {
+	return n.Wins/n.Visits + math.Sqrt2*math.Sqrt(math.Log(n.parent.Visits)/n.Visits)
+}
+
+// descend suit les meilleures notes, tant que tous les choix ont déjà été essayés.
+func descend(n *Node) *Node {
+	for len(n.children) &gt; 0 &amp;&amp; len(n.children) == len(n.State.PossibleMoves()) {
+		best := n.children[0]
+		for _, child := range n.children {
+			if ucb1(child) &gt; ucb1(best) {
+				best = child
+			}
+		}
+		n = best
+	}
+	return n
+}
+
+// expand ajoute une ligne au carnet pour le premier choix jamais essayé.
+func expand(n *Node) *Node {
+	moves := n.State.PossibleMoves()
+	if len(moves) == 0 {
+		return n // c'est fini
+	}
+	next := moves[len(n.children)]
+	child := &amp;Node{
+		State:  next,
+		parent: n,
+	}
+	n.children = append(n.children, child)
+	return child
+}
+
+// simulate finit au hasard, sans rien noter, et retourne le résultat.
+func simulate(s decision.State, rng *rand.Rand) decision.ActorID {
+	for moves := s.PossibleMoves(); len(moves) &gt; 0; moves = s.PossibleMoves() {
+		s = moves[rng.Intn(len(moves))]
+	}
+	return s.Evaluate()
+}
+
+// backpropagate remonte jusqu'au départ. Chaque ligne compte un essai de plus, et
+// les points de celui qui a fait ce choix.
+func backpropagate(n *Node, result decision.ActorID) {
+	for ; n != nil; n = n.parent {
+		n.Visits++
+		switch result {
+		case n.State.PreviousActor(): // celui qui vient d'agir
+			n.Wins++
+		case decision.Stalemate: // match nul
+			n.Wins += 0.5
+		}
+	}
+}
+
+// Search fait des essais depuis une situation, et retourne la première page du
+// carnet.
+func Search(s decision.State, trials int, rng *rand.Rand) *Node {
+	root := &amp;Node{State: s}
+	for range trials {
+		n := expand(descend(root))
+		backpropagate(n, simulate(n.State, rng))
+	}
+	return root
+}
+
+// Best retourne le choix le plus essayé. À égalité, le premier.
+func (n *Node) Best() *Node {
+	best := n.children[0]
+	for _, child := range n.children {
+		if child.Visits &gt; best.Visits {
+			best = child
+		}
+	}
+	return best
+}
+
+// Children retourne la première page du carnet : une ligne par choix essayé.
+func (n *Node) Children() []*Node {
+	return n.children
+}</code></pre></div></details>
+<details><summary>Les règles, <code>tictactoe/tictactoe.go</code></summary><div class="src"><pre><code>// Package tictactoe contient les règles du morpion, celles du chapitre 5, et une
+// variante où l'on pose deux signes à la suite. Il ne sait pas qu'un moteur existe.
+package tictactoe
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+)
+
+// Player est un joueur, ou personne.
+type Player int
+
+const (
+	Nobody Player = 0 // personne : une case vide, ou une partie sans gagnant
+	Cross  Player = 1 // les croix, qui commencent
+	Circle Player = 2 // les ronds
+)
+
+// String donne le signe du joueur, tel qu'on l'écrit sur le plateau.
+func (p Player) String() string {
+	return [...]string{".", "X", "O"}[p]
+}
+
+// opponent retourne l'autre joueur.
+func (p Player) opponent() Player {
+	if p == Cross {
+		return Circle
+	}
+	return Cross
+}
+
+// Board est une feuille de papier : les neuf cases, à qui le tour, et qui vient de
+// jouer. Les cases vont de 0 à 8, de gauche à droite puis de haut en bas.
+type Board struct {
+	cells    [9]Player
+	next     Player // celui dont c'est le tour
+	previous Player // celui qui vient de jouer
+	marks    int    // combien de signes on pose à chaque tour : 1, ou 2
+	left     int    // combien il en reste à poser dans ce tour
+}
+
+// NewBoard retourne une feuille vide, pour le morpion habituel.
+func NewBoard() Board {
+	return Board{next: Cross, marks: 1, left: 1}
+}
+
+// NewDouble retourne une feuille vide, pour le morpion à deux signes. Les croix en
+// posent un seul pour commencer. Ensuite, chacun en pose deux à la suite.
+func NewDouble() Board {
+	return Board{next: Cross, marks: 2, left: 1}
+}
+
+// lines donne les huit façons d'aligner trois signes.
+var lines = [8][3]int{
+	{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, // les rangées
+	{0, 3, 6}, {1, 4, 7}, {2, 5, 8}, // les colonnes
+	{0, 4, 8}, {2, 4, 6}, // les diagonales
+}
+
+// Winner répond à « qui a gagné ? » : celui qui a aligné trois signes, ou personne.
+func (b Board) Winner() Player {
+	for _, l := range lines {
+		p := b.cells[l[0]]
+		if p != Nobody &amp;&amp; p == b.cells[l[1]] &amp;&amp; p == b.cells[l[2]] {
+			return p
+		}
+	}
+	return Nobody
+}
+
+// Over répond à « la partie est-elle finie ? » : oui si quelqu'un a gagné, ou s'il
+// ne reste aucune case vide.
+func (b Board) Over() bool {
+	return b.Winner() != Nobody || !slices.Contains(b.cells[:], Nobody)
+}
+
+// Moves répond à « quels coups sont permis ? » : les cases vides, ou rien si la
+// partie est finie.
+func (b Board) Moves() []int {
+	var moves []int
+	if b.Over() {
+		return moves
+	}
+	for cell, p := range b.cells {
+		if p == Nobody {
+			moves = append(moves, cell)
+		}
+	}
+	return moves
+}
+
+// Play joue dans une case, et retourne le plateau d'après. Go passe b par copie :
+// le plateau d'origine ne change pas.
+func (b Board) Play(cell int) Board {
+	b.cells[cell] = b.next
+	b.previous = b.next
+	b.left--
+	if b.left == 0 { // le tour est fini : à l'autre
+		b.next, b.left = b.next.opponent(), b.marks
+	}
+	return b
+}
+
+// String dessine le plateau. Une case vide montre son numéro, de 1 à 9.
+func (b Board) String() string {
+	var s strings.Builder
+	for cell, p := range b.cells {
+		if p == Nobody {
+			fmt.Fprintf(&amp;s, " %d", cell+1)
+		} else {
+			fmt.Fprintf(&amp;s, " %s", p)
+		}
+		if cell%3 == 2 {
+			fmt.Fprintln(&amp;s)
+		}
+	}
+	return s.String()
+}
+
+// Les réponses aux cinq questions.
+
+// CurrentActor répond à « qui doit agir ? » : 1 pour les croix, 2 pour les ronds.
+func (b Board) CurrentActor() decision.ActorID {
+	return decision.ActorID(b.next)
+}
+
+// PreviousActor répond à « qui vient d'agir ? ». Ce n'est pas toujours l'autre.
+func (b Board) PreviousActor() decision.ActorID {
+	return decision.ActorID(b.previous)
+}
+
+// PossibleMoves répond à « que peut-il faire ? » : un plateau par coup permis.
+func (b Board) PossibleMoves() []decision.State {
+	var states []decision.State
+	for _, cell := range b.Moves() {
+		states = append(states, b.Play(cell))
+	}
+	return states
+}
+
+// Evaluate répond à « est-ce fini, et qu'a-t-on gagné ? ».
+func (b Board) Evaluate() decision.ActorID {
+	if !b.Over() {
+		return decision.Undecided
+	}
+	if b.Winner() == Nobody {
+		return decision.Stalemate
+	}
+	return decision.ActorID(b.Winner())
+}
+
+// ID répond à « où en est-on ? » : les neuf cases, le tour, et combien de signes il
+// reste à poser, par exemple « X...O.... O1 ».
+func (b Board) ID() string {
+	var s strings.Builder
+	for _, p := range b.cells {
+		s.WriteString(p.String())
+	}
+	return fmt.Sprintf("%s %s%d", s.String(), b.next, b.left)
+}</code></pre></div></details>
+<details><summary>L'escalier à une, deux ou trois personnes, <code>mcts/mcts_test.go</code></summary><div class="src"><pre><code>package mcts
+
+import (
+	"fmt"
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+)
+
+// stairs est un problème qui n'a rien d'un plateau : plusieurs personnes montent le
+// même escalier de dix marches, une ou deux à la fois, chacune son tour. Celle qui
+// arrive en haut gagne.
+type stairs struct {
+	step   int
+	people decision.ActorID // combien elles sont
+	who    decision.ActorID // celle dont c'est le tour, à partir de 1
+}
+
+func (s stairs) CurrentActor() decision.ActorID { return s.who }
+
+func (s stairs) PreviousActor() decision.ActorID { return (s.who+s.people-2)%s.people + 1 }
+
+func (s stairs) PossibleMoves() (moves []decision.State) {
+	for up := 1; up &lt;= 2 &amp;&amp; s.step+up &lt;= 10; up++ {
+		moves = append(moves, stairs{s.step + up, s.people, s.who%s.people + 1})
+	}
+	return moves
+}
+
+func (s stairs) Evaluate() decision.ActorID {
+	if s.step == 10 {
+		return s.PreviousActor()
+	}
+	return decision.Undecided
+}
+
+func (s stairs) ID() string { return fmt.Sprint(s.step, s.who) }
+
+// Le même moteur, avec une, deux ou trois personnes, à deux marches du haut. Seule,
+// on arrive de toute façon. À deux ou à trois, il faut monter les deux marches, sinon
+// la suivante gagne.
+func ExampleSearch() {
+	for people := range decision.ActorID(3) {
+		start := stairs{step: 8, people: people + 1, who: people + 1}
+		best := Search(start, 1000, rand.New(rand.NewSource(1))).Best()
+		fmt.Printf("%d : marche %d, %.0f %% de points\n", people+1, best.State.(stairs).step, 100*best.Wins/best.Visits)
+	}
+	// Output:
+	// 1 : marche 9, 100 % de points
+	// 2 : marche 10, 100 % de points
+	// 3 : marche 10, 100 % de points
+}</code></pre></div></details>
+<h3>Deviner, puis vérifier</h3>
+<p>Changez <code>NewDouble</code>, dans <code>tictactoe/tictactoe.go</code>, puis relancez le programme. Les notes sont celles de 300 essais.</p>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut changer</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Et si l'on posait trois signes à chaque tour ?</td><td>Écrivez <code>marks: 3</code>, et gardez <code>left: 1</code></td><td>L'ancien moteur : 65,5. Le nouveau : 99,9. Et ce sont maintenant les ronds qui gagnent à coup sûr.</td></tr>
+<tr><td>Et si les croix commençaient par deux signes ?</td><td>Écrivez <code>marks: 2, left: 2</code></td><td>L'ancien moteur : 69,8. Le nouveau : 99,9.</td></tr>
+<tr><td>Et si l'on revenait à un signe chacun ?</td><td>Écrivez <code>marks: 1, left: 1</code></td><td>99,0 pour les deux. La différence disparaît : deviner suffit de nouveau.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../explanation/agent.html">Qu'est-ce qu'un ActorID ?</a>, avec des exemples dans d'autres domaines</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor"><code>PreviousActor</code></a>, dans le vrai projet</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">Les noirs posent une pierre, puis chacun en pose deux à la suite. Voir <a href="https://en.wikipedia.org/wiki/Connect6">Connect6</a>, sur Wikipédia (en anglais). <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre8/">Chapitre 8. Cinq questions suffisent</a></p><p>Ensuite<br><a href="../partie5/">Partie V : Premiers essais hors du morpion</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+const SEQ=[1,2,2,1,1,2,2,1,1],DEV=[1,1,2,2,1,1,2,2,1];
+const pion=(x,y,s,p)=>`<g transform="translate(${x-s/2} ${y-s/2}) scale(${s/100})">${sign(p)}</g>`;
+// en haut : la suite des coups
+{let s=`<path d="M0 214h1200v16H0z" fill="${PL}"/>`;SEQ.forEach((p,i)=>{const x=84+i*129,f=p!=DEV[i];s+=`<rect x="${x-50}" y="26" width="100" height="100" fill="#fffdf3" stroke="${PL}" stroke-width="4"/>`+pion(x,76,78,p)+`<circle cx="${x}" cy="168" r="28" fill="${f?RO:PL}"/>`+(f?`<path d="M${x-9} 159l18 18m0-18l-18 18" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`:`<path d="M${x-11} 169l8 9l15-19" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`)});$('haut').innerHTML=s}
+// à qui vont les points
+{let s=T(8,26,'Qui a vraiment joué');SEQ.forEach((p,i)=>{const x=42+i*79,f=p!=DEV[i];s+=`<rect x="${x-32}" y="42" width="64" height="64" fill="#fffdf3" stroke="currentColor" stroke-width="2.5"/>`+pion(x,74,52,p)+`<rect x="${x-32}" y="164" width="64" height="64" rx="32" fill="${f?'#ffe3ec':'#fffdf3'}" stroke="${f?'var(--rose)':'currentColor'}" stroke-width="${f?4:2.5}"/>`+pion(x,196,42,DEV[i])+(f?`<path d="M${x-30} 226l60-60" stroke="${RO}" stroke-width="5" stroke-linecap="round"/>`:'')});
+for(const [a,b] of [[1,2],[3,4],[5,6],[7,8]])s+=`<path d="M${42+a*79-30} 116v8H${42+b*79+30}v-8" fill="none" stroke="currentColor" stroke-width="2"/>`;$('suitec').innerHTML=s+T(8,152,'Qui a joué, selon le moteur')+T(712,254,'4 erreurs sur 9','text-anchor="end"')}
+// le morpion à deux signes : cases, à qui le tour, qui vient d'agir, signes à poser
+const B=(c,who,prev,left)=>({c,who,prev,left,moves:()=>moves(c).map(i=>pose({c,who,left},i)),result:()=>line(c)?winner(c):over(c)?-1:0});
+const pose=(b,i)=>{const d=b.c.slice();d[i]=b.who;return b.left>1?B(d,b.who,b.who,1):B(d,3-b.who,b.who,2)},DEPART=()=>B(Array(9).fill(0),1,2,1);
+const Moteur=(s,trials,devine)=>{const N=(s,up)=>({s,up,v:0,w:0,k:[],m:s.moves()}),root=N(s,null);for(let t=0;t<trials;t++){let n=root;
+while(n.k.length&&n.k.length==n.m.length){let b=null,top=-1;for(const k of n.k){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(n.v)/k.v);if(u>top){top=u;b=k}}n=b}
+if(n.m.length){const k=N(n.m[n.k.length],n);n.k.push(k);n=k}let e=n.s;for(let m=e.moves();m.length;m=e.moves())e=m[Math.floor(Math.random()*m.length)];const g=e.result();
+for(;n;n=n.up){n.v++;if(g==(devine?3-n.s.who:n.s.prev))n.w++;else if(g==-1)n.w+=.5}}return root.k.reduce((a,b)=>b.v>a.v?b:a).s};
+// l'arbitre, avec la règle du chapitre 2 : la plus grande note pour les croix, la plus petite pour les ronds
+const VU={},note=b=>{const k=b.c.join('')+b.who+b.left;if(k in VU)return VU[k];const m=b.moves(),r=b.result();return VU[k]=m.length?Math[b.who==1?'max':'min'](...m.map(note)):r==1?1:r==2?-1:0};
+{let P=DEPART(),G=true,moi=2,C=[],t=0;const show=()=>{const fini=over(P.c),am=P.who==moi;
+grid($('jeu'),P.c,i=>fini?'':i+1,i=>{P=pose(P,i);show();next()},!am);
+$('etat').textContent=line(P.c)?(winner(P.c)==moi?'Vous avez gagné !':'Le moteur a gagné.'):fini?'Match nul.':am?`À vous : encore ${P.left} signe${P.left>1?'s':''} à poser.`:'Le moteur réfléchit.';
+$('coups').innerHTML=C.slice(-4).map(([i,ok])=>`<li>case ${i+1} : ${ok}</li>`).join('')||'<li>aucun pour l\'instant</li>';for(const e of document.getElementsByName('g'))e.checked=+e.value==+G;for(const e of document.getElementsByName('moi'))e.checked=+e.value==moi};
+const next=()=>{clearTimeout(t);if(over(P.c)||P.who==moi)return;t=setTimeout(()=>{const n=Moteur(P,1000,G),i=n.c.findIndex((x,k)=>x!=P.c[k]),V=P.moves().map(note),b=note(P);C.push([i,V.every(v=>v==b)?'tout se valait':note(n)==b?'parfait':'une faute']);P=n;show();next()},450)};
+const neuf=()=>{P=DEPART();C=[];show();next()};for(const e of document.getElementsByName('g'))e.onchange=()=>{G=e.value=='1';neuf()};for(const e of document.getElementsByName('moi'))e.onchange=()=>{moi=+e.value;neuf()};$('neuf').onclick=neuf;
+show();next()}
+// les notes
+{const D=[['Le nouveau moteur','currentColor',[80.5,93.2,98.1,99.7,100]],["L'ancien moteur",'var(--rose)',[66.7,65.6,66.5,65.6,64.8]]],x=i=>74+i*136,y=v=>384-v*3.45;let s='';
+for(const v of [0,50,100])s+=`<path d="M58 ${y(v)}H640" stroke="var(--line)" stroke-width="2"/>`+T(46,y(v)+7,v,'text-anchor="end"');
+s+=`<path d="M58 ${y(43.9)}H640" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 8" stroke-linecap="round"/>`+T(x(3),y(43.9)+28,'Répondre au hasard : 44',mid);
+[10,30,100,300,'1 000'].forEach((n,i)=>s+=T(x(i),418,n+(i?'':' essais'),i?mid:'x="40"'));
+for(const [t,c,v] of D)s+=`<path d="M${v.map((a,i)=>x(i)+' '+y(a)).join('L')}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`+v.map((a,i)=>`<circle cx="${x(i)}" cy="${y(a)}" r="6.5" fill="${c}"/>`).join('')+`<text class="b" x="652" y="${y(v[4])+7}" style="fill:${c}">${String(v[4]).replace('.',',')}</text>`;
+$('courbes').innerHTML=s+`<text class="b" x="${x(2)}" y="${y(98.1)+36}" ${mid}>Le nouveau moteur</text><text class="b" x="${x(3)}" y="${y(65.6)+32}" ${mid} style="fill:var(--rose)">L'ancien moteur</text>`}
+// l'escalier à une, deux ou trois personnes
+$('trois').innerHTML=['Seul','À deux','À trois'].map((t,k)=>{const x=20+k*240,c=['var(--rose)','var(--avg)','#1f7a4d'];let s=T(x+100,24,t,mid);for(let i=0;i<3;i++)s+=`<rect x="${x+i*66}" y="${150-i*26}" width="66" height="${46+i*26}" fill="${i==2?'#ffd02e':'none'}" stroke="currentColor" stroke-width="2.5"/>`+gab(x+i*66+33,150-i*26+24,8+i,18,800,i==2?PL:'currentColor','middle');
+const u=k?2:1;for(let i=0;i<=k;i++)s+=`<circle cx="${x+(k==0?33:k==1?22+i*22:14+i*19)}" cy="138" r="9" fill="${c[i]}"/>`;return s+`<path d="M${x+33} 118Q${x+33+u*30} ${54} ${x+33+u*66} ${134-u*26}" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>`}).join('');
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

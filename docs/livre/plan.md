@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et huit chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), et [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et neuf chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), et [le chapitre 9, « Qui décide ? »](chapitre9/index.html).
 
 ## L'idée
 
@@ -144,13 +144,15 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 ### Chapitre 9. Qui décide ?
 
-**Dans ce chapitre, nous allons voir comment** remplacer « le joueur » par « l'acteur », un simple numéro : l'[`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID). C'est au problème, et non au moteur, de dire qui [vient d'agir](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor). Il peut y avoir un seul acteur, deux, ou davantage, et le même peut agir deux fois de suite.
+[Lire le brouillon du chapitre](chapitre9/index.html)
+
+**Dans ce chapitre, nous allons voir comment** remplacer « le joueur » par « l'acteur », un simple numéro : l'[`ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID). C'est au problème, et non au moteur, de dire qui [vient d'agir](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State.PreviousActor). Il peut y avoir un seul acteur, deux, ou davantage, et le même peut agir deux fois de suite. Un morpion où chacun pose deux signes le montre : l'ancien moteur y plafonne à 65 bons coups sur 100, le nouveau arrive à 100.
 
 **À la fin du chapitre, vous aurez** un moteur qui ne sait ni combien ils sont, ni dans quel ordre ils agissent. Il sait seulement à qui attribuer une victoire.
 
 **Vers le chapitre 10.** Une abstraction tirée d'un seul exemple n'est qu'une promesse. Pour la tenir, il faut un problème qui ne ressemble pas au morpion.
 
-*Matière : [qu'est-ce qu'un ActorID ?](../explanation/agent.md), le commit [`b308e53`](https://github.com/owulveryck/alphazego/commit/b308e53).*
+*Matière : [qu'est-ce qu'un ActorID ?](../explanation/agent.md), le commit [`b308e53`](https://github.com/owulveryck/alphazego/commit/b308e53). Le programme est dans `livre/chapitre09`.*
 
 ## Partie V : Premiers essais hors du morpion
 
