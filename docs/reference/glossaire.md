@@ -10,7 +10,7 @@ Tout ce qu'il faut savoir pour continuer, à un moment donné. On dit aussi un *
 
 ### Acteur
 
-Celui qui doit agir dans une situation. **Par exemple**, vous, puis le vendeur, chacun son tour. Le hasard peut aussi être un acteur, comme un dé. Dans le code : [`decision.ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID).
+Celui qui doit agir dans une situation. **Par exemple**, vous, puis le vendeur. Le même acteur peut agir deux fois de suite : le vendeur refuse, puis propose un autre prix. Le hasard peut aussi être un acteur, comme un dé. [Le chapitre 9 du livre](../livre/chapitre9/index.html). Dans le code : [`decision.ActorID`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#ActorID).
 
 ### Arbre de décision
 
