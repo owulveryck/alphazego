@@ -139,7 +139,7 @@ Une grande formule, faite de milliers de petites additions et multiplications, d
 
 ### Policy
 
-L'avis du réseau sur les coups : une chance pour chacun, 100 % en tout. **Par exemple** : 92 % pour le centre, 2 % pour un coin. Dans le code : [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
+L'avis du réseau sur les coups : une chance pour chacun, 100 % en tout. **Par exemple** : 92 % pour le centre, 2 % pour un coin. Le livre l'appelle [l'instinct](../livre/chapitre13/index.html). Dans le code : [`mcts.Evaluator`](https://pkg.go.dev/github.com/owulveryck/alphazego/mcts#Evaluator).
 
 ### Value
 
