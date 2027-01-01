@@ -32,6 +32,14 @@ Two ways to store values one after the other, in the Go language. Copying an arr
 
 The choice of which details to show, and which to hide. **For example**, to explore a game, MCTS asks "which moves are allowed?", without knowing that the board has nine squares. The same question can then be used for another problem. [Chapter 5 of the book](../livre/chapitre5/index.html#questions).
 
+### Interface
+
+In the Go language, a list of questions, without the answers. Each type that can answer all of them *implements* it. **For example**, `State` asks "who has to act?" and "what can they do?": tic-tac-toe answers in its own way, and a negotiation in its own. The engine asks them without knowing whom. [Chapter 8 of the book](../livre/chapitre8/index.html#questions), [A Tour of Go](https://go.dev/tour/methods/9).
+
+### Package
+
+In the Go language, a folder of code that carries a single concept, in full. It only *exports*, that is, only shows to the others, what is needed to use it. **For example**, the `mcts` package of the book exports `Search`, which searches, and hides the four actions of the search. [Chapter 8 of the book](../livre/chapitre8/index.html#packages).
+
 ## The search
 
 ### MCTS

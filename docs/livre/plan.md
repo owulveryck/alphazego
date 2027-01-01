@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et sept chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), et [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et huit chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), et [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html).
 
 ## L'idée
 
@@ -132,13 +132,15 @@ Sous chaque chapitre, la ligne *Matière* indique ce qui existe déjà dans le d
 
 ### Chapitre 8. Cinq questions suffisent
 
-**Dans ce chapitre, nous allons voir comment** relire le moteur en cherchant ce qu'il demande vraiment au morpion. La réponse tient en cinq méthodes, l'interface [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) : qui doit agir, qui vient d'agir, est-ce fini, quelles sont les suites, et comment reconnaître cette situation. La grille du chapitre 1 est devenue du code.
+[Lire le brouillon du chapitre](chapitre8/index.html)
 
-**À la fin du chapitre, vous aurez** deux packages qui s'ignorent, les règles d'un côté et la recherche de l'autre. Les tests du morpion passent toujours, sans changement.
+**Dans ce chapitre, nous allons voir comment** relire le moteur en cherchant ce qu'il demande vraiment au morpion. La réponse tient en quatre méthodes, l'interface `State` : comment reconnaître cette situation, qui doit agir, quelles sont les suites, et est-ce fini, avec quel gagnant. ([Celle du vrai projet](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) en a une de plus, qui vient d'agir : c'est le sujet du chapitre 9.) La grille du chapitre 1 est devenue du code.
+
+**À la fin du chapitre, vous aurez** deux packages qui s'ignorent, les règles d'un côté et la recherche de l'autre. Les épreuves des chapitres 6 et 7 donnent les mêmes résultats, au chiffre près. Et le même moteur joue à un autre jeu, un escalier à monter.
 
 **Vers le chapitre 9.** Une trace du morpion résiste. Pour savoir qui vient de jouer, le moteur calculait `3 - joueur`. Cela suppose deux joueurs, qui jouent chacun leur tour.
 
-*Matière : [un framework générique de décision](../explanation/framework-generique.md), le commit [`46f9ef2`](https://github.com/owulveryck/alphazego/commit/46f9ef2).*
+*Matière : [un framework générique de décision](../explanation/framework-generique.md), le commit [`46f9ef2`](https://github.com/owulveryck/alphazego/commit/46f9ef2). Le programme est dans `livre/chapitre08`.*
 
 ### Chapitre 9. Qui décide ?
 

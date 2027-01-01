@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and seven chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), and [chapter 7, "It plays, but does it play well?"](chapitre7/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and eight chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), and [chapter 8, "Five questions are enough"](chapitre8/index.html).
 
 ## The idea
 
@@ -132,13 +132,15 @@ Under each chapter, the *Material* line says what already exists in the reposito
 
 ### Chapter 8. Five questions are enough
 
-**In this chapter, we will see how** to read the engine again, looking for what it really asks of tic-tac-toe. The answer fits in five methods, the [`State`](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) interface: who has to act, who has just acted, is it over, what can come next, and how to recognize this situation. The grid from chapter 1 has become code.
+[Read the draft of the chapter](chapitre8/index.html)
 
-**At the end of the chapter, you will have** two packages that know nothing of each other, the rules on one side and the search on the other. The tic-tac-toe tests still pass, unchanged.
+**In this chapter, we will see how** to read the engine again, looking for what it really asks of tic-tac-toe. The answer fits in four methods, the `State` interface: how to recognize this situation, who has to act, what can come next, and is it over, with which winner. ([That of the real project](https://pkg.go.dev/github.com/owulveryck/alphazego/decision#State) has one more, who has just acted: it is the subject of chapter 9.) The grid from chapter 1 has become code.
+
+**At the end of the chapter, you will have** two packages that know nothing of each other, the rules on one side and the search on the other. The tests of chapters 6 and 7 give the same results, to the last digit. And the same engine plays another game, a staircase to climb.
 
 **Toward chapter 9.** One trace of tic-tac-toe resists. To know who had just played, the engine computed `3 - player`. This assumes two players, who take turns.
 
-*Material: [a generic decision framework](../explanation/framework-generique.md), commit [`46f9ef2`](https://github.com/owulveryck/alphazego/commit/46f9ef2).*
+*Material: [a generic decision framework](../explanation/framework-generique.md), commit [`46f9ef2`](https://github.com/owulveryck/alphazego/commit/46f9ef2). The program is in `livre/chapitre08`.*
 
 ### Chapter 9. Who decides?
 

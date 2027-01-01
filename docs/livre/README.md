@@ -2,7 +2,7 @@
 
 **Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.**
 
-> **In progress.** Le livre est en cours d'écriture. [L'introduction](introduction/index.html) et sept chapitres sur vingt-cinq sont à lire, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), et [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html). Les autres pages disent ce que chaque chapitre contiendra, et [le plan de travail](plan.md) ce qui reste à faire.
+> **In progress.** Le livre est en cours d'écriture. [L'introduction](introduction/index.html) et huit chapitres sur vingt-cinq sont à lire, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), et [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html). Les autres pages disent ce que chaque chapitre contiendra, et [le plan de travail](plan.md) ce qui reste à faire.
 
 Un vélo est affiché 1 000 €. Quel prix proposer ? Le livre pose cette question à la première page et y répond à la dernière. Entre les deux, le lecteur construit tout ce qu'il faut pour y répondre, en partant d'un dossier vide.
 
@@ -40,7 +40,7 @@ Est-ce que cela marche ?
 
 Qu'est-ce que la recherche a besoin de savoir ?
 
-- [Chapitre 8. Cinq questions suffisent](chapitre8/README.md) -- *In progress*
+- [Chapitre 8. Cinq questions suffisent](chapitre8/index.html) -- *À lire, en brouillon*
 - [Chapitre 9. Qui décide ?](chapitre9/README.md) -- *In progress*
 
 ## [Partie V : Premiers essais hors du morpion](partie5/README.md)

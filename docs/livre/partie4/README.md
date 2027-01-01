@@ -1,6 +1,6 @@
 # Partie IV : L'abstraction
 
-> **In progress.** Cette partie est en cours d'écriture. Chaque chapitre a déjà sa page, qui dit ce qu'il contiendra.
+> **In progress.** Cette partie est en cours d'écriture. Le chapitre 8 est à lire, en brouillon. La page du chapitre 9 dit ce qu'il contiendra.
 
 **La question :** qu'est-ce que la recherche a besoin de savoir ?
 
@@ -8,5 +8,5 @@
 
 ## Les chapitres
 
-- [Chapitre 8. Cinq questions suffisent](../chapitre8/README.md) -- *In progress*
+- [Chapitre 8. Cinq questions suffisent](../chapitre8/index.html) -- *À lire, en brouillon*
 - [Chapitre 9. Qui décide ?](../chapitre9/README.md) -- *In progress*
