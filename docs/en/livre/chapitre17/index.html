@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Without a teacher | AlphaZeGo</title>
+<meta name="description" content="A neural network learns tic-tac-toe by playing against itself, without any teacher. After 3,000 games, it finds 97 perfect moves out of 100. This is AlphaZero, on a small scale.">
+<link rel="alternate" hreflang="fr" href="https://owulveryck.github.io/alphazego/livre/chapitre17/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.formule{margin:0 0 1.2em;padding:14px 20px;border-radius:12px;overflow-x:auto;font-size:1.15em}
+.formule math{display:block;width:max-content;margin:10px auto}.formule mtext,.formule mn{font-family:Figtree,sans-serif}.formule mfrac>*{padding:.18em .25em}
+@media(max-width:560px){main .formule{font-size:.84em;padding:10px 8px!important}}
+/* chapitres 18 et suivants : réglages à curseurs */
+.regl{display:grid;gap:6px}.regl label{display:grid!important;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;font:600 17px/1.3 var(--title);min-height:44px}.regl output{font-weight:800;font-variant-numeric:tabular-nums}.regl input[type=range]{grid-column:1/-1;width:100%;height:24px;margin:0}
+.regl select{font:600 16px var(--title);min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;max-width:100%}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Deciding: from player to negotiator</a>. Part VII, chapter 17 (draft) · <a href="../../../livre/chapitre17/" hreflang="fr" lang="fr">Français</a></p>
+<h1>Without a teacher</h1>
+<div class="goals">
+<p><b>In this chapter, we will see how</b> to bring together search, the network and self-play, and why the mixture does not take on its own.</p>
+<p><b>At the end of the chapter, you will have</b> a complete AlphaZero, on a small scale. It starts from nothing, and nobody shows it a single good move.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 240" role="img" aria-label="Losses in 1,000 games against a player who plays at random: 577 before learning, 275 after 100 games, 33 after 500, 7 after 1,000, and 1 after 3,000."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#selle">Why</a><a href="#brancher">No exercise book</a><a href="#memoire">The memory</a><a href="#departs">The starts</a><a href="#trouve">What it found</a><a href="#sim">Your turn</a><a href="#suite">What comes next</a><a href="#tester">Try it</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="selle">Letting go of the saddle</h2>
+<p>Someone is learning to ride a bike. You run behind, one hand on the saddle. At first, you are the one holding everything. Then less and less. One day, you let go, and you say nothing. The bike moves on. It wobbles a little, but it moves on.</p>
+<p>Our neural network has reached that point. In <a href="../chapitre16/">chapter 16</a>, it learned tic-tac-toe by studying an exercise book filled in by someone else. It even overtook this teacher on the boards that the exercise book did not know. <strong>It is time to let go of the saddle.</strong></p>
+<h3>What we already have</h3>
+<p>Since chapter 13, we have built three things, and each of them has proved itself: <strong>search</strong>, <strong>self-play</strong> and <strong>the network</strong>.</p>
+<table class="stack"><thead><tr><th></th><th>What it does</th><th>Where it comes from</th></tr></thead><tbody>
+<tr><td><b>Search</b></td><td data-l="What it does">It tries moves before choosing, and plays better than the advice it receives</td><td data-l="It comes from">Chapter 13</td></tr>
+<tr><td><b>Self-play</b></td><td data-l="What it does">The program plays against itself, and keeps what search preferred</td><td data-l="It comes from">Chapter 14</td></tr>
+<tr><td><b>The network</b></td><td data-l="What it does">It gives an opinion on any board, even a new one, and corrects itself with lessons</td><td data-l="It comes from">Chapter 15</td></tr></tbody></table>
+<h3>What is new, and what we are looking for</h3>
+<p>There was still a go-between: the exercise book. We are going to remove it. The network will advise search, search will do better than the network, and the network will learn from it. This is the principle of <strong>AlphaZero</strong>, the DeepMind program which, in 2017, taught itself chess, Go and shogi, the Japanese chess.</p>
+<p>We will judge the network in two ways, always <strong>without search</strong>, to find out what it knows by itself:</p>
+<ul><li><strong>the losses</strong>, in 1,000 games against a player who places their signs at random. The exercise book of chapter 14 lost 49 of them;</li>
+<li><strong>the exam</strong> of chapter 7: the 3,191 boards where a bad move is possible. A player who knows nothing finds about 40 perfect moves out of 100 there.</li></ul>
+<h3>What we are going to do</h3>
+<ol><li><strong>Bring together search, self-play and the network</strong>: the network takes the place of the exercise book, and plays against itself. We will see that it learns badly.</li>
+<li><strong>Give it a memory</strong>, so that it stops forgetting.</li>
+<li><strong>Vary the starts</strong>, so that it discovers what it never plays.</li></ol>
+
+<h2 id="brancher">The network takes the place of the exercise book</h2>
+<p>In chapter 14, the function <code>Play</code> played a whole game: at each turn, 200 trials advised by the exercise book, and we kept the shares found by search. It accepts any evaluator. So we give it the network:</p>
+<div class="src" data-go><pre><code>for _, lesson := range selfplay.Play(start, l.net, trials, daring, l.rng) {
+	lessons = append(lessons, evaluator.Translate(lesson))
+}</code></pre></div>
+<p><code>l.net</code> is the network, where the exercise book used to be. <code>start</code> is the starting situation, for now an empty sheet. Each move played gives a lesson, <code>lesson</code>, and we put all the lessons of the game into a list, <code>lessons</code>. <code>Translate</code> is a newcomer: let us see what it is for.</p>
+<h3>Translating a lesson for the network</h3>
+<p>The lesson that <code>Play</code> gives is written for the exercise book. It contains a board, a share for each free square, and the end of the game. The network does not read a board: it only knows lists of numbers, always of the same length. So we have to translate.</p>
+<p>For example, the crosses are in corners 1 and 9, the circle is in the center, and it is the circles' turn to play. Here is what the lesson becomes:</p>
+<table class="stack"><thead><tr><th></th><th>For the exercise book</th><th>For the network</th></tr></thead><tbody>
+<tr><td><b>The situation</b></td><td data-l="For the exercise book">The board</td><td data-l="For the network">The 27 answers of <a href="../chapitre15/">chapter 15</a>, ones and zeros: is this square mine, the other's, empty?</td></tr>
+<tr><td><b>The instinct</b></td><td data-l="For the exercise book">6 shares, one per free square</td><td data-l="For the network">9 shares, one per square. The three squares already taken get 0</td></tr>
+<tr><td><b>The value</b></td><td data-l="For the exercise book">The result of each player</td><td data-l="For the network">A single number: the result of the one whose turn it is, here the circles</td></tr></tbody></table>
+<p>This is all that <code>Translate</code> does. Here is its last part, where it fills in the lesson of the network:</p>
+<div class="src" data-go><pre><code>return neural.Lesson{
+	Inputs:  Inputs(lesson.State),
+	Allowed: allowed(moves),
+	Policy:  policy,
+	Value:   lesson.Values[lesson.State.CurrentActor()],
+}</code></pre></div>
+<p><code>Inputs</code> contains the 27 answers. <code>Allowed</code> says which squares are free, <code>moves</code> being the list of their numbers. <code>Policy</code> contains the 9 shares, and <code>Value</code> the result of the one whose turn it is, <code>CurrentActor</code>. This function has existed since chapter 15, in the file <code>evaluator.go</code>. It was already used to turn the pages of the exercise book into lessons, but the text had not introduced it.</p>
+<p>Once the game is over, we correct the network eight times with its lessons, then it plays the next game.</p>
+<h3>First try</h3>
+<p>Let us run the program of the chapter (the section <a href="#tester">Try it</a> explains how to do the same):</p>
+<div class="src"><pre><code>go run ./livre/chapitre17</code></pre></div>
+<table class="num"><thead><tr><th>Games played against itself</th><th>Losses, out of 1,000</th><th>Perfect moves, out of 100</th></tr></thead><tbody>
+<tr><td>0</td><td>577</td><td>33.9</td></tr><tr><td>100</td><td>270</td><td>55.0</td></tr><tr><td>500</td><td>191</td><td>59.1</td></tr><tr><td>1,000</td><td>74</td><td>70.8</td></tr><tr class="hot"><td>3,000</td><td>24</td><td>81.5</td></tr></tbody></table>
+<p>It makes progress. At the start, it lost more than one game out of two against someone who does not think. But compare with the pupil of chapter 16: with the lessons of the exercise book, it found 96 perfect moves out of 100. Here, after 3,000 games, it is at 81.5.</p>
+<p>And yet, the exercise book had also learned from a search of 200 trials per move. What is our network missing?</p>
+
+<h2 id="memoire">A memory</h2>
+<p>Remember the overly serious pupil of chapter 16. It learned one page thoroughly, then the next one, and forgot everything that came before. Our network makes the same mistake. After each game, it revises <strong>only that game</strong>: five to nine boards that look alike, and that all carry the same result. If the crosses won, it remembers that the crosses win. In the next game, it will remember something else.</p>
+<p>We know the remedy: shuffling. So we need to keep the lessons of past games, and draw a few of them at random for each revision:</p>
+<div class="src" data-go><pre><code>type Memory struct {
+	lessons []neural.Lesson
+	size    int // how many lessons it keeps, for example 5,000
+}</code></pre></div>
+<p>The memory keeps the last 5,000 lessons, which is several hundred games. When it is full, the oldest ones leave:</p>
+<div class="src" data-go><pre><code>m.lessons = append(m.lessons, lessons...)
+if extra := len(m.lessons) - m.size; extra &gt; 0 {
+	m.lessons = m.lessons[extra:]
+}</code></pre></div>
+<p>Why not keep everything? Because the first games were played by a network that knew nothing, and its lessons are no longer worth much. The exercise book of chapter 14 forgot little by little for the same reason. AlphaGo Zero, the DeepMind program that came before AlphaZero, did the same: it kept its last 500,000 games<sup><a href="#n1" id="r1">1</a></sup>.</p>
+<p>After each game, the network still corrects itself eight times, but each time with 32 lessons drawn at random from this memory. The result:</p>
+<table class="num"><thead><tr><th>After 3,000 games</th><th>Losses, out of 1,000</th><th>Perfect moves, out of 100</th></tr></thead><tbody>
+<tr><td>The last game only</td><td>24</td><td>81.5</td></tr><tr class="hot"><td>With the memory</td><td>0</td><td>86.2</td></tr></tbody></table>
+<p>Not a single loss left in 1,000 games. We could stop there. But the exam says something else: in front of the boards where one can go wrong, it still goes wrong one time out of seven.</p>
+
+<h2 id="departs">Going where we never go</h2>
+<p>How can anyone never lose, and go wrong so often? Because the exam asks questions that its games do not ask. The program counted the different boards on which the network had a move to play. There are 4,520 of them in tic-tac-toe. <strong>In 3,000 games, it met 1,694 of them.</strong></p>
+<p>This is the perverse effect of progress. The better it plays, the more it always plays the same games. It never sees a clumsy player, nor a position that has started badly. You know this flaw: someone who only negotiates with polite colleagues is lost the day the other side bangs on the table.</p>
+<p>The AlphaGo team had found the answer, as we saw in chapter 16: positions taken from very different games. Let us do the same, simply. <strong>Before each game, we place a few signs at random, from zero to seven</strong>, and the network carries on from there:</p>
+<div class="src" data-go><pre><code>for range rng.Intn(most + 1) {
+	moves := s.PossibleMoves()
+	next := moves[rng.Intn(len(moves))]
+	if next.Evaluate() != decision.Undecided {
+		break
+	}
+	s = next
+}</code></pre></div>
+<p><code>most</code> is the largest number of moves, here seven. If a move would end the game, we stop just before: there must be something left to decide. These random moves do not become lessons. The network does not learn to play badly, it learns to <strong>play well in a situation that has started badly</strong>.</p>
+<table class="num"><thead><tr><th>After 3,000 games</th><th>Boards met</th><th>Losses, out of 1,000</th><th>Perfect moves, out of 100</th></tr></thead><tbody>
+<tr><td>The last game only</td><td>1,797</td><td>24</td><td>81.5</td></tr><tr><td>With the memory</td><td>1,694</td><td>0</td><td>86.2</td></tr><tr class="hot"><td>With the memory and varied starts</td><td>3,030</td><td>1</td><td>96.9</td></tr></tbody></table>
+<p>The network met almost twice as many boards, and it finds 97 perfect moves out of 100. On the whole exam, the pupil of chapter 16 did not find more, with a teacher.</p>
+<p>The loss that remains is not a step back. Zero, one or three losses out of a thousand, depending on the initial randomness, is the same thing. It is the exam that makes the difference, and it makes it every time. With two other random draws, we get 96.8 and 96.7 with varied starts, against 89.5 and 87.4 with the memory alone.</p>
+<p class="keep">You do not get good by replaying your best games. You get good by facing what you would not have chosen.</p>
+<p>With 30 trials of search before each move, it goes up to 99.3. Instinct proposes, search checks, and almost all the mistakes are gone.</p>
+
+<h2 id="trouve">What it found all by itself</h2>
+<p>Let us ask it a question that has already trapped our program. The crosses have taken a corner, and it is the circles' turn to play. <strong>Only one square saves them: the center.</strong></p>
+<p>In <a href="../chapitre14/">chapter 14</a>, we had eight exercise books filled in, each by different games. In one of them, the program had tried the center once, lost that game, and never gone back to it. It had ended up believing that the crosses always win.</p>
+<p>And our network? Here is its opinion before playing a single game, then after 3,000:</p>
+<figure><svg id="coinf" class="fig" viewBox="0 0 720 268" role="img" aria-label="The crosses are in corner 1. Before learning, the network gives 16% to the center, and from 5 to 19% to the other squares. After 3,000 games against itself, it gives 84% to the center."></svg>
+<figcaption>The circles' turn to play. In yellow, the only move that does not lose.</figcaption></figure>
+<p>From 16% to 84%. There is no tic-tac-toe strategy in our program, only the rules. There is no exercise book any more either, nor any advice written by hand. <strong>It found it.</strong></p>
+<p>Let us be honest about what is still imperfect. Its value is less reliable than its instinct. On this same board, it gives 0.64 to the crosses, whereas between perfect players it is a draw, 0.50. It knows better what to play than how to predict the way it will end. This is rather logical: the instinct learns from a search of 200 trials, and the value, from a single end of game.</p>
+<h3>What we have just built</h3>
+<p>A network advises search, search corrects the network, and the program has no other opponent than itself. <strong>This is the loop of AlphaZero.</strong> Only the varied starts are not part of it: they are our shortcut, because we play little. We played 3,000 games of tic-tac-toe. To learn chess, AlphaZero played 44 million<sup><a href="#n2" id="r2">2</a></sup>.</p>
+<p>And in this loop, almost nothing is about tic-tac-toe. There are the rules of the game, and the translation between the board and the network, and that is all. Change these two parts, and the same program can learn something else. We are going to need it.</p>
+
+<h2>Let go of the saddle yourself</h2>
+<p>Here is the same program, in the page. The network knows nothing. Make it play against itself, watch its curve, then play against it. It plays <strong>without search</strong>: it takes the square it prefers. To go fast, it learns here with only 100 trials per move.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><div id="jeu" class="jeu" style="width:clamp(150px,34vw,270px);margin:auto"></div>
+<div class="ctl" style="margin-top:8px;justify-content:center"><button id="moi" type="button">I start</button><button id="lui" type="button">It starts</button></div>
+<p id="etat" class="say" style="margin:10px 0 0!important;min-height:2.8em;text-align:center" aria-live="polite"></p></div>
+<div><div class="ctl" style="margin-top:0"><button type="button" class="main" data-n="100">100 games</button><button type="button" class="main" data-n="500">500</button><button type="button" class="main" data-n="1000">1,000</button><button id="raz" type="button">New network</button></div>
+<div class="ctl" style="margin-top:4px"><label><input type="checkbox" id="mem" checked> Memory</label><label><input type="checkbox" id="var" checked> Varied starts</label></div>
+<svg id="courbe" viewBox="0 0 440 190" style="display:block;width:100%;max-width:390px;height:auto" role="img" aria-label="The perfect moves in the exam, as the games add up"></svg>
+<table class="num" style="margin:4px 0 0!important"><tbody id="bilan"></tbody></table></div></div>
+<figcaption>In the empty squares, the advice of the network. In pink, its curve. In gray, those of the previous networks.</figcaption></figure>
+<p>Three things to try:</p>
+<ul><li>beat the network that knows nothing, then start again after 1,000 games;</li>
+<li>untick the varied starts, then run 1,000 games. The gray curve of the previous network lets you compare;</li>
+<li>untick the memory too, and watch the curve hesitate.</li></ul>
+
+<h2 id="suite">Toward chapter 18: when nobody has to lose</h2>
+<p>Part VII ends here. So does tic-tac-toe, or almost. It served as our training ground, because we could check every move there. It has done its job.</p>
+<p>For there is one thing that tic-tac-toe will never teach us. Look at this line, written in chapter 15, when the network gives the value of each player:</p>
+<div class="src"><pre><code>map[decision.ActorID]float64{me: value, 3 - me: 1 - value}</code></pre></div>
+<p>It says: <strong>what I win, the other loses</strong>. In tic-tac-toe, this is true. A game of this kind is called a <strong>zero-sum</strong> game. But in front of a bike at €1,000? If the deal is made at €900, you have a bike, and the seller has their money: each of you leaves happy. If you fall out, you have no bike, and they still have theirs. <strong>Both can win, and both can lose.</strong></p>
+<p>Our program does not know how to think this yet. It is time to go back to what brought us here: negotiating. And first, as with tic-tac-toe, we will look for what two perfect negotiators would do. It will be chapter 18, and the beginning of part VIII.</p>
+
+<h2 id="tester">Try it</h2>
+<h3>Running the program</h3>
+<p>You need <a href="https://git-scm.com/">Git</a> and <a href="https://go.dev/dl/">Go</a> 1.26 or later. If you already have the project, run <code>git pull</code> in its folder, then the last line:</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre17</code></pre></div>
+<p>The three networks learn at the same time. It takes less than a minute. In the project, the program and its comments are in French; here, they are translated:</p>
+<div class="src out"><pre><code>Three networks play against themselves.
+
+1. The last game only, from the empty sheet:
+  games    boards    losses    exam  with 30 trials
+      0         0       577    33.9           80.1
+    100       320       270    55.0           79.4
+    500       823       191    59.1           83.0
+   1000      1180        74    70.8           88.2
+   3000      1797        24    81.5           93.5
+
+2. With a memory of 5,000 lessons:
+  games    boards    losses    exam  with 30 trials
+      0         0       577    33.9           80.1
+    100       305       203    52.5           84.0
+    500       698        46    67.0           87.9
+   1000      1055        25    75.8           91.7
+   3000      1694         0    86.2           96.2
+
+3. With the memory, and varied starts:
+  games    boards    losses    exam  with 30 trials
+      0         0       577    33.9           80.1
+    100       294       275    55.3           89.0
+    500      1161        33    80.4           96.5
+   1000      1813         7    90.7           98.2
+   3000      3030         1    96.9           99.3
+
+The crosses have taken corner 1. The third network, before:
+square       2    3    4    5    6    7    8    9
+instinct   19%   5%  10%  16%  15%  11%  17%   6%
+value     crosses 0.31, circles 0.69
+After 3,000 games:
+square       2    3    4    5    6    7    8    9
+instinct    1%   2%   1%  84%   1%   7%   1%   4%
+value     crosses 0.64, circles 0.36
+And the trap of chapter 13:
+square       2    3    4    6    7    8
+instinct   33%   6%  21%  15%  13%  12%
+value     crosses 0.40, circles 0.60</code></pre></div>
+<details><summary>The memory and the starts, <code>learner.go</code></summary><div class="src"><pre><code>package main
+
+import (
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre15/neural"
+)
+
+// Memory keeps the latest lessons. When it is full, the oldest ones leave.
+type Memory struct {
+	lessons []neural.Lesson
+	size    int // how many lessons it keeps, for example 5,000
+}
+
+// Add puts new lessons away.
+func (m *Memory) Add(lessons []neural.Lesson) {
+	m.lessons = append(m.lessons, lessons...)
+	if extra := len(m.lessons) - m.size; extra &gt; 0 {
+		m.lessons = m.lessons[extra:]
+	}
+}
+
+// Draw picks lessons at random. The same one can come out twice.
+func (m *Memory) Draw(n int, rng *rand.Rand) []neural.Lesson {
+	some := make([]neural.Lesson, n)
+	for i := range some {
+		some[i] = m.lessons[rng.Intn(len(m.lessons))]
+	}
+	return some
+}
+
+// Opening plays a few moves at random, from 0 to most, and returns the situation reached.
+// It stops before a move that would end the game.
+func Opening(s decision.State, most int, rng *rand.Rand) decision.State {
+	for range rng.Intn(most + 1) {
+		moves := s.PossibleMoves()
+		next := moves[rng.Intn(len(moves))]
+		if next.Evaluate() != decision.Undecided {
+			break
+		}
+		s = next
+	}
+	return s
+}</code></pre></div></details>
+<details><summary>The main program, <code>main.go</code></summary><div class="src"><pre><code>// The program of chapter 17: a neural network learns tic-tac-toe by playing against
+// itself, without any teacher. This is AlphaZero, on a small scale.
+package main
+
+import (
+	"fmt"
+	"math/rand"
+	"sync"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre14/selfplay"
+	"github.com/owulveryck/alphazego/livre/chapitre15/evaluator"
+	"github.com/owulveryck/alphazego/livre/chapitre15/neural"
+)
+
+const (
+	trials = 200  // the trials before each move
+	daring = 0.25 // the share of chance mixed into the first instinct
+	steps  = 8    // the corrections after each game
+	batch  = 32   // the lessons shown before each correction
+	rate   = 0.1  // the size of a correction
+)
+
+// Method is a way of learning.
+type Method struct {
+	Name    string
+	Memory  int // how many lessons we keep; 0 for the last game only
+	Opening int // how many random moves before starting, at most
+}
+
+// Learner is a network that plays against itself, and learns from its games.
+type Learner struct {
+	net    *evaluator.Net
+	method Method
+	memory Memory
+	seen   map[string]bool // the boards where it has played
+	rng    *rand.Rand
+}
+
+// NewLearner returns a network that knows nothing. The same seed gives the same network.
+func NewLearner(method Method, seed int64) *Learner {
+	rng := rand.New(rand.NewSource(seed))
+	return &amp;Learner{
+		net:    evaluator.New(64, rng),
+		method: method,
+		memory: Memory{size: method.Memory},
+		seen:   map[string]bool{},
+		rng:    rng,
+	}
+}
+
+// Round plays one game, then corrects the network.
+func (l *Learner) Round() {
+	start := Opening(tictactoe.NewBoard(), l.method.Opening, l.rng)
+	var lessons []neural.Lesson
+	for _, lesson := range selfplay.Play(start, l.net, trials, daring, l.rng) {
+		lessons = append(lessons, evaluator.Translate(lesson))
+		l.seen[lesson.State.ID()] = true
+	}
+	l.memory.Add(lessons)
+	for range steps {
+		if l.method.Memory &gt; 0 {
+			lessons = l.memory.Draw(batch, l.rng)
+		}
+		l.net.Network.Learn(lessons, rate)
+	}
+}
+
+// Report returns four measurements: the boards where it has played, the losses in 1,000
+// games against chance, and the perfect moves out of 100 in the exam, without search and
+// then with 30 trials.
+func (l *Learner) Report(exam []selfplay.Position) string {
+	return fmt.Sprintf("%8d  %8d  %6.1f  %13.1f",
+		len(l.seen),
+		selfplay.Losses(selfplay.Alone(l.net), 1),
+		selfplay.Grade(exam, selfplay.Alone(l.net)),
+		selfplay.Grade(exam, selfplay.Checked(l.net, 30)))
+}
+
+// Compare trains one network per method, at the same time, and shows their progress. It
+// returns the networks.
+func Compare(methods []Method, games []int, seed int64) []*evaluator.Net {
+	exam := selfplay.Exam(tictactoe.NewBoard())
+	nets, reports := make([]*evaluator.Net, len(methods)), make([]string, len(methods))
+	var wg sync.WaitGroup
+	for i, method := range methods {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			l, played := NewLearner(method, seed), 0
+			for _, n := range games {
+				for ; played &lt; n; played++ {
+					l.Round()
+				}
+				reports[i] += fmt.Sprintf("%7d  %s\n", n, l.Report(exam))
+			}
+			nets[i] = l.net
+		}()
+	}
+	wg.Wait()
+	for i, method := range methods {
+		fmt.Printf("\n%s\n  games    boards    losses    exam  with 30 trials\n%s", method.Name, reports[i])
+	}
+	return nets
+}
+
+// Show shows what the network thinks of a board.
+func Show(net *evaluator.Net, b tictactoe.Board) {
+	policy, values := net.Evaluate(b)
+	fmt.Print("square   ")
+	for _, cell := range b.Moves() {
+		fmt.Printf("%5d", cell+1)
+	}
+	fmt.Print("\ninstinct ")
+	for _, part := range policy {
+		fmt.Printf("%4.0f%%", 100*part)
+	}
+	fmt.Printf("\nvalue     crosses %.2f, circles %.2f\n", values[1], values[2])
+}
+
+func main() {
+	methods := []Method{
+		{"1. The last game only, from the empty sheet:", 0, 0},
+		{"2. With a memory of 5,000 lessons:", 5000, 0},
+		{"3. With the memory, and varied starts:", 5000, 7},
+	}
+	fmt.Println("Three networks play against themselves.")
+	nets := Compare(methods, []int{0, 100, 500, 1000, 3000}, 1)
+
+	corner := tictactoe.NewBoard().Play(0)
+	fmt.Println("\nThe crosses have taken corner 1. The third network, before:")
+	Show(NewLearner(methods[2], 1).net, corner)
+	fmt.Println("After 3,000 games:")
+	Show(nets[2], corner)
+	fmt.Println("And the trap of chapter 13:")
+	Show(nets[2], tictactoe.NewBoard().Play(0).Play(4).Play(8))
+}</code></pre></div></details>
+<h3>Guess, then check</h3>
+<p>Change a number in <code>main.go</code>, run again, and compare the grades after 3,000 games:</p>
+<table class="stack"><thead><tr><th>The question</th><th>What to change</th><th>The answer</th></tr></thead><tbody>
+<tr><td>What if search only made 20 trials?</td><td><code>trials = 20</code></td><td>The teacher becomes bad. Without memory, the network still loses 373 games out of 1,000. With the memory and varied starts, it holds up better: 88.4 in the exam instead of 96.9.</td></tr>
+<tr><td>And without any boldness?</td><td><code>daring = 0</code></td><td>The first network gives up good moves too quickly, like some exercise books of chapter 14: it loses 298 games out of 1,000. The third one hardly suffers from it, 95.6: the random starts stand in for boldness.</td></tr>
+<tr><td>And with a memory ten times shorter?</td><td>Replace both <code>5000</code> with <code>500</code>, in <code>methods</code></td><td>It is a little less good: 94.5 for the third network.</td></tr>
+<tr><td>And with three random signs at most, instead of seven?</td><td>The <code>7</code>, at the end of the third line of <code>methods</code></td><td>93.3: this is better than always starting from the empty sheet, 86.2, but it misses the strange ends of games.</td></tr></tbody></table>
+<h3>To read in the documentation</h3>
+<ul><li><a href="../../tutorials/apprendre-seul.html">A network learns tic-tac-toe on its own</a>, the tutorial of the real project</li><li><a href="../../explanation/auto-jeu.html">Self-play</a>, with the same measurements on more games</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay"><code>selfplay</code></a>, the memory and the varied starts of the real project</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">D. Silver et al., <a href="https://discovery.ucl.ac.uk/id/eprint/10045895/1/agz_unformatted_nature.pdf">Mastering the game of Go without human knowledge</a>, <em>Nature</em> 550, 2017, in the methods: the lessons are drawn at random from "the most recent 500,000 games of self-play". <a href="#r1" aria-label="Back to the text, note 1">Back</a></li>
+<li id="n2">D. Silver et al., <a href="https://arxiv.org/abs/1712.01815">Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm</a>, 2017, table S3. <a href="#r2" aria-label="Back to the text, note 2">Back</a></li>
+</ol>
+<nav class="suite" aria-label="Nearby pages"><p>Previous<br><a href="../chapitre16/">Chapter 16. Learning is not memorizing</a></p><p>Next<br><a href="../partie8/">Part VIII: Negotiating</a></p></nav>
+<p class="licence">Text and figures: Olivier Wulveryck, under the <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.en">Creative Commons BY-SA 4.0</a> license. Programs: <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a> license.</p>
+</main><script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('en-US'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+// le réseau du chapitre 15 : 27 entrées, H neurones, 9 notes et une valeur
+const alea=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*Math.random())};
+const Reseau=(H=64)=>({H,a:Float64Array.from({length:H*28},(_,i)=>i%28==27?0:alea()*Math.sqrt(2/27)),b:Float64Array.from({length:10*(H+1)},(_,i)=>i%(H+1)==H?0:alea()/Math.sqrt(H))});
+// les 9 entrées qui valent 1, parmi 27
+const entrees=c=>{const t=turn(c);return c.map((x,i)=>x==t?i:x?9+i:18+i)};
+const pense=(R,e,c)=>{const{H,a,b}=R,s=new Float64Array(H),o=new Float64Array(10);for(let h=0;h<H;h++){const d=h*28;let x=a[d+27];for(let k=0;k<9;k++)x+=a[d+e[k]];if(x>0){s[h]=x}}
+for(let j=0;j<10;j++){if(j<9&&c[j])continue;const d=j*(H+1);let x=b[d+H];for(let h=0;h<H;h++)x+=b[d+h]*s[h];o[j]=x}
+let top=-1e9,z=0;for(let j=0;j<9;j++)if(!c[j]&&o[j]>top)top=o[j];for(let j=0;j<9;j++){o[j]=c[j]?0:Math.exp(o[j]-top);z+=o[j]}for(let j=0;j<9;j++)o[j]/=z;o[9]=1/(1+Math.exp(-o[9]));return[o,s]};
+// une correction, sur un paquet de leçons {c, e, p (9 parts), v (pour celui qui joue)}
+const corrige=(R,L,pas=.1)=>{const{H,a,b}=R,ga=new Float64Array(a.length),gb=new Float64Array(b.length),r=pas/L.length;for(const{c,e,p,v}of L){const[o,s]=pense(R,e,c),f=new Float64Array(H);
+for(let j=0;j<10;j++){const q=j<9?o[j]-p[j]:o[9]-v;if(!q)continue;const d=j*(H+1);gb[d+H]+=q;for(let h=0;h<H;h++)if(s[h]){f[h]+=q*b[d+h];gb[d+h]+=q*s[h]}}
+for(let h=0;h<H;h++)if(f[h]){const d=h*28;ga[d+27]+=f[h];for(let k=0;k<9;k++)ga[d+e[k]]+=f[h]}}
+for(let i=0;i<a.length;i++)a[i]-=r*ga[i];for(let i=0;i<b.length;i++)b[i]-=r*gb[i]};
+const prefere=(c,o)=>{let b=-1;for(let i=0;i<9;i++)if(!c[i]&&(b<0||o[i]>o[b]))b=i;return b};
+// l'arbitre du chapitre 7 : 1 pour les croix, -1 pour les ronds
+const VAL={},val=c=>{const k=c.join('');if(k in VAL)return VAL[k];const m=moves(c);return VAL[k]=m.length?Math[turn(c)==1?'max':'min'](...m.map(i=>val(play(c,i)))):[0,1,-1][winner(c)]};
+val(Array(9).fill(0));
+const EXAM=Object.keys(VAL).map(k=>[...k].map(Number)).filter(c=>moves(c).some(i=>val(play(c,i))!=val(c))).map(c=>({c,k:c.join(''),e:entrees(c),bon:c.map((x,i)=>!x&&val(play(c,i))==val(c))}));
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+const pc=x=>Math.round(100*x)+'%',un=x=>x.toFixed(1);
+// en haut : de moins en moins de défaites
+{let s=`<path d="M0 224h1200v16H0z" fill="${PL}"/>`;[[0,577],[100,275],[500,33],[1000,7],[3000,1]].forEach(([g,d],i)=>{const x=66+i*222,h=Math.max(4,d/577*116),w=150;s+=`<rect x="${x}" y="${178-h}" width="${w}" height="${h}" rx="6" fill="${RO}"/>`+gab(x,168-h,nb(d),38,800)+(i?'':gab(x+74,168-h,'losses',20))+gab(x,208,g?nb(g)+' games':'before',22)});$('haut').innerHTML=s}
+// le coin, avant et après
+{const c=from('X........'),t=p=>c.map((x,i)=>x?null:[p[i-1]+'%']),hi=[,,,,'#ffd02e'],ink=Array(9).fill(PL);
+$('coinf').innerHTML=[[[19,5,10,16,15,11,17,6],'Before learning'],[[1,2,1,84,1,7,1,4],'After 3,000 games']].map(([p,n],k)=>plate(84+k*330,40,214,c,{txt:t(p),fs:22,ink,hi})+T(191+k*330,26,n,mid)).join('')}
+// la recherche du chapitre 13, conseillée par le réseau. La valeur est celle des croix
+const cherche=(R,c,t,ose)=>{const N=(c,p,up)=>({c,p,up,v:0,w:0,who:3-turn(c),f:null}),r=N(c,0,null);
+for(let j=0;j<t;j++){let n=r;while(n.f&&n.f.length){const q=1.5*Math.sqrt(n.v);let b=null,top=-1;for(const k of n.f){const u=(k.v?k.w/k.v:0)+q*k.p/(1+k.v);if(u>top){top=u;b=k}}n=b}
+let x;if(n.f||over(n.c)){n.f=[];x=[.5,1,0][winner(n.c)]}else{const[o]=pense(R,entrees(n.c),n.c),m=moves(n.c);let p=m.map(i=>o[i]);if(n==r&&ose){const z=p.map(()=>-Math.log(1-Math.random())),s=z.reduce((a,b)=>a+b);p=p.map((a,i)=>.75*a+.25*z[i]/s)}n.f=m.map((i,q)=>N(play(n.c,i),p[q],n));x=turn(n.c)==1?o[9]:1-o[9]}
+for(;n;n=n.up){n.v++;n.w+=n.who==1?x:1-x}}
+const s=r.f.reduce((a,k)=>a+k.v,0);return r.f.map(k=>k.v/s)};
+const Eleve=(mem,vary)=>({R:Reseau(),mem,vary,L:[],n:0,pts:[]});
+const manche=E=>{let c=Array(9).fill(0);if(E.vary)for(let k=Math.random()*8|0;k>0;k--){const m=moves(c),d=play(c,m[Math.random()*m.length|0]);if(over(d))break;c=d}
+const g=[];while(!over(c)){const m=moves(c),s=cherche(E.R,c,100,true),p=Array(9).fill(0);m.forEach((i,k)=>p[i]=s[k]);g.push({c,e:entrees(c),p});let x=Math.random(),i=0;while(i<s.length-1&&(x-=s[i])>=0)i++;c=play(c,m[i])}
+const w=winner(c);for(const l of g)l.v=w?+(w==turn(l.c)):.5;E.L.push(...g);if(E.L.length>5000)E.L.splice(0,E.L.length-5000);for(let k=0;k<8;k++)corrige(E.R,E.mem?Array.from({length:32},()=>E.L[Math.random()*E.L.length|0]):g);E.n++};
+const seul=(R,c)=>prefere(c,pense(R,entrees(c),c)[0]);
+const examen=R=>EXAM.reduce((a,x)=>a+x.bon[prefere(x.c,pense(R,x.e,x.c)[0])],0)/EXAM.length*100;
+const defaites=R=>{let d=0;for(let g=0;g<1000;g++){const moi=1+g%2;let c=Array(9).fill(0);while(!over(c)){const m=moves(c);c=play(c,turn(c)==moi?seul(R,c):m[Math.random()*m.length|0])}d+=winner(c)==3-moi}return d};
+const DEPART=null,note=examen,Moteur=(mem,vary,n)=>{const E=Eleve(mem,vary);for(let i=0;i<n;i++)manche(E);return[examen(E.R),defaites(E.R)]};
+{let E,vieux=[],c,moi=1,reste=0,B;const mesure=()=>{B=[examen(E.R),defaites(E.R)];E.pts.push([E.n,B[0]])};
+const courbe=()=>{const X=Math.max(1000,...[E,...vieux].map(e=>e.n)),x=n=>44+n/X*380,y=v=>160-(v-30)/70*140,P=(e,f,w)=>`<path d="M${e.pts.map(([n,v])=>x(n).toFixed(1)+' '+y(v).toFixed(1)).join('L')}" fill="none" stroke="${f}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`,t=(a,b,s,m='end')=>`<text x="${a}" y="${b}" text-anchor="${m}" fill="currentColor" font-family="Gabarito,sans-serif" font-weight="600" font-size="14">${s}</text>`;
+$('courbe').innerHTML=[40,60,80,100].map(v=>`<path d="M44 ${y(v)}H424" stroke="currentColor" opacity=".18"/>`+t(36,y(v)+5,v)).join('')+t(44,182,'0','start')+t(424,182,nb(X)+' games')+vieux.map(e=>P(e,'var(--mute)',2)).join('')+P(E,'var(--rose)',4)+`<circle cx="${x(E.n)}" cy="${y(B[0])}" r="5" fill="var(--rose)"/>`};
+const show=()=>{const[o]=pense(E.R,entrees(c),c),w=winner(c);grid($('jeu'),c,i=>`<span style="font:600 17px var(--title);opacity:.85">${pc(o[i])}</span>`,joue,reste||turn(c)!=moi);courbe();
+$('bilan').innerHTML=[['Perfect moves in the exam',un(B[0])+' out of 100'],['Losses against chance',nb(B[1])+' out of 1,000']].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+$('etat').textContent=reste?`It is playing against itself. ${nb(reste)} more game${reste==1?'':'s'} to go.`:over(c)?(w?w==moi?'You won.':'The network won.':'Draw.'):`Your turn, with the ${moi==1?'crosses':'circles'}.`;
+document.querySelectorAll('#sim button[data-n],#raz,#moi,#lui,#mem,#var').forEach(b=>b.disabled=!!reste)};
+const repond=()=>{if(!over(c)&&turn(c)!=moi)c=play(c,seul(E.R,c))},joue=i=>{c=play(c,i);repond();show()},neuf=q=>{moi=q;c=Array(9).fill(0);repond();show()};
+const autre=()=>{if(E?.n)vieux=[E,...vieux].slice(0,3).map(e=>({n:e.n,pts:e.pts}));E=Eleve($('mem').checked,$('var').checked);mesure();neuf(moi)};
+const tour=()=>{const f=performance.now()+50;while(reste&&performance.now()<f){manche(E);reste--;if(E.n%50==0)mesure()}if(reste){show();setTimeout(tour)}else neuf(moi)};
+for(const b of document.querySelectorAll('#sim [data-n]'))b.onclick=()=>{reste=+b.dataset.n;tour()};
+$('moi').onclick=()=>neuf(1);$('lui').onclick=()=>neuf(2);$('raz').onclick=autre;$('mem').onchange=autre;$('var').onchange=autre;autre()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',()=>{getSelection().selectAllChildren(e);b.textContent='Selected'});c.append(b)}
+}
+</script></body></html>

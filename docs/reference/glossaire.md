@@ -212,7 +212,7 @@ Un petit groupe d'exemples appris ensemble. En anglais, *batch*. **Par exemple**
 
 ### Mémoire
 
-Les dernières situations rencontrées, où l'on pioche pour réviser. En anglais, *replay buffer*. **Par exemple**, les 5 000 dernières au morpion. Sans elle, le réseau oublie les anciennes parties en apprenant la dernière. Dans le code : [`selfplay.Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory).
+Les dernières situations rencontrées, où l'on pioche pour réviser. En anglais, *replay buffer*. **Par exemple**, les 5 000 dernières au morpion. Sans elle, le réseau oublie les anciennes parties en apprenant la dernière. [Le chapitre 17 du livre](../livre/chapitre17/index.html#memoire). Dans le code : [`selfplay.Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory).
 
 ### Généraliser
 
@@ -286,7 +286,7 @@ La règle inventée qui fait répondre le vendeur simulé : quel prix il demande
 
 ### Somme nulle
 
-Ce que l'un gagne, l'autre le perd. **Par exemple**, le morpion. Une négociation n'est pas à somme nulle : un échec peut faire perdre les deux. [Wikipédia](https://fr.wikipedia.org/wiki/Jeu_%C3%A0_somme_nulle).
+Ce que l'un gagne, l'autre le perd. **Par exemple**, le morpion. Une négociation n'est pas à somme nulle : un échec peut faire perdre les deux. [Le chapitre 17 du livre](../livre/chapitre17/index.html#suite), [Wikipédia](https://fr.wikipedia.org/wiki/Jeu_%C3%A0_somme_nulle).
 
 ### Information parfaite
 

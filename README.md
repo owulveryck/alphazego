@@ -181,14 +181,15 @@ livre/                             Les programmes du livre, un dossier par chapi
 ├── chapitre13/                    Le moteur écoute un instinct pour choisir où chercher (PUCT), puis vérifie
 ├── chapitre14/                    Le programme joue contre lui-même, et remplit un cahier de ce qu'il apprend
 ├── chapitre15/                    Un neurone estime des vélos, puis un réseau de neurones remplace le cahier
-└── chapitre16/                    Le réseau apprend le cahier, puis le dépasse sur des plateaux nouveaux
+├── chapitre16/                    Le réseau apprend le cahier, puis le dépasse sur des plateaux nouveaux
+└── chapitre17/                    Le réseau apprend seul, en jouant contre lui-même : AlphaZero, en petit
 ```
 
 ## Documentation
 
 **[Lire la documentation sur le web](https://owulveryck.github.io/alphazego/)**, ou [en anglais](https://owulveryck.github.io/alphazego/en/). GitHub reconstruit ce site à chaque fusion sur `main`, à partir du dossier `docs/`.
 
-**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et seize chapitres et la conclusion sont à lire.
+**[Lire le livre](docs/livre/README.md)**, « Décider : du joueur au négociateur » : le même chemin, raconté depuis le début. Il est en cours d'écriture, et dix-sept chapitres et la conclusion sont à lire.
 
 Pour commencer :
 
