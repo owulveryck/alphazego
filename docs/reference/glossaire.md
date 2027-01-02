@@ -135,7 +135,7 @@ Un test des règles d'un jeu, venu des programmes d'échecs : on compte toutes l
 
 ### Réseau de neurones
 
-Une grande formule, faite de milliers de petites additions et multiplications, dont on règle les nombres pour qu'elle donne les bonnes réponses. **Par exemple**, celui du morpion reçoit 27 nombres qui décrivent le plateau, et donne une chance à chacune des 9 cases. [Celui du projet](../explanation/reseau-et-gradients.md), [Wikipédia](https://fr.wikipedia.org/wiki/R%C3%A9seau_de_neurones_artificiels). Dans le code : [`neural.Network`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network).
+Une grande formule, faite de milliers de petites additions et multiplications, dont on règle les nombres pour qu'elle donne les bonnes réponses. **Par exemple**, celui du morpion reçoit 27 nombres qui décrivent le plateau, et donne une chance à chacune des 9 cases. [Le chapitre 15 du livre](../livre/chapitre15/index.html), qui en construit un pas à pas, [celui du projet](../explanation/reseau-et-gradients.md), [Wikipédia](https://fr.wikipedia.org/wiki/R%C3%A9seau_de_neurones_artificiels). Dans le code : [`neural.Network`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network).
 
 ### Policy
 
@@ -197,7 +197,7 @@ La note d'erreur du réseau sur un exemple : 0 serait parfait. En anglais, *loss
 
 ### Gradient
 
-Pour chaque poids, le sens dans lequel la perte augmente. Il suffit d'aller dans l'autre sens, par petits pas, comme on descend une colline dans le brouillard en sentant la pente sous ses pieds. [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_du_gradient). Dans le code : [`neural.Network.Train`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Train).
+Pour chaque poids, le sens dans lequel la perte augmente. Il suffit d'aller dans l'autre sens, par petits pas, comme on descend une colline dans le brouillard en sentant la pente sous ses pieds. [Le chapitre 15 du livre](../livre/chapitre15/index.html), [Wikipédia](https://fr.wikipedia.org/wiki/Algorithme_du_gradient). Dans le code : [`neural.Network.Train`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Train).
 
 ### Rétropropagation
 
