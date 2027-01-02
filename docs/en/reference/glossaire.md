@@ -212,7 +212,7 @@ A small group of examples learned together. **For example**, 32 situations drawn
 
 ### Memory
 
-The last situations met, from which the network picks some to revise. Also called a *replay buffer*. **For example**, the last 5,000 in tic-tac-toe. Without it, the network forgets the old games while learning the last one. In the code: [`selfplay.Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory).
+The last situations met, from which the network picks some to revise. Also called a *replay buffer*. **For example**, the last 5,000 in tic-tac-toe. Without it, the network forgets the old games while learning the last one. [Chapter 17 of the book](../livre/chapitre17/index.html#memoire). In the code: [`selfplay.Memory`](https://pkg.go.dev/github.com/owulveryck/alphazego/selfplay#Memory).
 
 ### Generalizing
 
@@ -286,7 +286,7 @@ The invented rule that makes the simulated seller answer: which price they ask, 
 
 ### Zero-sum
 
-What one wins, the other loses. **For example**, tic-tac-toe. A negotiation is not zero-sum: a failure can make both lose. [Wikipedia](https://en.wikipedia.org/wiki/Zero-sum_game).
+What one wins, the other loses. **For example**, tic-tac-toe. A negotiation is not zero-sum: a failure can make both lose. [Chapter 17 of the book](../livre/chapitre17/index.html#suite), [Wikipedia](https://en.wikipedia.org/wiki/Zero-sum_game).
 
 ### Perfect information
 

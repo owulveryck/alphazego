@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and sixteen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html), [chapter 14, "Playing against oneself"](chapitre14/index.html), [chapter 15, "A neural network, without a library"](chapitre15/index.html), and [chapter 16, "Learning is not memorizing"](chapitre16/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and seventeen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html), [chapter 14, "Playing against oneself"](chapitre14/index.html), [chapter 15, "A neural network, without a library"](chapitre15/index.html), [chapter 16, "Learning is not memorizing"](chapitre16/index.html), and [chapter 17, "Without a teacher"](chapitre17/index.html).
 
 ## The idea
 
@@ -254,13 +254,15 @@ What matters is the distance, the smallest number of moves to solve the puzzle. 
 
 ### Chapter 17. Without a teacher
 
+[Read the draft of the chapter](chapitre17/index.html)
+
 **In this chapter, we will see how** to bring together the search, the network and self-play. The mixture does not take on its own. A network forgets what it has not seen again, so it needs a [memory](../reference/glossaire.md#memory) of recent games. And it only discovers what it plays, so the starting positions have to vary.
 
-**At the end of the chapter, you will have** a complete AlphaZero for tic-tac-toe. At first, it loses 740 games out of 1,000 against a player who plays at random. About ten seconds later, it no longer loses any, and nobody has shown it a single good move.
+**At the end of the chapter, you will have** a complete AlphaZero for tic-tac-toe. At first, it loses 577 games out of 1,000 against a player who plays at random. After 3,000 games against itself, it loses only one, and nobody has shown it a single good move.
 
 **Toward chapter 18.** Tic-tac-toe has done its job. But it is [zero-sum](../reference/glossaire.md#zero-sum): what one side wins, the other loses. In a negotiation, both can win, and both can lose everything. Let's go back to the €1,000 of chapter 11.
 
-*Material: [a network learns tic-tac-toe on its own](../tutorials/apprendre-seul.md), [self-play](../explanation/auto-jeu.md#varying-the-starting-positions).*
+*Material: [a network learns tic-tac-toe on its own](../tutorials/apprendre-seul.md), [self-play](../explanation/auto-jeu.md#varying-the-starting-positions). The program is in `livre/chapitre17`.*
 
 ## Part VIII: Negotiating
 

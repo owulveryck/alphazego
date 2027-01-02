@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et seize chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html), [le chapitre 14, « Jouer contre soi-même »](chapitre14/index.html), [le chapitre 15, « Un réseau de neurones, sans bibliothèque »](chapitre15/index.html), et [le chapitre 16, « Apprendre n'est pas retenir »](chapitre16/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et dix-sept chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html), [le chapitre 14, « Jouer contre soi-même »](chapitre14/index.html), [le chapitre 15, « Un réseau de neurones, sans bibliothèque »](chapitre15/index.html), [le chapitre 16, « Apprendre n'est pas retenir »](chapitre16/index.html), et [le chapitre 17, « Sans professeur »](chapitre17/index.html).
 
 ## L'idée
 
@@ -254,13 +254,15 @@ Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzz
 
 ### Chapitre 17. Sans professeur
 
+[Lire le brouillon du chapitre](chapitre17/index.html)
+
 **Dans ce chapitre, nous allons voir comment** réunir la recherche, le réseau et l'auto-jeu. Le mélange ne prend pas tout seul. Un réseau oublie ce qu'il n'a pas revu, il lui faut donc une [mémoire](../reference/glossaire.md#mémoire) des parties récentes. Et il ne découvre que ce qu'il joue, il faut donc varier les positions de départ.
 
-**À la fin du chapitre, vous aurez** un AlphaZero complet pour le morpion. Au départ, il perd 740 parties sur 1 000 contre un joueur qui joue au hasard. Une dizaine de secondes plus tard, il n'en perd plus aucune, et personne ne lui a montré un seul bon coup.
+**À la fin du chapitre, vous aurez** un AlphaZero complet pour le morpion. Au départ, il perd 577 parties sur 1 000 contre un joueur qui joue au hasard. Après 3 000 parties contre lui-même, il n'en perd plus qu'une, et personne ne lui a montré un seul bon coup.
 
 **Vers le chapitre 18.** Le morpion a rempli son rôle. Mais il est à [somme nulle](../reference/glossaire.md#somme-nulle) : ce que l'un gagne, l'autre le perd. Dans une négociation, les deux peuvent gagner, et les deux peuvent tout perdre. Revenons aux 1 000 € du chapitre 11.
 
-*Matière : [un réseau apprend le morpion seul](../tutorials/apprendre-seul.md), [l'auto-jeu](../explanation/auto-jeu.md#varier-les-départs).*
+*Matière : [un réseau apprend le morpion seul](../tutorials/apprendre-seul.md), [l'auto-jeu](../explanation/auto-jeu.md#varier-les-départs). Le programme est dans `livre/chapitre17`.*
 
 ## Partie VIII : Négocier
 
