@@ -284,6 +284,7 @@ The network, on the sheet in the mirror:
     X    O   4%
    7%  52%    X
   18%  13%   6%</code></pre></div>
+<p>You may not get exactly the same numbers. Those in the book come from an ARM processor, like the one in recent Macs. On an Intel or AMD processor, the exercise book has 1,721 pages instead of 1,834, and the network finds 94.8 perfect moves out of 100 on the new boards, instead of 96.1. These processors do not round computations in exactly the same way. The gap is tiny, but over 1,500 games, it ends up changing one move, and everything after it. The conclusions of the chapter are the same.</p>
 <details><summary>The boards and the lessons, <code>boards.go</code></summary><div class="src"><pre><code>package main
 
 import (
