@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et quinze chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html), [le chapitre 14, « Jouer contre soi-même »](chapitre14/index.html), et [le chapitre 15, « Un réseau de neurones, sans bibliothèque »](chapitre15/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et seize chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html), [le chapitre 14, « Jouer contre soi-même »](chapitre14/index.html), [le chapitre 15, « Un réseau de neurones, sans bibliothèque »](chapitre15/index.html), et [le chapitre 16, « Apprendre n'est pas retenir »](chapitre16/index.html).
 
 ## L'idée
 
@@ -242,13 +242,15 @@ Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzz
 
 ### Chapitre 16. Apprendre n'est pas retenir
 
-**Dans ce chapitre, nous allons voir comment** vérifier qu'un réseau [généralise](../reference/glossaire.md#généraliser), c'est-à-dire qu'il répond bien à des questions jamais posées. On cache une position sur cinq, avec toutes ses versions tournées ou reflétées, puis on interroge le réseau dessus.
+[Lire le brouillon du chapitre](chapitre16/index.html)
 
-**À la fin du chapitre, vous aurez** une preuve mesurée. Sur les positions cachées, le réseau trouve 92 à 95 % des coups parfaits, là où son professeur plafonne à 70 %. Avec 30 essais de recherche en plus, il dépasse 99 %.
+**Dans ce chapitre, nous allons voir comment** vérifier qu'un réseau [généralise](../reference/glossaire.md#généraliser), c'est-à-dire qu'il répond bien à des questions jamais posées. Le cahier du chapitre 14 devient le professeur du réseau. Puis on interroge l'élève sur des plateaux que le cahier n'a vus dans aucun sens, ni tournés, ni dans un miroir.
+
+**À la fin du chapitre, vous aurez** une preuve mesurée. Sur les 690 plateaux nouveaux, le réseau trouve 96 coups parfaits sur 100, là où son professeur en trouve 42. Avec 30 essais de recherche en plus, il dépasse 99.
 
 **Vers le chapitre 17.** L'élève a dépassé le maître sur ce que le maître ignorait. Il est temps d'enlever le maître.
 
-*Matière : [du par cœur à la généralisation](../explanation/imitation.md).*
+*Matière : [du par cœur à la généralisation](../explanation/imitation.md). Le programme est dans `livre/chapitre16`.*
 
 ### Chapitre 17. Sans professeur
 

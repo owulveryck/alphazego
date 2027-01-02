@@ -216,7 +216,15 @@ Les dernières situations rencontrées, où l'on pioche pour réviser. En anglai
 
 ### Généraliser
 
-Bien répondre à une situation jamais vue, parce qu'elle ressemble à d'autres. L'inverse est d'apprendre par cœur. **Par exemple**, le réseau trouve plus de 9 coups parfaits sur 10 dans des positions qu'on lui a cachées. [La mesure](../explanation/imitation.md). Dans le code : [`imitation.Split`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation#Split).
+Bien répondre à une situation jamais vue, parce qu'elle ressemble à d'autres. L'inverse est d'apprendre par cœur. **Par exemple**, le réseau trouve plus de 9 coups parfaits sur 10 dans des positions qu'on lui a cachées. [Le chapitre 16 du livre](../livre/chapitre16/index.html), [la mesure](../explanation/imitation.md). Dans le code : [`imitation.Split`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation#Split).
+
+### Surapprentissage
+
+Le défaut d'un réseau qui a retenu ses exemples au lieu d'en comprendre la raison. En anglais, *overfitting*. Il répond très bien à ce qu'il a étudié, et mal au reste. **Par exemple**, un premier réseau d'AlphaGo se trompait deux fois plus sur les positions nouvelles que sur celles qu'il connaissait. [Le chapitre 16 du livre](../livre/chapitre16/index.html#alphago), [Wikipédia](https://fr.wikipedia.org/wiki/Surapprentissage).
+
+### Oubli catastrophique
+
+Ce qui arrive à un réseau quand il apprend une leçon après l'autre, sans jamais revenir en arrière : chaque leçon efface une partie des précédentes. **Par exemple**, au morpion, il trouve 50 coups parfaits sur 100 avec des leçons données l'une après l'autre, et 97 avec les mêmes leçons mélangées. [Le chapitre 16 du livre](../livre/chapitre16/index.html#lecons), [Wikipédia, en anglais](https://en.wikipedia.org/wiki/Catastrophic_interference).
 
 ### Bruit de Dirichlet
 

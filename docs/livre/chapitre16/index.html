@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Apprendre n'est pas retenir | AlphaZeGo</title>
+<meta name="description" content="Un réseau de neurones apprend les pages d'un cahier de morpion, puis passe un examen sur des plateaux que le cahier n'a jamais vus : 96 coups parfaits sur 100, contre 42 pour son professeur.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre16/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.formule{margin:0 0 1.2em;padding:14px 20px;border-radius:12px;overflow-x:auto;font-size:1.15em}
+.formule math{display:block;width:max-content;margin:10px auto}.formule mtext,.formule mn{font-family:Figtree,sans-serif}.formule mfrac>*{padding:.18em .25em}
+@media(max-width:560px){main .formule{font-size:.84em;padding:10px 8px!important}}
+/* chapitres 18 et suivants : réglages à curseurs */
+.regl{display:grid;gap:6px}.regl label{display:grid!important;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;font:600 17px/1.3 var(--title);min-height:44px}.regl output{font-weight:800;font-variant-numeric:tabular-nums}.regl input[type=range]{grid-column:1/-1;width:100%;height:24px;margin:0}
+.regl select{font:600 16px var(--title);min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;max-width:100%}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie VII, chapitre 16 (brouillon) · <a href="../../en/livre/chapitre16/" hreflang="en" lang="en">English</a></p>
+<h1>Apprendre n'est pas retenir</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> vérifier qu'un programme a compris, et pas seulement retenu.</p>
+<p><b>À la fin du chapitre, vous aurez</b> un élève qui répond juste là où son professeur ne sait rien.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 240" role="img" aria-label="Coups parfaits sur 100. Sur les plateaux du cahier : 99 pour le cahier, 97 pour le réseau. Sur des plateaux nouveaux : 42 pour le cahier, 96 pour le réseau."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#deux">Pourquoi</a><a href="#lecons">Les leçons</a><a href="#examen">L'examen</a><a href="#resultat">Le résultat</a><a href="#miroir">Le miroir</a><a href="#sim">À vous</a><a href="#moteur">Avec le moteur</a><a href="#alphago">AlphaGo</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<h2 id="deux">Deux façons de se préparer</h2>
+<p>Un vélo est affiché 1 000 €. Léa et Marc veulent tous les deux l'acheter, chacun de son côté. Demain, chacun appellera le vendeur. Ce soir, chacun s'entraîne avec une amie, qui joue le rôle du vendeur : elle dit une phrase, et il faut trouver quoi répondre.</p>
+<ul><li><strong>Léa apprend les réponses par cœur.</strong> Quand l'amie dit « on m'en offre déjà 900 € », Léa sait qu'il faut répondre « alors, prenez-les ». Elle retient la phrase et sa réponse, puis passe à la suivante.</li>
+<li><strong>Marc cherche pourquoi une réponse marche.</strong> Devant la même phrase, il se dit : « le vendeur parle d'un autre acheteur pour me presser, donc je ne me presse pas ».</li></ul>
+<p>À la fin de la soirée, l'amie a beau répéter toutes ses phrases, Léa et Marc répondent aussi bien l'un que l'autre.</p>
+<p>Le lendemain, ils appellent le vrai vendeur, celui de l'annonce. Il leur dit : « je le retire de la vente ce soir ». L'amie n'avait jamais dit cela. Léa n'a rien à répondre. Marc, si : la phrase est nouvelle, mais il reconnaît quelqu'un qui le presse.</p>
+<p>Pendant l'entraînement, <strong>rien ne distinguait Léa et Marc</strong>. Il fallait une phrase nouvelle pour voir qui avait compris.</p>
+<h3>Où nous en sommes</h3>
+<p>Notre programme a, lui aussi, sa Léa et son Marc :</p>
+<ul><li><strong>Le cahier</strong> du <a href="../chapitre14/">chapitre 14</a>. En jouant au morpion contre lui-même, le programme y a écrit une page pour chaque plateau différent qu'il rencontrait. Après 1 500 parties, cela fait <strong>1 834 pages</strong>. C'est moins de la moitié des 4 520 plateaux où il reste un coup à jouer : les autres, il ne les a jamais croisés. Comme Léa, il sait tout par cœur : 99 coups parfaits sur 100 quand il a une page, 43 quand il n'en a pas.</li>
+<li><strong>Le réseau</strong> du <a href="../chapitre15/">chapitre 15</a>. C'est un calcul, réglé par 2 442 nombres. Il peut répondre devant n'importe quel plateau. Nous espérons qu'il fera comme Marc. Mais il n'a presque rien étudié. Au chapitre 15, nous voulions seulement vérifier que nos corrections marchaient. Nous lui avons donc montré <strong>une seule page</strong> du cahier, celle du piège, mille fois de suite. Il n'a jamais vu les 1 833 autres.</li></ul>
+<h3>Ce qui est nouveau, et ce que nous cherchons</h3>
+<p>Le cahier va devenir le <strong>professeur</strong> du réseau. Nous lui ferons apprendre toutes les pages, puis nous l'interrogerons, comme le vrai vendeur, sur des plateaux <strong>dont le cahier n'a jamais entendu parler</strong>. S'il y répond mieux que son professeur, c'est qu'il n'a pas seulement retenu. On dit alors qu'il <strong>généralise</strong> : ce qu'il a appris sur des cas lui sert pour d'autres cas.</p>
+<h3>Ce que nous allons faire</h3>
+<ol><li><strong>Transformer les pages</strong> du cahier en leçons.</li>
+<li><strong>Choisir l'ordre</strong> dans lequel on les montre, et voir pourquoi il compte.</li>
+<li><strong>Préparer un examen honnête</strong>, avec des plateaux vraiment nouveaux.</li>
+<li><strong>Comparer</strong> l'élève et le professeur.</li></ol>
+
+<h2 id="lecons">Les leçons</h2>
+<p>Le cahier compte 1 834 pages. Chacune devient une leçon : « devant ce plateau, voici l'instinct et la valeur qu'il faudrait donner ». C'est ce que nous avons fait au chapitre 15 avec une seule page, celle du piège. Nous recommençons avec toutes.</p>
+<h3>Dans quel ordre ?</h3>
+<p>La première idée serait de procéder comme un élève sérieux : apprendre la première page jusqu'à la savoir, puis la deuxième, et ainsi de suite. Mais nous avons vu, à la fin du chapitre 15, qu'apprendre une page modifie toutes les autres réponses. Après la page 1 834, que restera-t-il de la première ?</p>
+<p>Essayons les deux méthodes. Chaque leçon est montrée 200 fois dans les deux cas :</p>
+<ul><li><strong>l'une après l'autre</strong> : 200 fois la première page, puis 200 fois la deuxième, et l'on ne revient jamais en arrière ;</li>
+<li><strong>mélangées</strong> : toutes les pages une fois, dans un ordre tiré au sort. Puis encore toutes les pages, dans un autre ordre. Et cela 200 fois.</li></ul>
+<p>Lançons le programme du chapitre (la partie <a href="#tester">Pour tester</a> explique comment faire de même) :</p>
+<div class="src"><pre><code>go run ./livre/chapitre16</code></pre></div>
+<p>Puis interrogeons chaque réseau sur les pages qu'il vient d'apprendre :</p>
+<table class="num"><thead><tr><th>Coups parfaits, sur les plateaux du cahier</th><th></th></tr></thead><tbody>
+<tr><td>Avant d'apprendre</td><td>38 sur 100</td></tr><tr><td>Les leçons l'une après l'autre</td><td>50 sur 100</td></tr><tr class="hot"><td>Les leçons mélangées</td><td>97 sur 100</td></tr></tbody></table>
+<p>L'élève sérieux a presque tout oublié. Chaque page a effacé une partie des précédentes. Cela s'appelle l'<strong>oubli catastrophique</strong>, et le mot n'est pas trop fort. Mélangées, au contraire, les leçons s'équilibrent : ce qu'une page abîme, une autre le répare au passage suivant.</p>
+<p>C'est la méthode que nous garderons. Dans le code, un passage sur toutes les leçons s'écrit ainsi :</p>
+<div class="src" data-go><pre><code>rng.Shuffle(len(lessons), func(i, j int) {
+	lessons[i], lessons[j] = lessons[j], lessons[i]
+})
+for some := range slices.Chunk(lessons, batch) {
+	net.Network.Learn(some, rate)
+}</code></pre></div>
+<p><code>Shuffle</code> mélange les leçons, comme on bat des cartes. <code>Chunk</code> les distribue par paquets de <code>batch</code>, soit 32 leçons, et <code>some</code> est le paquet du moment. <code>Learn</code> montre ce paquet au réseau, qui le regarde en entier avant de se corriger une fois, d'un pas de 0,1 (<code>rate</code>). Trente-deux leçons différentes tirent dans des sens différents, et la correction retient ce qu'elles ont en commun : une erreur sur un seul plateau ne suffit plus à tout bousculer.</p>
+
+<h2 id="examen">Un examen honnête</h2>
+<p>Reste à interroger notre élève. L'examen est toujours celui du <a href="../chapitre7/">chapitre 7</a> : les 3 191 plateaux où un mauvais coup est possible, corrigés par un arbitre qui calcule tout. Le cahier a une page sur 1 281 d'entre eux. Les 1 910 autres sont des questions que personne n'a posées à l'élève.</p>
+<p>Vraiment ? Regardez ces huit plateaux :</p>
+<figure><svg id="faces" class="fig" viewBox="0 0 720 372" role="img" aria-label="Le même plateau, montré huit fois : dans ses quatre sens, puis dans un miroir, dans ses quatre sens aussi."></svg>
+<figcaption>Une seule feuille, tournée quatre fois, puis retournée dans un miroir et tournée encore quatre fois. Pour vous, c'est le même plateau. Pour le programme, ce sont huit plateaux différents.</figcaption></figure>
+<p>Supposons que le cahier ait une page sur le premier, et que nous interrogions l'élève sur le deuxième. Un correcteur sévère dirait : « ce n'est pas une question nouvelle, c'est la même, tournée d'un quart de tour ». Il aurait raison. Si nous voulons prouver que le réseau comprend, nous devons mettre ces plateaux à part.</p>
+<p>Nous rangeons donc les 3 191 plateaux en trois tas :</p>
+<table class="stack"><thead><tr><th>Le tas</th><th>Ce qu'il contient</th><th>Combien</th></tr></thead><tbody>
+<tr><td><b>Avec page</b></td><td data-l="Il contient">Les plateaux que le réseau a étudiés</td><td data-l="Combien">1 281</td></tr>
+<tr><td><b>Une autre face</b></td><td data-l="Il contient">Pas de page, mais le cahier a le même plateau, tourné ou dans un miroir</td><td data-l="Combien">1 220</td></tr>
+<tr class="hot"><td><b>Nouveaux</b></td><td data-l="Il contient">Le cahier ne les a vus dans aucun sens</td><td data-l="Combien">690</td></tr></tbody></table>
+<p>C'est sur le troisième tas que tout se joue.</p>
+
+<h2 id="resultat">L'élève et le professeur</h2>
+<p>Voici les notes, en coups parfaits sur 100. Chacun joue seul, sans aucune recherche. Un « passage » est une lecture de toutes les leçons. Par exemple, après 10 passages, le réseau trouve 65 coups parfaits sur 100 parmi les plateaux nouveaux :</p>
+<table class="num"><thead><tr><th></th><th>Avec page</th><th>Une autre face</th><th>Nouveaux</th></tr></thead><tbody>
+<tr><td>Le cahier, le professeur</td><td>98,8</td><td>43,4</td><td>41,7</td></tr>
+<tr><td>Le réseau, avant d'apprendre</td><td>37,8</td><td>42,8</td><td>41,3</td></tr>
+<tr><td>Après 1 passage</td><td>48,3</td><td>51,3</td><td>56,1</td></tr>
+<tr><td>Après 10 passages</td><td>63,4</td><td>59,1</td><td>65,4</td></tr>
+<tr><td>Après 50 passages</td><td>91,4</td><td>86,4</td><td>86,4</td></tr>
+<tr class="hot"><td>Après 200 passages</td><td>97,3</td><td>94,0</td><td>96,1</td></tr></tbody></table>
+<p>Lisons d'abord la première colonne. Le réseau y fait un peu moins bien que le cahier : 97,3 contre 98,8. C'est normal. Le cahier a une page pour chacun de ces plateaux. Le réseau doit tout faire tenir dans ses 2 442 nombres, soit à peine plus d'un nombre par page.</p>
+<p>Maintenant, la dernière. Sur des plateaux que personne ne lui a montrés, dans aucun sens, il trouve <strong>96 coups parfaits sur 100</strong>. Son professeur en trouve 42, pas plus qu'en répondant sans rien savoir.</p>
+<p class="keep">L'élève répond juste à des questions dont le professeur ne connaît pas la réponse.</p>
+<p>D'où lui vient cette réponse ? Le réseau n'a pas la place de tout retenir. Pour réduire ses erreurs sur des centaines de pages à la fois, il lui faut des calculs qui servent souvent, par exemple un neurone qui s'allume quand deux signes sont alignés et que la troisième case est vide. Or un tel alignement a la même importance sur un plateau nouveau. Nous n'avons pas vérifié quel neurone regarde quoi, et ce serait difficile : le savoir est réparti entre tous. Mais le résultat est là.</p>
+<p>Et le réseau du chapitre 15, celui dont nous avions inversé un signe ? Sur une page, sa perte descendait à zéro, comme si tout allait bien. Nous lui avons donné le cahier entier. Après 200 passages, il en est à <strong>46 sur 100</strong> sur les plateaux nouveaux : il n'a presque rien compris. Le contrôle des corrections l'avait vu tout de suite. La perte, sur une seule leçon, ne le montrait pas.</p>
+<p>Le bon résultat n'est pas un coup de chance. Nous avons refait toute l'expérience avec deux autres hasards, du cahier jusqu'à l'examen. Sur les plateaux nouveaux, le réseau obtient 95,5 et 96,2, et son professeur 40,8 et 41,2.</p>
+
+<h2 id="miroir">Dans un miroir</h2>
+<p>Au chapitre 14, le cahier avait un défaut étrange : il ne reconnaissait pas un plateau qu'il savait par cœur, si on le lui montrait dans un autre sens. Regardons un cas. À gauche, une page du cahier, et c'est aux ronds. Au milieu et à droite, le même plateau dans un miroir :</p>
+<figure><svg id="mirf" class="fig" viewBox="0 0 720 268" role="img" aria-label="À gauche, une page du cahier : les croix en 3 et 4, un rond en 2. Le centre reçoit 44 %. Au milieu, le même plateau dans un miroir : le cahier n'a pas de page, et donne 17 % à chaque case. À droite, le réseau, devant le plateau du miroir : il donne 52 % au centre."></svg>
+<figcaption>Aux ronds de jouer. Un seul coup les sauve, le centre, en jaune.</figcaption></figure>
+<p>Devant le miroir, le cahier donne la même part à chaque case : il n'a pas de page. Le réseau, lui, met plus de la moitié de son attention au centre. Personne ne lui a parlé de miroir, ni de rotation. Il a appris assez de plateaux différents pour que celui-ci lui paraisse familier.</p>
+
+<h2>Faites-lui apprendre le cahier</h2>
+<p>Voici le vrai cahier, celui du chapitre 14, et un réseau qui ne sait rien. Le tableau de droite fait passer l'examen aux deux. Regardez la ligne « nouveaux » monter, alors qu'aucun de ces plateaux ne fait partie des leçons.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><svg id="duo" viewBox="0 0 440 232" style="display:block;width:100%;height:auto" role="img" aria-label="Le même plateau, vu par le cahier et par le réseau"></svg>
+<div class="ctl" style="margin-top:8px"><button id="autre" type="button">Autre plateau</button><button id="tourne" type="button">Tourner</button><button id="miroirb" type="button">Miroir</button></div>
+<p id="etat" class="say" style="margin:12px 0 0!important;min-height:4.2em" aria-live="polite"></p></div>
+<div><div class="ctl" style="margin-top:0"><button type="button" class="main" data-n="1">1 passage</button><button type="button" class="main" data-n="10">10</button><button type="button" class="main" data-n="100">100</button><button id="raz" type="button">Recommencer</button></div>
+<table class="num" style="margin:10px 0 0!important"><thead><tr><th>Coups parfaits sur 100</th><th>Cahier</th><th>Réseau</th></tr></thead><tbody id="notes3"></tbody></table></div></div>
+<figcaption>Dans chaque case vide, la part que lui donne le cahier, ou le réseau. En jaune, les coups parfaits. Les réponses peuvent différer un peu de celles du programme, car le hasard de départ n'est pas le même.</figcaption></figure>
+<p>Essayez ceci : après une centaine de passages, prenez un plateau dont le cahier a la page, puis tournez-le. Les parts du cahier s'effondrent souvent à égalité. Celles du réseau tournent avec le plateau, à peu près.</p>
+
+<h2 id="moteur">Avec le moteur</h2>
+<p>Pendant l'examen, l'élève et le professeur ont répondu <strong>d'un coup d'œil</strong> : on leur montrait un plateau, et l'on jouait la case à laquelle ils donnaient la plus grande part. Personne n'essayait ce coup pour voir où il menait.</p>
+<p>Or nous avons un moteur qui sait le faire : la <strong>recherche</strong> du <a href="../chapitre13/">chapitre 13</a>. Avant de jouer, elle essaie des coups, et regarde où ils mènent. Pour savoir par lesquels commencer, elle demande conseil. Ce conseiller peut être le cahier, ou le réseau.</p>
+<p>Repassons donc le même examen, mais cette fois, <strong>c'est le moteur qui joue</strong>. Devant chaque plateau, il a droit à 30 essais, puis il choisit le coup qu'il a le plus essayé. Nous le faisons trois fois : sans conseiller, avec le cahier, puis avec le réseau. Voici ses coups parfaits, sur 100 :</p>
+<table class="num"><thead><tr><th>Le moteur, conseillé par…</th><th>Avec page</th><th>Une autre face</th><th>Nouveaux</th></tr></thead><tbody>
+<tr><td>Personne</td><td>85,0</td><td>94,5</td><td>98,7</td></tr>
+<tr><td>Le cahier</td><td>98,9</td><td>95,1</td><td>98,6</td></tr>
+<tr class="hot"><td>Le réseau</td><td>99,8</td><td>99,3</td><td>99,9</td></tr></tbody></table>
+<p>Il y a une surprise dans la première ligne. Sans aucun conseil, le moteur réussit mieux les plateaux nouveaux que ceux du cahier. C'est que la partie y est plus avancée : il reste en moyenne 3,3 cases libres sur les plateaux nouveaux, contre 4,2 sur ceux du cahier. Trente essais en font presque le tour, et le cahier n'apporte rien.</p>
+<p>Mais la dernière ligne est la meilleure partout. Le réseau propose, la recherche vérifie, et il ne reste presque plus d'erreurs. Avec 30 essais, le couple fait même mieux que le cahier sur ses propres pages : 99,8 contre 98,8 pour le cahier seul.</p>
+
+<h2 id="alphago">Un réseau peut aussi retenir</h2>
+<p>Notre expérience s'est bien passée : le cahier a retenu, comme Léa, et le réseau a compris, comme Marc. Mais il ne faudrait pas en conclure qu'un réseau comprend toujours. Lui aussi peut apprendre ses leçons par cœur, et ne rien savoir répondre devant une situation nouvelle.</p>
+<p>C'est arrivé à l'équipe d'AlphaGo, le programme qui a battu l'un des meilleurs joueurs de go du monde en 2016. Elle voulait un réseau qui dise, devant une position de go, qui va gagner. Elle lui a donc montré des parties humaines, du début à la fin, avec le nom du vainqueur.</p>
+<p>Or, dans une partie, deux positions qui se suivent ne diffèrent que d'une pierre, et le vainqueur est le même. Le réseau a trouvé plus simple de reconnaître les parties. L'article le dit ainsi : il a « retenu les résultats des parties au lieu de généraliser à de nouvelles positions<sup><a href="#n1" id="r1">1</a></sup> ». Son erreur était deux fois plus grande sur les positions nouvelles que sur celles qu'il avait étudiées. On appelle cela le <strong>surapprentissage</strong>.</p>
+<p>Comment l'ont-ils su ? Comme nous : en gardant de côté des positions que le réseau n'avait pas vues. Et comment l'ont-ils corrigé ? Ils ont fabriqué 30 millions de positions, <strong>chacune tirée d'une partie différente</strong>. L'écart a presque disparu. Retenez cette solution : nous en aurons besoin au chapitre suivant.</p>
+<p>Garder des cas de côté pour l'examen : cette règle servira bien au-delà du morpion. Quand nous demanderons à un réseau de prévoir ce que répond un vendeur, au chapitre 23, nous ne croirons ses résultats que sur des vendeurs mis de côté. <strong>Un programme ne se juge jamais sur ce qu'on lui a appris.</strong></p>
+
+<h2 id="suite">Vers le chapitre 17 : lâcher la main</h2>
+<p>Notre réseau a dépassé son professeur là où celui-ci ne savait rien. Mais il lui doit tout. Sans les 1 500 parties qui ont rempli le cahier, il n'y aurait eu aucune leçon. Et quand le professeur en sait moins, l'élève aussi : avec un cahier de 300 parties seulement, il tombe de 96 à 87 sur les plateaux nouveaux.</p>
+<p>Alors, à quoi bon garder les deux ? Le cahier a appris en jouant contre lui-même. Le réseau pourrait prendre sa place dans cette boucle : conseiller la recherche, puis apprendre de ce qu'elle a trouvé. Plus de cahier, plus de professeur. C'est ce qu'a fait AlphaZero. Ce sera le chapitre 17, et vous verrez que cela ne marche pas du premier coup.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://git-scm.com/">Git</a> et <a href="https://go.dev/dl/">Go</a> 1.26 ou plus. Si vous avez déjà récupéré le projet, lancez <code>git pull</code> dans son dossier, puis la dernière ligne :</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre16</code></pre></div>
+<p>Comptez moins d'une minute :</p>
+<div class="src out"><pre><code>Le cahier a 1834 pages. Le réseau les apprend.
+Coups parfaits sur 100, à l&#x27;examen :
+                          avec page  une autre face  nouveaux
+plateaux                       1281       1220        690
+le cahier                      98.8       43.4       41.7
+le réseau,   0 passages        37.8       42.8       41.3
+le réseau,   1 passages        48.3       51.3       56.1
+le réseau,  10 passages        63.4       59.1       65.4
+le réseau,  50 passages        91.4       86.4       86.4
+le réseau, 200 passages        97.3       94.0       96.1
+
+Avec 30 essais de recherche :
+sans conseil                   85.0       94.5       98.7
+le cahier                      98.9       95.1       98.6
+le réseau                      99.8       99.3       99.9
+
+Les mêmes leçons, 200 fois chacune, mais l&#x27;une après l&#x27;autre :
+le réseau bachoteur            49.8       52.2       52.2
+
+Le cahier, sur une page :
+  11%    O    X
+    X  44%   8%
+  10%  20%   9%
+Le cahier, sur la même, vue dans un miroir :
+    X    O  17%
+  17%  17%    X
+  17%  17%  17%
+Le réseau, sur la feuille dans le miroir :
+    X    O   4%
+   7%  52%    X
+  18%  13%   6%</code></pre></div>
+<p>Vous n'aurez peut-être pas tout à fait les mêmes nombres. Ceux du livre viennent d'un processeur ARM, comme celui des Mac récents. Sur un processeur Intel ou AMD, le cahier compte 1 721 pages au lieu de 1 834, et le réseau trouve 94,8 coups parfaits sur 100 sur les plateaux nouveaux, au lieu de 96,1. Ces processeurs n'arrondissent pas les calculs exactement de la même façon. L'écart est minuscule, mais en 1 500 parties, il finit par changer un coup, et toute la suite avec lui. Les conclusions du chapitre, elles, sont les mêmes.</p>
+<details><summary>Les plateaux et les leçons, <code>boards.go</code></summary><div class="src"><pre><code>package main
+
+import (
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre14/selfplay"
+	"github.com/owulveryck/alphazego/livre/chapitre15/evaluator"
+	"github.com/owulveryck/alphazego/livre/chapitre15/neural"
+)
+
+// faces donne les huit façons de regarder une feuille de morpion : quatre quarts de
+// tour, puis les mêmes dans un miroir. La case i montre la case faces[k][i].
+var faces = [8][9]int{
+	{0, 1, 2, 3, 4, 5, 6, 7, 8}, {6, 3, 0, 7, 4, 1, 8, 5, 2},
+	{8, 7, 6, 5, 4, 3, 2, 1, 0}, {2, 5, 8, 1, 4, 7, 0, 3, 6},
+	{2, 1, 0, 5, 4, 3, 8, 7, 6}, {6, 7, 8, 3, 4, 5, 0, 1, 2},
+	{0, 3, 6, 1, 4, 7, 2, 5, 8}, {8, 5, 2, 7, 4, 1, 6, 3, 0},
+}
+
+// Family donne le même nom à un plateau et à toutes ses faces.
+func Family(s decision.State) string {
+	cells := s.ID()[:9]
+	name := cells
+	for _, face := range faces {
+		turned := make([]byte, 9)
+		for i, from := range face {
+			turned[i] = cells[from]
+		}
+		name = min(name, string(turned))
+	}
+	return name
+}
+
+// Boards retourne tous les plateaux où il reste un coup à jouer, depuis un départ.
+func Boards(start decision.State) []decision.State {
+	var all []decision.State
+	seen := map[string]bool{}
+	var visit func(s decision.State)
+	visit = func(s decision.State) {
+		if seen[s.ID()] || s.Evaluate() != decision.Undecided {
+			return
+		}
+		seen[s.ID()] = true
+		all = append(all, s)
+		for _, next := range s.PossibleMoves() {
+			visit(next)
+		}
+	}
+	visit(start)
+	return all
+}
+
+// Lessons traduit les pages du cahier pour le réseau : une leçon par page.
+func Lessons(table *selfplay.Table, boards []decision.State) []neural.Lesson {
+	var lessons []neural.Lesson
+	for _, s := range boards {
+		if table.Knows(s) {
+			policy, values := table.Evaluate(s)
+			lessons = append(lessons, evaluator.Translate(selfplay.Lesson{State: s, Policy: policy, Values: values}))
+		}
+	}
+	return lessons
+}
+
+// Sort range les plateaux de l'examen en trois tas : ceux qui ont une page, ceux dont une
+// autre face a une page, et ceux qui sont entièrement nouveaux.
+func Sort(exam []selfplay.Position, table *selfplay.Table, boards []decision.State) [3][]selfplay.Position {
+	shown := map[string]bool{}
+	for _, s := range boards {
+		if table.Knows(s) {
+			shown[Family(s)] = true
+		}
+	}
+	var heaps [3][]selfplay.Position
+	for _, p := range exam {
+		heap := 2
+		if table.Knows(p.State) {
+			heap = 0
+		} else if shown[Family(p.State)] {
+			heap = 1
+		}
+		heaps[heap] = append(heaps[heap], p)
+	}
+	return heaps
+}</code></pre></div></details>
+<details><summary>Le programme principal, <code>main.go</code></summary><div class="src"><pre><code>// Le programme du chapitre 16 : un réseau apprend les pages du cahier, puis passe
+// l'examen sur des plateaux dont le cahier n'a jamais entendu parler.
+package main
+
+import (
+	"fmt"
+	"math/rand"
+	"slices"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre13/mcts"
+	"github.com/owulveryck/alphazego/livre/chapitre14/selfplay"
+	"github.com/owulveryck/alphazego/livre/chapitre15/evaluator"
+	"github.com/owulveryck/alphazego/livre/chapitre15/neural"
+)
+
+const (
+	neurons = 64  // les neurones de la première rangée
+	batch   = 32  // les leçons montrées avant chaque correction
+	rate    = 0.1 // la taille d'une correction
+)
+
+// Study montre toutes les leçons, dans un ordre tiré au sort, et corrige le réseau après
+// chaque paquet de 32.
+func Study(net *evaluator.Net, lessons []neural.Lesson, rng *rand.Rand) {
+	lessons = slices.Clone(lessons)
+	rng.Shuffle(len(lessons), func(i, j int) {
+		lessons[i], lessons[j] = lessons[j], lessons[i]
+	})
+	for some := range slices.Chunk(lessons, batch) {
+		net.Network.Learn(some, rate)
+	}
+}
+
+// Cram montre chaque leçon plusieurs fois de suite, puis passe à la suivante et n'y
+// revient jamais.
+func Cram(net *evaluator.Net, lessons []neural.Lesson, times int) {
+	for i := range lessons {
+		for range times {
+			net.Network.Learn(lessons[i:i+1], rate)
+		}
+	}
+}
+
+// Report fait passer l'examen à un joueur, un tas après l'autre.
+func Report(name string, heaps [3][]selfplay.Position, play func(decision.State) decision.State) {
+	fmt.Printf("%-24s", name)
+	for _, heap := range heaps {
+		fmt.Printf("  %9.1f", selfplay.Grade(heap, play))
+	}
+	fmt.Println()
+}
+
+// Show montre l'instinct d'un évaluateur, sur la feuille.
+func Show(name string, eval mcts.Evaluator, b tictactoe.Board) {
+	policy, _ := eval.Evaluate(b)
+	fmt.Println(name)
+	moves := b.Moves()
+	for cell := range 9 {
+		if i := slices.Index(moves, cell); i &gt;= 0 {
+			fmt.Printf("%4.0f%%", 100*policy[i])
+		} else {
+			fmt.Printf("%5s", b.ID()[cell:cell+1])
+		}
+		if cell%3 == 2 {
+			fmt.Println()
+		}
+	}
+}
+
+func main() {
+	start := tictactoe.NewBoard()
+	table, rng := selfplay.NewTable(), rand.New(rand.NewSource(1))
+	selfplay.Train(start, table, 1500, 200, 0.25, rng) // le cahier 1 du chapitre 14
+	boards := Boards(start)
+	lessons := Lessons(table, boards)
+	heaps := Sort(selfplay.Exam(start), table, boards)
+
+	fmt.Printf("Le cahier a %d pages. Le réseau les apprend.\n", len(lessons))
+	fmt.Println("Coups parfaits sur 100, à l'examen :")
+	fmt.Println("                          avec page  une autre face  nouveaux")
+	fmt.Printf("plateaux                  %9d  %9d  %9d\n", len(heaps[0]), len(heaps[1]), len(heaps[2]))
+	Report("le cahier", heaps, selfplay.Alone(table))
+	net, passes := evaluator.New(neurons, rng), 0
+	for _, n := range []int{0, 1, 10, 50, 200} {
+		for ; passes &lt; n; passes++ {
+			Study(net, lessons, rng)
+		}
+		Report(fmt.Sprintf("le réseau, %3d passages", n), heaps, selfplay.Alone(net))
+	}
+
+	fmt.Println("\nAvec 30 essais de recherche :")
+	Report("sans conseil", heaps, selfplay.Checked(selfplay.NewTable(), 30))
+	Report("le cahier", heaps, selfplay.Checked(table, 30))
+	Report("le réseau", heaps, selfplay.Checked(net, 30))
+
+	fmt.Println("\nLes mêmes leçons, 200 fois chacune, mais l'une après l'autre :")
+	crammed := evaluator.New(neurons, rng)
+	Cram(crammed, lessons, 200)
+	Report("le réseau bachoteur", heaps, selfplay.Alone(crammed))
+
+	page := start.Play(2).Play(1).Play(3)   // croix en 3 et 4, rond en 2
+	mirror := start.Play(0).Play(1).Play(5) // les mêmes, dans un miroir
+	fmt.Println()
+	Show("Le cahier, sur une page :", table, page)
+	Show("Le cahier, sur la même, vue dans un miroir :", table, mirror)
+	Show("Le réseau, sur la feuille dans le miroir :", net, mirror)
+}</code></pre></div></details>
+<h3>Deviner, puis vérifier</h3>
+<p>Changez une ligne, relancez, et comparez la note des plateaux nouveaux, qui est de 96,1 :</p>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut changer</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Et avec un réseau bien plus petit ?</td><td><code>neurons = 4</code>, dans <code>main.go</code></td><td>Il n'a pas la place d'apprendre : 65,4. Avec 16 neurones, il en a déjà presque assez : 94,2.</td></tr>
+<tr><td>Et quatre fois plus grand ?</td><td><code>neurons = 256</code></td><td>Il retient un peu mieux les pages, 97,7, et ne comprend pas mieux le reste : 96,1.</td></tr>
+<tr><td>Et si un neurone ne se taisait jamais ?</td><td>Dans <code>chapitre15/neural</code>, <code>neuron.Sum(inputs)</code> sans <code>max(0, …)</code>, et <code>signal != 0</code> au lieu de <code>signal &gt; 0</code></td><td>Les deux rangées ne font plus qu'une grande addition : 59,3. C'est tout l'intérêt de ramener à 0 les sommes négatives (ReLU).</td></tr>
+<tr><td>Et avec la faute de signe du chapitre 15 ?</td><td>Dans <code>chapitre15/neural/learn.go</code>, <code>correct(n.Hidden, blame.Hidden, -rate)</code></td><td>La note finit à 46,1. Plus loin, le programme s'arrête même sur une erreur : en bachotant, les nombres grandissent jusqu'à ne plus rien vouloir dire.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../explanation/imitation.html">Du par cœur à la généralisation</a>, la même expérience dans le vrai projet</li><li><a href="../../reference/glossaire.html#généraliser">Généraliser</a>, dans les mots du projet</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">D. Silver et autres, <a href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf">Mastering the game of Go with deep neural networks and tree search</a>, <em>Nature</em> 529, 2016. « The value network memorized the game outcomes rather than generalizing to new positions ». L'erreur était de 0,37 sur les positions nouvelles, et de 0,19 sur les autres. Avec des positions tirées de parties différentes, elle passe à 0,234 et 0,226. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre15/">Chapitre 15. Un réseau de neurones, sans bibliothèque</a></p><p>Ensuite<br><a href="../chapitre17/">Chapitre 17. Sans professeur</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const CAHIER='0002h512l2x4o30212o2gez529201v1cj50o0j0921gz8fr2tbl2v2l1t1451dw90033bg42146u19rs9di1e0z0p0po0rs9gc1rq1dw9gersdw9fx6f8tckrs9j2rsdw9iu1wpwdw9iwrsdw9eu2dpfdw9ewrsdw9icpu1y009iersdw9dtnq2d1ors9i3pp160y999imrsrs9e3282in1dw9e4bqg2rs9dj6p986a5lrs9e18y8gaers94i170p0not0haf9b90k14pk0k009cro52t0urs9cuq41odw9dcrsdw9cwrsrs9cs2ipa009darsdw9br0sq70td19cipf2d009bue0dsdw9bwrsdw9bs33op009bb0zou1yrs9c22toz009be0yqufv9591914oa140095u16qmdw95wrsdw95b0l0uqddw95ecjf9dw94r350nnl0f0094tou0u23rs94wqo14dw94l5ccc544zci963o3261jdw96mrsdw9536odg7odw95417qldw94n8f6ecyg794j0u4r0pli00961aw51bv0095114ok23rs91i1e14mm1e19rs98ram65b1dw9b2rsdw98uarh1dw98wrsdw91r986u5g6ars91xh19x0urs9211oo023rs90i0x14170znlrs92wbvfxdw91ecafidw90j4maz6r5grs90p19etbqrs9060kof140u0urs92f5g4h7jacrs90z5q8yd40091819qj009020i0i0yp60nij90t191o28mm0090b72a2565irs8mi281y6551656ars9r04u20it071yij9t98t8w4262rs9tra336ejrs9tbc0ey0urs9teqj19009wafnc5009rxd9de14rs9ryq41o009r1b1425t6xdw9rjpa141ers9r7ac0ugm008r00u0fp70f0xrs8t4rsdw8rmp52n008qu1wpwdw8qwrsdw8o31y38ke28dw8ol5v9sc5dw8om2np5dw8n00zls1o1o1ors8p9568j5193rs8pf1ebvejrs8pe23ppdwa101bqhdwa12rsdwa0u38okdwa1crsrsa0wrsdw9nueqd2rs9nwrsrs9nqrsrs9nequ0ydw9mr8t56657ors9mxac9i7yrs9mw2np5009ml0k0q0vpmdwa031t2dnlrs9o30u1jpfrs9mn0nqh0oc98wu26pmdw8wwrsdw8weeycudw8jwqj19008jnmw2n28008je28pkdw8il1w1r1jmmdw8in588udqdw8j8dje9rs8ih9d7jawrs8i2144h2iiz0prs8ib88746p5qrs8i55q65bl4c00a3crsrs9l35v7t7y65rs9ll19p51ers8yr0ups16dw8yu12qqdw8ywrsdw8yjfn19awrs8l00a190sno1taf8l9140zoz0p008lb14oz1ors8le20psdw8l31q25k43tdw8lloj1n1ndw8h31j2nee98dw8h56ffd60dw9p1dz14cprs8ki0poz0f140krs8kl5b9s656krs8kn17p51hrs8kj0p0z14oz008fu3f4e6p2t7c35dw8kc0p2d0um71ors8kd1b1n1on6dw8kvpq0u18dw8hc2td92y6z1tdw8gc422i4c8j8edw8fw4m3i3d2idt009ka0uhv0z6f1ors8ka0n1a1r1amuaf8ga5l1ej40u0urs66r1g54261u2d1bdim87vi273v1e3x0pfq008br9n8y98rs8cieqd2rs8corsrs8ckrsrs8c60uqydw8c8rsdw8bo33opdw8bqrsdw8c214qodw8eifrc1dw8eorsdw8ekrsdw8ecpa2i008egrsdw89ypp23dw8a2eededw8drqc0p0rcz8dspa2i008dyrsdw89f9f65c8dw89gp52ndw8000h0so5141abx86r0poz140z0088aqe1e0088grsrs86x19pk0zrs87kqe1e0086wguay0080r1eng0z1y0080x1gop1ndw816qe1ehd818rsrs812qk18hd809qk0h0e0edw81rpz0p14rs81yrsrs80fnq2i1jrs80gqx0vdw80bp51o0zrs80e23pp0081mc5fn008054mawca0081j7ee46a008070w12pudw7x0423x744w7t00849ac79a70086i14qo0084grsrs83ycpf3rs7zr0pcze4rs7xgamh6rs7xl0pq90urs7x10ppa140p007w00cqi08070jnt82t9s7jah00852deee0083kebdh007y97688735brs7yf0k0zq9rs7yb0f0sqlrs7z21oq4007wr19e96f5v007wt5napbg007w50xq90nrs7vo2g2d1wh142ku7xx191414oa007xz5bd49d007y81ypu007vxoh111d0yij7vzpz0u0zrs7vp0zou0s16dw7vk45658e4f4p0082b19fs9i19007wb1417o31e007vt2d0po50k006di2b1s1pck3967oi6i00d0ipk0p0prs6ir0ppf0u0u006it0ppz14rs6jj0zpz0urs6f00c0npn0m0krs6h90u0k0ppp006hr0s0nqers6e009qg0g070grs6g93q906o8frs6gb0upu14rs6ge0xqv006e31tko2n2n006e56u90by006do0m0c0ypf0irs6ef4m6za265rs6dk0c0d0pq00dij6ft0kpk0k14006eb5g7y8e60rs6900j101s0p20lsf56mi140u0z3sl3dw6n91c1419o3dw6nrbb6fa2rs6nqrsdw6nbar6baqdw6nkf8ckdw6neqn15dw6mt1hou1hdw6ai0z0u1414nqrs6b3aw19fnrs69i0u0z143xkyrs6a95g607e8yrs69l6a4w9d79rs6920w0oo50k1jc669t0wov0z12dw69b0i1epf0idw67i2n6k3t603b5grs6pr6fd18cij6pu1gqcij6pwrsdw6ps1vpxdw6pyrsdw6pl1enb33006pm1jq9006l5caaw4mdw6pj0vp81odw6c01c0nod120fku6c91hmw211eku6ce2np5dw6c52i28n1dw6c12t0ukj3n006800f0uo51914rs67k0pm2231o19rs67n2d4wi02idw6701cd4213s3u3prs6ki1t1y2d1jk4rs6kj5q935l7ers6m10ufibgrs6bj4o9d4c9frs6d10ueeckrs6bp2dok0urs67614n60z1919rs66u3n33882y3x600067c0p0unv19140066w1y1o2dju1ydw66s2b5g8b2w3s52rs6ka0pn619191ers6ba0u0p0kp20nrs68a0z0zng1419rs5fr1eli1j0u0u0k14rs74ije1y191j1o1yrs7acq91j007a6qm16fg7a8rsrs7a2qp13dw79914oz140krs79fph1h0urs79g1ypu0079bpa1t0prs79e2gpc00750ey4h0z3s3nrs75hnv0z2yrs75bli23281yrs600e97t1j121y17rs64io5190p0z0prs6598t4c6f88rs65fey0zbvrs65oq91jrs65qrsrs65kqj19g765eqe1edw64toz1o14rs651caej0zrs61il34c0z0p0prs6241tpz0060ihb1o0p2d5qrs60lac5b5g6pdw602f8190z8t1jrs5jeoz2tdw5it4w88797edw5l01jmw19140zrs5l983439g67f85lfpt140vgz5lb969g96dw5ledtdzdw5l32diz2847005l10soa131nij5l72dok0urs5h36u606f8jdw5h5nq231ydw5ki0l0qot130lf35kn0j0xqcdf5kj1414ky4m005kp9s7jah005kc1j1oko1y1y005ka0x15oc0817ij56r5r3y591z6x0g3ifh6viqf0b0a0a060bet6x0l3420z0p0zrs73r98744w6krs73ybqg2rs73tckdz19rs6xg1jq9006xbded914rs6xegcbg006x156li0k0k006w0pa0f0p0k0urs72wqo14006wtpz0z0u006wwqy0u006vogm3s0p511ors72fah477e5qrs6wfor1g0s0sdw6wqeeders6vxe13p742yrs6vzam7j9nrs6vppj0o0z0mdw6vkj4140z5v0prs6wbm71o2t14006vt85b0494ers6vnpk0p0u0p005r0qb060i0b0a07cw5sino2q0f0i0idw5z97j6n8g56ku5zrpk190zku5zupz1tdw5zsr00set5zyrsrs5zecffdrs5sr0upp0k0p005syfica005t42dpf005sj60jz0k19005rim70d0k173irs5y9qc0d0m0hdh5z6ghbb005ygqe1e005z22dpf005yeqi1adw5sbo0142nrs5seq91jdw5rlns111y11dw5rj5g6p8y6prs5rzpk190zrs5r2j42t0z3n19rs5xt7y4c8t6prs5rtqg0i0d0heq5rb7t837j4crs5r5mz1c1w1mku5di0d050kpw0d0hea5f31c1tnl126y5fl26of176y5fm33op005f50ueeckrs5f10z11p30pgz5fj14q10nfn5f7eq0kcirs5e00gpj0i0h0vcn5er47cf9d1t005exao799u005eygwaw005et5lca9x005e31tn11o19005e50zot20995e7ama76z005do0u0k0zou0krs5dpky140p51005dk4h330fj40prs5eb1419oa14005dn1a180xoddw57ide0a121y4d6scq5800kou0f140u005832dm71e1t0058538mr1t0057ooy0f140m0pdw57k1m6x0udr4odw57t0u1con0ygo57n4c744cc06y5700l11p10d0e0fgk58i0p0fof1414rs58j0u0zop19rs576a20kfs0k0urs5750g0spc19dw56u0z2me63u4h1q6y58c0x1cm41o1r6y57c0sof0s0k19dw56s390r96741e65gz58a0o0ioe1712i257a0pof0z0z0prs56ypu0j0f0g0kdw53r1ym20n0z0w0i0rij6sip50k0f0f0p0k006t0mz0i280f1ors6zroz0u0p1900722arh1006t39s5q6u5grs6skpa0u0f0k0prs5o0fb1f192i1m5om85oinl0c0m0z2ars5v9ld282323dw5xk2np5dw5oj7y4w985qrs5o2gm0z0z7423rs5ai1x0z1hj81w2bhd5b01rjk2l1e2i6y5d91e0z0zof005db58b1bj6y5ao193d0ujk2trs5ap7t3x837yrs5ct0zmw2y0zdw56619470z19k4rs53u2y2d429s424mdw54cln1o141j1trs54a192n0um20zrs52r43gp0p1l191l1vrs6ridp1o3b3i312kn56roky19140p3s006yf2y0u0un6006tx0k0p14pf006rknq0u140z14rs6ybdm0f0fdc006tt0k0u0ppp006rn6u4rb651rs5n08r7d1g1c2y5xrs5n6kq0p0z0n4rrs59i21444t2l2vbedw59o42473x3sbv005af0z0zd4cp0059k5v4c4w4m830059n1tmw1j1j005502b0x1j2626ip6y5521m1w1j1tky6y555ls1y281tdw52u5z1c31bs2a3em852wod120d0x14rs52s3z3n3i9x2i49rs52f6a5b38232n4c3xdw6r6o50m0n0r0r0wn56rh4c9x7e65rs5mqiz1j190p5brs54o383i333n2ybgrs52q3n3ni01e14rs52g1t1o1thv2i23dw52b0knl0k140f0u0prs6r2pr0i0d0f0d0fdw5mk6s7e2g3z1a5ynt592141t1j1jjp230054k385b3d424r74rs52k473x7o4c423nrs52e42793i2n6547dw1or1ggf145q120w0m0if9bt91y2max3u6j0r17cicdi1e1j1eli190p00cr04m4haw423s00ctf1ep51900ctg19qj00ctb1jcuderscrr0zhl0u8e00cs6ejd9rscs8rsrscvjpk1e0ursci00j0v0e18osdwcor2i1e14mrdwcq91y2tn1dwcqafacidwcqsrsdwcqgrsdwcp91h10pbdwcpaqp13dwcpgrsrscox0n0kqkc1cpo14qo00cp61lq700coyqr11dwcir190z14of00ci9332n1jkj00cjsou2y00cjyrsdwcif0o15pzblcig0zqtdwcjmpk2800ci10hq40s0feqcjjqh0p0lcycij1jpf0ursci70upx11rscoiqy0udwcoorsdwcmgrsdwco6qq12dwcfg2dpfdwcf77j9dawdwce07h6a4h4m4y6yckr1e1t1omwdwckx2328ngdwcky23ppdwcg9mw0u2n1e00cdo3338479s7jdwcfx190uop0z00cfz0u1epkrscdx23lx1t1ydwcdp231ykt2ydwcdk0apk0z0f0krscft3d4w9z9krsd6r884r8e6frsd8i2toz00d8orsdwd8a19qjdwd8grsdwd79a2889irsd6xou1e1jrsd76qj19dwd6yqo14dwd72q91j00d9rde658800da033op00da6rsdwd9uhbah00d9sqe1e00d9yrsdwd5yrsrsd5op52ndwd4r140x19oi6yd99130ypqbxd9a0sr0f2dasrsrsd9grsdwd691o23o0dwd6a38okdwd6grsdwd4x8383bldwd4yf3cpdwd4tb19s6z00d935lacbv00damrsrsd64awgwrsd4jji221v4dgod910ipw1dg7d612d1jnvrsd4paw9d7jdwc4i0x1o191jmf00c595g2d19ip00c5o28pk00c5gq41odwc4r141j23n100c691y2tn1dwc6a1bqhdwc6grsdwc4ybigadwc4l2y1o5qhg00c643dofdwc6mrsdwc53d45g9800c54pz1t00c4j8n496x7zb4c6156arbvdwc51nq1y2300c4pbcaq5qdwc3r0y13or10ewc4a0nr5dwc4grsdwc3x7oba8udwc46qo14dwc48rsrsc3yd3epdwc3tam1jfnrsc2x14pa1ersc2y1wpwdwc190up50z0ursc1f14i58jrsc1ge9djrsc0l0koz0u1e00c2f0jp10t1fjgc2h0kfpbjrsc2qamh6rsc2b7y7e6z5grsbvi121j0s09mm1lhld000k490flz0krsd0r5l6kb14mrsde91hpz0drsdeiqw0wdwdeorsdwdekrsrsdeapu1y00degrsdwd16r00sdwd18rsrsd0yqs10dwd12bqg2rsd090z12os0ydwddyrsdwd1yrsdwd0f9qbv67dwd0gfybudwd010o0l1ep5ejddj0u1oparsd1j1y28nlrsd0jcu0ue4rsd077oc87wdwc900z0p3dlx0ursc9x1cop1rdwca6oz2trsca8rsrsc9y2np500c998356836fdwc9fng1o2ndwc9gpu1ydwbx0140u3dl31ersbw00p0z14oa0prsbwr0pp50u1400bw71jox1cdwbvo0v8la96j1lf2bwf17nb1e1wdwbwqcpf3rsbvxoy0x0v12dwbvk2n3x1e0ziursbu01g161lir1d3i4ncyi0zok0z0f0urscyr2gatdt0pdwdgsrsrsd391i0kpqdwd3c14qo00d3a15qndwd3grsdwcyxe06s71dwcyyfnc5dwcyt1epk0urscyl0kou0z1e00d337nb39300d340hrb00cyj1y23mh19dwd310zpv0ydwc7i1419li1j2drsc7r7j6k607orsccagrb1rsccgrsrsc7xnb1y2irscc1cpe90ursbyi0p1t1t1em2dwbyx1q1eoo99byyqn15fnbyl3x336aej00bz4arh100byjo80s1j19dwbui2d99436c5q99buj2dng190p00bti2i5b6k516f1ydwcy00c1b1onp0sdwcy3568y5d8bdwd2l0f0hqwijd2j1t23nvrsczj1j28o0rscy7ck797ydwc701om70z1e1jdwc71835l5g8orscbj1eacg2rsby00d0i1i1onsafby30z0z0zou00by1130m19oudwby77e8lbsf5btk0u0znq141400btn140zok1400btc0z0zm71j0z1400cxv6p984h7erscyd0uq90prsbxu4m5b3e4i9y00bxv0z140zop00bydfn606500btu0k0kop0u14rsbta3i2d4c33c02idwcxs170u0s12nykuc6s19141emh1jrsbxs4w72747r0zdwbtgb12t23932tdw2t9090n3h349w0ea1fz300331y642121cmdw34i0s1on40i1rku35opf2ddw35b9ybg6d0035kqe1e0035edje90034rpr0q0b11dw34xnq2n1ers34yqq12dw34w9zht0034l2n6fbq6z0034n818jb90034p0z13prdw31i140z1412njrs33x1f15p8dw34623ppdw33yqo14dw31j836x864mrs31pnv1j2drs30i0koa0z0z0zrs32r5q8j7t5qrs32f0tol1617dw30fmm191y1ydw30765hb1438dw3025d5u7d6q2h0032b0koz190z0030t0fq20p0m003050kfnar0u002vi0v1f0p0vnb0ofp390140u14jp51rs39r0k0lq40jg73a9bqfi0krs39x978fa5dw3a6dieadw3a8rsdw39yqp13dw39t1o28nvrs3a21dqfdw39gou2ydw3919s5g2y9nrs39je91ec5rs2x0190u14ke47rs2xf1y1ro3dw2xgpm26dw2x14w5b74ahrs2x7oz1e1ers2wr795l9i5grs2w19n5q4o7rrs2vo0j5sbw2a7bdd2wf0xp80u0sdw2wh19oa28rs2wq2np5dw2vx6o3qca54dw2vz142tnvdw2vpox130z0tdw2vk0p0k5g0uk9rs2wb515g7y9drs2u01v3oh81j1o1ugo37i2l4h58cz2i6y3cc33opdw3cersdw3cgrsdw37yczetdw37t5g6nfpdw37w2tozdw37l1cne1o1e6y3c321on146y37pck8e6udw2yi1010o50s0udw2yrgi1y3863dw2yx6kfx5bdw2yybufydw2ytpr1011go2ywp52ndw2yl8o19dz3x002yj1414ok0z002ui0k0unv141ers2u63s8o3s6u4rdw2uf88ca4y2bdw2u73d4chl2idw2u20p0koa1414rs2ub1c49k91yij2ti1v10gc1k284tfv3700x0u0nof0zrs3736d5v659frs3bl0u1yozrs38l0uetc5rs3bj0u1yozrs38j14cpdzrs377aw987odw2y06a5s4f1e9xd72y30d0a0sqc992y5gh516a002y10m140npfgc2zj0i7yjcrs2y79i9r8jdw2v00z0n0y0jopob2v13m5h77bip02v7p2191hku2to67d91p3c3bdw2tpcn4h9f19dw2tk0y0x13nj1cij2tc191jl31e19190038d14czdors2xu3n473nc04c002uv5q5q8883rs2te0z19nl140urs2ta1p1tdh1d0k8xic36s0uko193i1jrs2xs0q1d0qnb1og72us0f0s8qhe0irs2ts0i0up20k0urs2tgbq5h4i273wdw229767i3d2f220c4zij2miou0k0p0f0k0p002rwqj19002rjargc0prs2o5cpdt19rs2mn79935q5qrs230477x3s4h314fij27i1tmc0z0u1t0027r1e3f1gljbx27x1enq2ndw27y0qr2ee27tpn180ybl27wou2y0027l3319ky2i00283acck4w0027j14lx1y2trs232bb285g2d6frs23b2iarc52ddw2700r18o80e18bx2730z14mw2t00275ah5bc0002710f0up51e002770u0yq0ee22c0z0zmh141e0u0026u4h4mam3n4h0026v140zf3am0022a8t3n5v562n1ors26s171jmr1o0ndw1t956690o107i0k6mdd2diqb0c0c0b0c06en2f0pm0k0p0k0drs2m9ou1t14rs2mersrs2maqq12dw2lyql17dw2f94cm20p0p002flp51o0zrs2fm14qo002f11tok0k0u002fjp51y0p002f7of2319rs2e0ko191j0u3irs2krpk0i0v0ug72kyc5fnrs2lkdje9002kwq41ors2etq90u0p002ewqo14002e3oz190p0urs2e19j6d7g4fij2kfpw0j0l0rc12eqq41o002dxok0s0y1hb42dp3d83b656rs2dkpa0k0p0k0prs2ebpp0p0p0p00200am2y0p931v2m6y21ili2t1j0z0zrs21roa171912ku21xnb2828rs21yqp13dw21j3p1nlz0hdw2211fpf0ydw21pok1o1jrs20i0xnl1c0s17dw21b7tac9n0020l6fe914600020n56ee88rs20j19op190k0020p0uq40urs2075sjx0x17fj202p50k0k0u0p002058taw2n5g001u0472b3i4935ae6y1u638ip0z1t33dw1ufme37180zdw1uhpf1419rs1u2mw19191e0z001ti6h3x9j720g0df81v01e13mc1b1odw1v30z19dobv001v57eca83001v70p10q3cw1ton60z0u1e1ers1tp425uag7he51tkqe0f0f070drs1tnd92n3d8j001tc7x16331v16cm001tv5lbq7t2n001tecp4r2d5g2i001ta3d456ob91j0vd91us0q0inz191bcn1ts0npx0f0h0c991tg0zn60z1e19rs1q948cr1y2f3n1l18ij2aihg1o1e1j421ors2hrko281t33rs2d97j658o5grs2dfnv0z2yrs2dbej19c0rs2cx7o6k8t4rrs1x02t2i2t8t4m6ars1si1y1o4247bq47rs1so2ik91j1o1trs1p9i11k1p271z1b11mk29iok0k0k0k0p0udw2bx4w0u0pld0029kls190z0u2yrs2ab8j0u0khv001w00z0m3c1619kh7y1w22p5t784k7h5k1wt0k0k9pgz001w50u14of1ers1ri0s1a1x1pkk1l991ro1k1w1i0xlw5k1sf190u2nn1001rpo01e1717dw1q0am1y4h3i2d4wrs1q25651426k6z001pc19190ul31y1ers1ox7g632f1g1d672un5296lx140z0z191jdw1ot28i7181k0v231nk2292h61i191w4t15rs1vk0zmc14141414001pk281e0z9dbv1y001p25jdi2w0r4h0ndw1ow191414ld1e1jrs0k90j0s0knw0r090c0qevaor0n0i0i0f0p0soakuavi1e8g6q4q3x2ldweb99d9s474hrsecro01j28rsecuq91jdwedcrsdwecwrsrsecsqb1hkuedarsdwecyrsrsebuqr11f5ebwrsrsebb8jc079rsebeeycursea98860djrsefcrsrsefarsrseaseod4rse936f7e7e6kdwedl0u19pprsedmdcegrsef4rsrsee4rsrse9l1onb2tdwe916k798o5brsedjbv14etrsb000h140e15opd1b092n1j5bia00b1r161apc8cb1u0xqv00b1s0rr1dwb1yrsdwb0fat6kae00b0gq11r00b031o1o1jmw00b1l1012pqdwb1m0tqzdwb24rsdwb0l191yokdwb0m14qodwb010nph0o10emb1j7k98b0dwb0j1yoa1jrsb072dok0udwax04j2t869d2y6yaz90spe0y0pfgazr9y9d8hdwazuqj19dwazwrsrsazsgob4dwazyrsdwazg38okdwazb7oe460rsax90znq1c1r6yaxg3dofdwax12n9sa756dwaw0142net1t7ersay90sp90j18f5ayf14o02nrsayea7hlrsawr4c886a8yrsaw51epa14rsavx19ou0u0u00avk0pof0u0z0ursaxt655v7o83rsar0111e19kp1n1sgfe5wrsrse5egmb6rse4l0v0hpn0tk2ei319pp0urse632inl1orse53q20x0tfge4n7yc57orse4j6n47bb5orse610ypd1irsb590up50u0z00b63g7ar0ursb4ne90ucprsb610upk1ersasl7y5l7o6krsasj1y1eng0zdwat11mox19dwasp2n1yn6rsari0cpf0w0o0heyase14qo00arl28o50u0kdwarj0ppk0s0s6yar60u1414ng19rse39478y608orse7r0u1epkrse335e7v4r9srse7l0u1epkrse3l770njzrsau019190u0unlrsaq57j9xac00e2i1tmh141419rse730s0iqjrse416ide7wrsb411eejbvrsati0i0f0i12pcdwatl0p1419op00atj609d3898rsav1191toprsatp2d0zofrsaqj6b428a95rsaqp1e1eozrsap20p0po01914rsap50u0uop1e00aou2y2y2q28d43urse2c1y1t28j42nrsatc1e1o1j1olirsatd475l6zb1rsatv141jp5rsaqc1j1jm71e14rsaos3m186cb62q2pq5e2a0p0ypi0c0crsb2a0n0np50u0krsata1j14ng0u0ursaqa0i0l2pn60uobapa0a0n0cq70crsaoy0z1e1jn10urs3xr303g280v172xe6rs44i33c5232n5g2drs490190s0xod0id149r0z1ekt4m004ac1gqcdw4aersdw49ta78j93004992y0png0p004aucffdrs49bpk1414rs4931y0s5gjmhd4al19p21hrs4am1nq5dw4b4rsdw49l69ge55dw49m0zqtdw495q10j17f54910k1419ou004aj151cpbdw48uefdddw48wrsdw48b1yoa1jrs48e18qkhd47f0ubbfnrs47e2np5dw45w23ppdw45323c58j51dw4556facb1dw44o0uof0u0u0urs46x4r7t8374rs44k19gr1j5q2irs46t4c8t9n51rs44ta77e4h5qrs44n1ye92t8tdw4003s3n3n933n42rs4er2d0zofrs4ewrsdw4ee2ipadw4e3pf1419dw4dn2n28mwrs41n1o28nvrs41jah565q6frs421nl1y28rs40i0z28140zmhrs419886u517ors41b14of28dw41e28pkdw40l86an3k5fdw40n5ogu5bdw40j7j5g9s51rs402191414mm1ors4050p1j13ohn54300u0u0f14okrs4390z0zn62n0043eoz2t003z31o281tm2dw3z579ej60dw3y01j1oif1t1o2nrs4bl5q7j5q8trs4bn1jnb2yrs42i0f0s09os1jdw42l0f140vpefr44314fnb1rs42npy140qcq3xu1t21534j7279ku4bc281j14ld1jrs4fv0ze4cprs42c1t383s23gwrs42d566kah5lrs42v1e12pcrs3yc472y2i2ifndw3xw4r603d4r8ydw3xs0z2f5f8y4n5frs4ba283pke0z0irs3za0z1emm191jrs3xy0u0u19oa0krs0xrbg4c1o1j19285brs11j6u6a9x4rrs121pk1414rs11p7t6adors1054w936f7ers0yi2y2y14332nf3rs1301j0z191emmrs1391o231jmhku13bo01y1tku13epk2800133181d0yoaat13l8y14hqrs135q90p0vat0z04r0f0f0klnrs12i1714ma1r1hku0xu6a4r4m5v5g0urs12c0m0vnl181jat0zvbl7493000ycpa0u0k0k0kdw0xw1tl828141ers0xs25404w6a5i4zrs0za0i0pp20u0prs0or0r8j69424l271fdr0vi6w8k0b3z7m0gco0x0no0s1j0p14ku0x9pc0l0z0vdw0xg21pr000xbpz0u0zrs0xeqe1e000x3mq103e0ngf0xld9a24hdw0xme7dldw0x5q90u0prs0x15m6a41bucz0xj8n95a0dw0x714pt0vbl0w040dh0n2o70dw0wr0z0s0kph000wt7g9lar000wwqb1h000w3fg3y2m5sdw0w5oz1e1edw0w10i0vpc13dw0vo0apt0v0b0iam0vxb1fd0p0p000vp0kpr0s0p000wb6k38a27y000pi0m0a1d0m0wo1fn0q00k3d0f0pmrrs0q31j160soadw0q5q20v0uaf0po0k0p0k0up5rs0px0zko0z56000pzdo8o5g000pkqh0h0d0908dw0ptif4m1o33000pnng1t141e000p01rf2313h430ddw0qi0l15nz1f0n990qnb15bbg000qj140zl34m000qp6ad48e000p60joz0d0y0yb40p70kfi14am000p2pz0f0k0f0fdw0ou1k1gc6833d16f00qc140vni1a11gf0qv0l0mqld60pcer251y5k3ehd0pd0l0m14phdw0owos0n0s0z0nku0os0c1515o30o0fcc0qa0j0npa0a12bg0pa420z14kj14rs0oy0k3d0um20zrs0lrnq120b0p080t0zdw0sibb3n1e1e4o5ddw0t0ah8y3i282nrs0v99k497o6adw0vb111np5ij0ve1eqeij0sz8383blrs0ut0n0soy1eij0oi1oju192i2irs0on23nl23rs0opn12d2drs0o78e4m5y8vrs0m02i1o1ohv1y23000m22d1419mh0krs0m5141414of000lu1o5b606f424c000mc1tli141923000md231emc1y000mal81t1e2i0urs0ly2y120smh0krs0krm60t0t160h0s1kn50ri341x2f2p2pezku0rk21281j0iliku0sb0u0u6aju000rn1e9iet23ku0n09h1i3h495340ku0n61j1j141em7rs0n77o794h8ers0n21w1o1o0klzku0nt0u0z38mrdw0n519nj1o1cku0li1m17261c1rjr000lk434f2851c04n0lnmm141e2n000kud92d2t3n2i38dw0ks1o3i4c3sb13irs0ky561o0u0uj9rs0kf0n1w0o0e0o0zmlob0r81e191e19mhrs0rh8y56746krs0kq2i1y0uln0urs0kg27565p387y3krs0kbph090b060d0o0klu0r23n1g0u3idq4ors0mk1w1w1y2bhg2bku0l21y1j3s19gc2ydw0kk3q4l4q742z4oku0ke4i792244495lku06r4g050nf60j5z060pf8ab91n34cx0n0z0c85g0adi0u0unt0l0k16ggdr05gko0k0k0krsdrfchep0mrsdrbczdz0ursdslox171odwdt4rsdwdrl1top19dwdr5f8bq0ursdsjod1t1mkudrj1yoz0ursbi038mw0f0p0krsbjrah5lbq00bjyrsdwbif23ok14rsbib0pqe0prsbjlpk1e0ursbjmq41o00bk4rsrsbjjqg0o0ociaf08t9r135234fjaff14pp0zrsafg1tpzdwaf3pa0v0v0skuaflox141rrsafmqy0udwaf179b54v4jdwafjbe5db1dwaf75yd98ldwae00z1en11914dwae37o7r6u5ikuae5ar8j8jrsae10v14pc0igzae71t1ooarsado1919hl6u0ursadx3dan9i4brsadz5qarbbrsadt35b9ac33rsac01e14ky1o1e1900ducdoe400dpyejd900dpwghbb00dpp9shb0prsbl99s8t9800blcetcz00bl198dw4o00bh10upp19rsagi5g4m4c429d00agr7o2t47d400agypp2300agj0pop0z1e00acj5b9s795grsac76a8o7j5brsabi33ke14190p1900dtl0z14pprsdp78ybq7400bg0ar6260232w4nbg1n60z142i00ag00s0e0t0pp5b1ag30z0z0zou00ahl0u19pprsag118170eozczahj2823ngrsag7qb0m0uczad01l4c2a27heijad1221s19mpijad758el7ydwabo080oq00n09m8abplx2i1y1e00abk0f0zp20k0srsabc19l31t0z1e1900doupa0k0p0k0pdwdqd2t0zo0rsbkd140zpprsafu280z230zlidwafv151416odfvagd0vpy0zdwacv38281ykersabu0p0pof140udwaba4x818o1s212dijdosp50p0p0p0krsbfspk0o0i0g0mgoafs3e790b759qfdacs332b2633h6kuabs2i1o2tj91jrsabg2i1e1elx0krs3k91819kc2l0d0s19n53mi6h388w3o4t0rrs4r02doa0i0d0ars4sudje9004slaw5vb1004rlamfn1jrs4sjpu0u14rs4rjbbfn0urs3o0141cn6170zrs3o983am563xrs3of9sbb6prs3obc0eo14rs3olf0636pdw3omqf1ddw3o514pi15hd3ojng2823rs3n00k0fny0s23rs3n31818ok0sdw3n51e2yngrs3mo1414iz561ers3mx65b15v4rrs3mk190zl33i0zrs3mn0k14pb0tjg3l01e19ko1e1e1o004u19n7jam003pi3d5b47ah4h003q31ymh3d003q419qj003pj0p8e0uhv003ll1o2dm21o004qjfn19awrs3p39p5g3f98rs3p5q40u0urs3kc9s6p2y1t2t3sdw3ou0n120no31ers3ov141916o9cn3pd0wq40scn3ku3xb944652d6y4osp50z0k0k0krs3os1j0i0b1unmcn1b9dc2169291a0r1xkm1di0t0dpd0f0d0iey1f0151g0f0ioadw1f94m0k0plx001ffo00u2yrs1f30k2n0znl001fmf5cnrs1f1pk0w0o0pgo1fjaw6ua2rs1e00z19ke0z47rs1e35v7j9x4hrs1e50peecprs1e17e9s5b5brs1do0z14k94719rs1dx6u44907trs1dk0p0po01419rs1c00c0soh0r0r0p991gi4x4e955c3z6y1grqg0f0d0kdw1gy1mq6001gtq90u0prs1gj606u9d5l001cbam6u4h5vrs1bipu0f0f0i0a0d6y1g0m2140p192nrs1g38t654h8ers1hldz19ckrs1g18t60428yrs1hjbl8o7jrs1d17t6u4h8ors1bog70z5q381ors1fu0z0f14nq1jrs1dd0u14purs1bu0f0zop0z0prs1be4w3s4h9x4r001ba7e4h5q174j4hrs1fs0z0z0pnl1jrs1cs1e1e1tm214rs1bs0u14nv140urs0b96q0v7t0c332i6gdh0c01y1tif1j142y000ci5k993o3963000cl3323i04m000cj0p0fpu0u000cf4cm70p0k000c2aw3d4m4m4c000biqh0a0a0a0907c30d0h60z0u385lrs0d39s5b3x8trs0d144684wckrs0d7ou230urs0boo51o0f0p0urs0bp1oop0p0p000bkp50k0k0u0prs0bnpp0p0p0p000bc3w130l0gfe6efr0cu0p0z1jnl0zrs0dd2d23nbdw0bu0k0pp80u0hcc0bv1t19mr1y000bepc0o0l0s0fdw0ba4f432a117m8ee50cs1e0z0umw1ors0bs0x0hph0f0icf0bg0eph0o0t0gdw089561c3u3d4q2d71ld0b00w2343aha9d40b30hp11119dw0b1px0s0m0hfa0b7nl2323rs0ak0p0vna1n1ahd08io00r0n0m180kij08v4o600xg7ku08a493s3m1va249p008se52p2z5g2in508gnb1e0z140zrs0790l2e2nbn1a2377d109i0i0k0io11m0lfs09p4m5l839irs09k0u0z0zkt47rs09n475i7va9rs0800c0f0fq00f070007c0v581ghe2h0fg707e1j1o0uln23rs07a0d1v1jiw4l0lg107g0z1914nb14rs06x0i0k0k0s0ko70mrs07q0k1419nl19rs076by331y1b7f22op078mj0n0k3q0crs06t0n1n7y5e1h6t3whl0921d0e0smr0p1sku07k170f0snl120sdw072gq1e3s1d1t2qrs06w2i2u2adl3v2pij0295804i9050539040jeba6r3a366f4i363g3sfpa7i0s0mn40z1119czdyrq40s0xrsdlbarfx14rsdl3mw2y0z0z00dyl98b67e00dymg2bq00dlmh6am00dl7d2e10prsbc06fju0k0k0frsbc9pr0s0s0i00bprq00y0ucqbpuqe1e00bc1nb2n0u0z00bpjbga26a00al00z0vo10x10czal90gph0y0xeyal32n0pnv0k00al71eof1yrsa800p0zoa0u0zrsa7o0z0zmm1o1jrsa7x5q8e8j56rsa7z74b19nrsa7p4may7m4mrsa7t7e748e4wrsa700goj0a0m160sfadkipk0p0k0f0krsdknpk0u1ersdkpp51j14rsbbiqe0e0a0d0dckbbjop0k141e00bp12314okrsaki0imp1c2812rsakj5q8o6a74rsa8i3diz0u3n0zrsa725bgw190z3drsa75799d6a4wrsa6uq00c0b080h0ggzdkcpu0n0f0f0hi2dxv0u19pprsdlv1y0uozrsdkvbqa75v00akcik0u146019rsa8cca4c0z3n6krsa8dae635863rsa8vok0u2drsa7d2y14n60k00a6s2qgk170r600lkbdkaq10n0f0a0frsbbaqd0d080h0ddwaka0z1e0un61ersa8a0u0n0s0uoprsa7a0u0jp31607faa6y1c0x1cmr1hrs3fr2n2kg91h1n0t2drs3gi4m1ocf3s1e3xrs4l019pk0d0d0adw4yrot1d1ndw4ywrsdw4lepa2i004l3oz140p0z004yloi1r1j6y4ymqj19004llcuee0krs4lmqo14003ub23o51jrs3ue28pkdw3ulp21h19dw3u55t9yc0dw3u77oaw98rs3h01j3ig70u5qrs3h31g0zoc11ij3h52y1on6rs3h79d8j9xrs3go1419hv146frs3gp42b65v6prs3gt3i9s8e65rs3gn1w1ym21wku3g06u3s2n564m4rrs4kioz0k0k0u0urs4kn9s7ta7003ti19hv191e60rs3g7a7744m5vrs3g50ppf0u0u003fuea5y190f3j2cn54kcqa0f0c0d0ddw4xvet1eblrs4kvpf1j0urs3tc0p0z0h0mp1rs3td7n6k548hrs3uv8ob183rs3hc142i1919lnrs3hd9s6a516prs3hvnl1y28rs3gc4v2zdq5h0rdw3gdpk0p0u0p003fw0u8i23fi0vi23fsca1o1t1t6047rs3gaju470z1t0zrs16r2v2i1r4w6b5y3jen17i0g0oo20f1116ft1l046fg453u07es1l95ic54r5ddw1lb5larbgdw1le1iqadw1l319nj1c1o6y1l1pa190k0p001ljpa1e14rs180140zko232yrs1816u5la756rs17o1914n11419rs17z1y1ynvrs17k0uawdt0z19rs17t0p16oz0zfa170cw0m09272b9jfi1ki0p170k0uoirs1kj8o5v4m8ors1m1c05v9xrs1kpoa1y1jrs18i0x0u0a14onrs18ja9534o7trs18pos1o1crs1760x0pno0z1jrs1720q1418nt0xdw1750uaw0uf80016u0bq20a0l080ddw1kc19i5191j5lrs18c0smz0n122ddw17c1jhq0z3x3nrs17d886z6k60rs16w0zl80z3x0prs16spy0i0f0a0b0ceo18ah147141t3nrs0fr20211h2253876yrs0gi4c283d7o4265dw0go120n0i0xoprs0gp6a4c9383rs0gk3e54237o9idw0gt1t1yls28dw0gn1emw1h21dw0g01n1ecz2d4d51rs0hi0z1on1140zrs0fu0var4h72183frs0gc0spw0f0a0frs0fw1jmc1o190zrs0fs47654m1y654rrs0gapp0f0p0f0krs03r0u1o0z0z0p1okyrs0400z5bcx1h2q4ers046141ok93s0zrs03u148v38605g35rs04c51fx0z0z4wrs03w0ung19190zrs03sdm1j3s1j1t5irs03yjk0z3n1o1yrs02r2j2i4v4227467hew03i1o280pj41t28rs02u0eor0h0f100qh602w0unq121h0prs02spi0a0m0j0g0fdw02f1c140x1h1m3zhers0364w5w4y694y0urs0380u140zo00urs02gey1e4c1j1e47rs02b1l0r1f453j1veimk0321r2b14jn200zku02k2518ji1i1v1ldw02e0ooa150a0j0xkb00r2j0x1026gw0x0k2uf1a598h3l0c6x6g140yg7a5i2lfr2k281y2qkudj0p50p0p0p0krsdnl1414pk00dj5bv51aw00ba0of0n0d1e0zdwbnj2814ofrsaa0140z0p1jng00aa30p1419op00a5k0z0z14nl14rsdiupu0f0k0k0frsb9u885b5b4c4m00a9u0f190z0zo5rsa9v478e7y79rsaad0upu14rsa5a0fo80z0x0p0k6yb9sbj6z2d4h2g6y3e91w2b0pcs1h583fku4nj190ppurs3j00u0n1rn01j8c3j318151eo0af3j5pu0y11dw3ek141j1omm0urs3ennq1e1e19003ec4f5t5j1g5i53n54iuou0k0z0p0prs4nd140upurs4jda265bl003iu17121h1cmrrs3iv5t6k6x8jrs3jd0upz0zrs3eu5bee3s3319dw3ev0pp50z0z003ee4m4h6u8y2y003rs2niu3x1419rs3is0knv141414rs3es0kli0z4c0frs1597k2v3m4e5h1o28p01j11j1w14n9ku1nj1j23o5rs1j7a75bcadw1a1180t0epddg1a70sqc0ocz15k3n0zky1414rs15ck43n0u170u17dw1nd1e14pars19u2t141ek928001is5j1o14i719dw19s0e0s0ep315c915s190z0znl0zrs0e91b1m1j2b222fgkij0ei4c2y4m2i6u6kdw0j00u1e191jmrrs0j15g608j7trs0ek422i33f82ydw0iu1j1o1t38jkrs0iv79567j7trs0eup50k0z0k0kdw0ee2y382tfx2ydw0ea1a13l3121r1jhd0is0z0zmw141trs059200yb90b3s108hde05i1z5l140geg47af05o0lp0120s0d7y05p0dpl110s0005kpk0r0c0f0rij05c2d0iah272q9kgf05u0q15nz0g1hdw05eop0i160k0u4n05a0y09o60p150kdi05g0k14ok0p0urs0192y4t0u2y3n5g77dw01c3u282d7j9i2b6y01a3p28bo4c3i2drs00x1a1c1828ia2a15rs00t3a1o0l0id07t0yfn01231584c4p7d36n500w3z4o4j3i6s4c6y0090d09090unl0u0g19f9a4r3i651t4r4h6a0ursa4u284h5h2h567ykudic140u0k0koprsb9c190k0k0koursa9c0n0f0i0iprrsa4w0p0s0uop0sdwa4s3d332n2i2ndj00a9a1e0u1e14n1rsa6a14d90u19bbrsa4y1thl1t383d003dr1y1y21bl213058rs3ic0z140z0znqrs3ds4o4h4j444o5brs3ia0u141919nbrs3fa0u0s0z1yn9rs3dy0z1e0znb14rs14rcx2b1w1j1w2653rs14s3f3f2q302vcdrs1ia0u14191en6rs19a230z1e0pmmrs16a1e0z191jmmrs0dr0y170yj51n1k2dph0ic0u140p19nv000ia14140u0znqrs04r4k433o4t1s2u62du04u0u0p180n0gnzey06c0s0i0h0rpars04wq60b0e0e0kd104s0r0p0h110coiea06a0u0p0f42lsrs04y0cpo0o0n0id701r231u268y6e1q4mn501w3x42ac514h0001s3k0z1r5d1mejrs00f1i1g0slo0t0r0tn500b1q18gx3o2d0z0xlm00e2t2daw47562d000030l0i0s0ii908492pgqa4l2b2b2q2d2ydr1dija4m2i2d1t1y1jhl00a940u1j0u0unqrsa544m42b64m3d003dl1y4j2m1k6b9j1bml3dm2t332d2328f8004i41j0k0k0pofrs3i40u1e0z19nbrs3e4cz65332i330014l1d0k0t76132te1ij14m60612w2f4t5nrs1i41e0z3n0ukyrs1940f0i0i0dpzrs1640z0z1e3nktrs1541e0z14nb0zrs0dl1t2k18fq2b1y26m80i40d0f0n0nprrs04l0j0e4t3e25917jeu04m1b150g0808offp064190p0p14o0rs0540y08os0m18dw01l1e1l1h2chq1228ob01m3n3s3n474r7trs00l4k1m142jcr3p1jhi0051x2r7q3w542549i60010t0f0608pi050c08eva4j1bgq2y260r1y1xld3dj30632b444h5y1wku14jb9141c1j0i6e5prs0dj151ddg990x0t0vrs04j3k3j2g4u3q633ne001j230u1e1oip191trs00j2z0zab2p5h4s0lrs0072d2d2n28d4282trs';
+// le réseau du chapitre 15 : 27 entrées, H neurones, 9 notes et une valeur
+const alea=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*Math.random())};
+const Reseau=(H=64)=>({H,a:Float64Array.from({length:H*28},(_,i)=>i%28==27?0:alea()*Math.sqrt(2/27)),b:Float64Array.from({length:10*(H+1)},(_,i)=>i%(H+1)==H?0:alea()/Math.sqrt(H))});
+// les 9 entrées qui valent 1, parmi 27
+const entrees=c=>{const t=turn(c);return c.map((x,i)=>x==t?i:x?9+i:18+i)};
+const pense=(R,e,c)=>{const{H,a,b}=R,s=new Float64Array(H),o=new Float64Array(10);for(let h=0;h<H;h++){const d=h*28;let x=a[d+27];for(let k=0;k<9;k++)x+=a[d+e[k]];if(x>0){s[h]=x}}
+for(let j=0;j<10;j++){if(j<9&&c[j])continue;const d=j*(H+1);let x=b[d+H];for(let h=0;h<H;h++)x+=b[d+h]*s[h];o[j]=x}
+let top=-1e9,z=0;for(let j=0;j<9;j++)if(!c[j]&&o[j]>top)top=o[j];for(let j=0;j<9;j++){o[j]=c[j]?0:Math.exp(o[j]-top);z+=o[j]}for(let j=0;j<9;j++)o[j]/=z;o[9]=1/(1+Math.exp(-o[9]));return[o,s]};
+// une correction, sur un paquet de leçons {c, e, p (9 parts), v (pour celui qui joue)}
+const corrige=(R,L,pas=.1)=>{const{H,a,b}=R,ga=new Float64Array(a.length),gb=new Float64Array(b.length),r=pas/L.length;for(const{c,e,p,v}of L){const[o,s]=pense(R,e,c),f=new Float64Array(H);
+for(let j=0;j<10;j++){const q=j<9?o[j]-p[j]:o[9]-v;if(!q)continue;const d=j*(H+1);gb[d+H]+=q;for(let h=0;h<H;h++)if(s[h]){f[h]+=q*b[d+h];gb[d+h]+=q*s[h]}}
+for(let h=0;h<H;h++)if(f[h]){const d=h*28;ga[d+27]+=f[h];for(let k=0;k<9;k++)ga[d+e[k]]+=f[h]}}
+for(let i=0;i<a.length;i++)a[i]-=r*ga[i];for(let i=0;i<b.length;i++)b[i]-=r*gb[i]};
+const prefere=(c,o)=>{let b=-1;for(let i=0;i<9;i++)if(!c[i]&&(b<0||o[i]>o[b]))b=i;return b};
+// l'arbitre du chapitre 7 : 1 pour les croix, -1 pour les ronds
+const VAL={},val=c=>{const k=c.join('');if(k in VAL)return VAL[k];const m=moves(c);return VAL[k]=m.length?Math[turn(c)==1?'max':'min'](...m.map(i=>val(play(c,i)))):[0,1,-1][winner(c)]};
+val(Array(9).fill(0));
+const EXAM=Object.keys(VAL).map(k=>[...k].map(Number)).filter(c=>moves(c).some(i=>val(play(c,i))!=val(c))).map(c=>({c,k:c.join(''),e:entrees(c),bon:c.map((x,i)=>!x&&val(play(c,i))==val(c))}));
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+const pc=x=>Math.round(100*x)+' %',noir=Array(9).fill(PL);
+// en haut : deux examens
+{let s=`<path d="M0 224h1200v16H0z" fill="${PL}"/>`;[['Plateaux du cahier',99,97],['Plateaux nouveaux',42,96]].forEach(([t,a,b],i)=>{const x=66+i*560,W=480;s+=gab(x,42,t,30,800);[['Le cahier',a,VI],['Le réseau',b,RO]].forEach(([n,v,f],k)=>{const y=60+k*76;s+=`<rect x="${x}" y="${y}" width="${W}" height="58" rx="10" fill="#fff"/><rect x="${x}" y="${y}" width="${W*v/100}" height="58" rx="10" fill="${f}"/>`+gab(x+16,y+39,n,24,600,'#fff')+(v>60?gab(x+W*v/100-16,y+42,v,36,800,'#fff','end'):gab(x+W*v/100+14,y+42,v,36,800))})});$('haut').innerHTML=s}
+const QUART=[6,3,0,7,4,1,8,5,2],MIR=[2,1,0,5,4,3,8,7,6],vue=(c,f)=>f.map(j=>c[j]);
+// huit faces
+{let c=from('XO....X..'),s='';for(let k=0;k<8;k++){if(k==4)c=vue(c,MIR);s+=plate(36+k%4*176,34+(k>>2)*178,120,c);c=vue(c,QUART)}$('faces').innerHTML=s+T(360,18,'Dans ses quatre sens',mid)+T(360,196,'Dans un miroir, puis dans ses quatre sens',mid)}
+// le miroir
+{const c=from('.OXX.....'),m=vue(c,MIR),t=(c,p)=>{const r=Array(9).fill(null);moves(c).forEach((i,k)=>r[i]=[p[k]+' %']);return r},hi=[,,,,'#ffd02e'];
+$('mirf').innerHTML=[[c,[11,44,8,10,20,9],'Le cahier, sur sa page'],[m,[17,17,17,17,17,17],'Le cahier, au miroir'],[m,[4,7,52,18,13,6],'Le réseau, au miroir']].map(([c,p,n],k)=>plate(22+k*236,42,204,c,{txt:t(c,p),fs:20,ink:noir,hi})+T(124+k*236,26,n,mid)).join('')}
+// le vrai cahier, compacté : trois signes pour le plateau, deux par case libre, deux pour la valeur des croix
+const PAGES=new Map;for(let i=0;i<CAHIER.length;){let n=parseInt(CAHIER.slice(i,i+3),36);i+=3;const c=Array(9);for(let j=8;j>=0;j--){c[j]=n%3;n=(n-c[j])/3}const lit=()=>parseInt(CAHIER.slice(i,i+=2),36),p=c.map(x=>x?0:lit()),s=p.reduce((a,b)=>a+b),v=lit()/1000;PAGES.set(c.join(''),{c,e:entrees(c),p:p.map(x=>x/s),v:turn(c)==1?v:1-v})}
+const LECONS=[...PAGES.values()],famille=c=>{let b='9';for(let m=0;m<2;m++){for(let k=0;k<4;k++){const t=c.join('');if(t<b)b=t;c=vue(c,QUART)}c=vue(c,MIR)}return b},FAM=new Set(LECONS.map(l=>famille(l.c)));
+const TAS=[[],[],[]];for(const x of EXAM)TAS[PAGES.has(x.k)?0:FAM.has(famille(x.c))?1:2].push(x);
+const passage=R=>{const L=LECONS.slice();for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}for(let i=0;i<L.length;i+=32)corrige(R,L.slice(i,i+32))};
+const noteR=R=>TAS.map(t=>t.reduce((a,x)=>a+x.bon[prefere(x.c,pense(R,x.e,x.c)[0])],0)/t.length*100),noteC=TAS.map(t=>t.reduce((a,x)=>a+x.bon[prefere(x.c,PAGES.get(x.k)?.p||x.c.map(y=>y?0:1))],0)/t.length*100);
+const DEPART=null,note=noteR,Moteur=passage;
+{let R=Reseau(),n=0,reste=0,c=from('.OXX.....');const un=x=>x.toFixed(1).replace('.',',');
+const show=()=>{const g=PAGES.get(c.join('')),m=moves(c),pC=g?g.p:c.map(x=>x?0:1/m.length),pR=pense(R,entrees(c),c)[0],hi=c.map((x,i)=>!x&&val(play(c,i))==val(c)?'#ffd02e':null),t=p=>c.map((x,i)=>x?null:[pc(p[i])]);
+$('duo').innerHTML=plate(6,36,190,c,{txt:t(pC),fs:19,ink:noir,hi})+plate(244,36,190,c,{txt:t(pR),fs:19,ink:noir,hi})+[[101,g?'Le cahier':'Le cahier, sans page'],[339,'Le réseau']].map(([x,t])=>`<text x="${x}" y="22" text-anchor="middle" fill="currentColor" font-family="Gabarito,sans-serif" font-weight="600" font-size="18">${t}</text>`).join('');
+const juste=p=>!!hi[prefere(c,p)];$('etat').textContent=reste?`Il étudie. Encore ${nb(reste)} passage${reste>1?'s':''}.`:`Aux ${turn(c)==1?'croix':'ronds'}. `+(g?'Ce plateau a une page. ':FAM.has(famille(c))?'Pas de page ici, mais une sur une autre face. ':'Ce plateau est nouveau. ')+`Le cahier ${juste(pC)?'joue juste':'se trompe'}, le réseau ${juste(pR)?(juste(pC)?'aussi':'joue juste'):(juste(pC)?'se trompe':'aussi')}.`;
+const r=noteR(R);$('notes3').innerHTML=['Avec page','Une autre face','Nouveaux'].map((t,i)=>`<tr${i==2?' class="hot"':''}><td>${t}, ${nb(TAS[i].length)} plateaux</td><td>${un(noteC[i])}</td><td style="font-weight:800">${un(r[i])}</td></tr>`).join('')+`<tr><td>Passages sur les ${nb(LECONS.length)} leçons</td><td></td><td>${nb(n)}</td></tr>`;
+document.querySelectorAll('[data-n],#raz').forEach(b=>b.disabled=!!reste)};
+const tour=()=>{const f=performance.now()+60;do{passage(R);n++;reste--}while(reste&&performance.now()<f);show();if(reste)setTimeout(tour)};
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{reste=+b.dataset.n;tour()};
+$('raz').onclick=()=>{R=Reseau();n=0;show()};$('autre').onclick=()=>{const t=TAS[[0,0,1,2][Math.random()*4|0]];c=t[Math.random()*t.length|0].c;show()};$('tourne').onclick=()=>{c=vue(c,QUART);show()};$('miroirb').onclick=()=>{c=vue(c,MIR);show()};show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>

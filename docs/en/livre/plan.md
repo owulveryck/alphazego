@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and fifteen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html), [chapter 14, "Playing against oneself"](chapitre14/index.html), and [chapter 15, "A neural network, without a library"](chapitre15/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and sixteen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html), [chapter 14, "Playing against oneself"](chapitre14/index.html), [chapter 15, "A neural network, without a library"](chapitre15/index.html), and [chapter 16, "Learning is not memorizing"](chapitre16/index.html).
 
 ## The idea
 
@@ -242,13 +242,15 @@ What matters is the distance, the smallest number of moves to solve the puzzle. 
 
 ### Chapter 16. Learning is not memorizing
 
-**In this chapter, we will see how** to check that a network [generalizes](../reference/glossaire.md#generalizing), that is, that it answers well to questions never asked before. One position in five is hidden, with all its rotated or mirrored versions, then the network is questioned on them.
+[Read the draft of the chapter](chapitre16/index.html)
 
-**At the end of the chapter, you will have** a measured proof. On the hidden positions, the network finds 92 to 95% of the perfect moves, where its teacher tops out at 70%. With 30 search trials on top, it goes beyond 99%.
+**In this chapter, we will see how** to check that a network [generalizes](../reference/glossaire.md#generalizing), that is, that it answers well to questions never asked before. The exercise book of chapter 14 becomes the teacher of the network. Then the pupil is questioned on boards that the exercise book has never seen in any direction, neither turned nor in a mirror.
+
+**At the end of the chapter, you will have** a measured proof. On the 690 new boards, the network finds 96 perfect moves out of 100, where its teacher finds 42. With 30 search trials on top, it goes beyond 99.
 
 **Toward chapter 17.** The student has overtaken the teacher on what the teacher did not know. It is time to remove the teacher.
 
-*Material: [from memorizing to generalizing](../explanation/imitation.md).*
+*Material: [from memorizing to generalizing](../explanation/imitation.md). The program is in `livre/chapitre16`.*
 
 ### Chapter 17. Without a teacher
 
