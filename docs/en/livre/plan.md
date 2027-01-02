@@ -2,7 +2,7 @@
 
 **Working title**: *Deciding: from player to negotiator. Building a learning machine, brick by brick, with the principles of AlphaZero.*
 
-This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and fourteen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html), and [chapter 14, "Playing against oneself"](chapitre14/index.html).
+This is a working outline, next to the [contents of the book](README.md). [The introduction](introduction/index.html) and fifteen chapters are written, as drafts: [chapter 1, "What is a decision?"](chapitre1/index.html), [chapter 2, "Computing everything, and why it is not enough"](chapitre2/index.html), [chapter 3, "Trying in order to know"](chapitre3/index.html), [chapter 4, "A growing tree"](chapitre4/index.html), [chapter 5, "Writing the rules of tic-tac-toe"](chapitre5/index.html), [chapter 6, "The program plays"](chapitre6/index.html), [chapter 7, "It plays, but does it play well?"](chapitre7/index.html), [chapter 8, "Five questions are enough"](chapitre8/index.html), [chapter 9, "Who decides?"](chapitre9/index.html), [chapter 10, "Alone with the puzzle"](chapitre10/index.html), [chapter 11, "Splitting €1,000"](chapitre11/index.html), [chapter 12, "Asking for an opinion"](chapitre12/index.html), [chapter 13, "Listening to instinct, then checking"](chapitre13/index.html), [chapter 14, "Playing against oneself"](chapitre14/index.html), and [chapter 15, "A neural network, without a library"](chapitre15/index.html).
 
 ## The idea
 
@@ -230,13 +230,15 @@ What matters is the distance, the smallest number of moves to solve the puzzle. 
 
 ### Chapter 15. A neural network, without a library
 
-**In this chapter, we will see how** to replace the exercise book with a computation. A [neural network](../reference/glossaire.md#neural-network) is a formula with many adjustable numbers, 2,442 for tic-tac-toe. Learning means correcting them a little with each example, in the direction that reduces the error: this direction is called the [gradient](../reference/glossaire.md#gradient).
+[Read the draft of the chapter](chapitre15/index.html)
 
-**At the end of the chapter, you will have** a network written in pure Go, readable in full, and a test that checks every gradient. This test matters as much as the network: a wrong gradient does not stop the program from running, it makes it learn badly in silence.
+**In this chapter, we will see how** to replace the exercise book with a computation. We start with a single neuron, which learns the price of second-hand bikes. A [neural network](../reference/glossaire.md#neural-network) is a formula with many adjustable numbers, 2,442 for tic-tac-toe. Learning means correcting them a little with each lesson, in the direction that reduces the error: this direction is called the [gradient](../reference/glossaire.md#gradient).
 
-**Toward chapter 16.** The network computes correctly, but it knows nothing. Before letting it learn on its own, let's give it a teacher we already know: the exercise book.
+**At the end of the chapter, you will have** a network written in pure Go, readable in full, and a test that checks every gradient. This test matters as much as the network: a wrong gradient does not stop the program from running, it makes it learn badly in silence. With a flipped sign, 340 numbers out of 2,442 are wrongly corrected, and yet the error goes down to zero.
 
-*Material: [a network and its gradients](../explanation/reseau-et-gradients.md), the [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural) package.*
+**Toward chapter 16.** The network has memorized one page of the exercise book, and this lesson has changed its answers on all the other boards. Is it a danger, or a chance? Before letting it learn on its own, let's give it a teacher we already know: the whole exercise book.
+
+*Material: [a network and its gradients](../explanation/reseau-et-gradients.md), the [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural) package. The program is in `livre/chapitre15`.*
 
 ### Chapter 16. Learning is not memorizing
 

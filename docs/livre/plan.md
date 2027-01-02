@@ -2,7 +2,7 @@
 
 **Titre provisoire** : *Décider : du joueur au négociateur. Construire une machine apprenante, brique par brique, avec les principes d'AlphaZero.*
 
-Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et quatorze chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html), et [le chapitre 14, « Jouer contre soi-même »](chapitre14/index.html).
+Ceci est un plan de travail, à côté du [sommaire du livre](README.md). [L'introduction](introduction/index.html) et quinze chapitres sont écrits, en brouillon : [le chapitre 1, « Qu'est-ce qu'une décision ? »](chapitre1/index.html), [le chapitre 2, « Tout calculer, et pourquoi cela ne suffit pas »](chapitre2/index.html), [le chapitre 3, « Essayer pour savoir »](chapitre3/index.html), [le chapitre 4, « Un arbre qui pousse »](chapitre4/index.html), [le chapitre 5, « Écrire les règles du morpion »](chapitre5/index.html), [le chapitre 6, « Le programme joue »](chapitre6/index.html), [le chapitre 7, « Il joue, mais joue-t-il bien ? »](chapitre7/index.html), [le chapitre 8, « Cinq questions suffisent »](chapitre8/index.html), [le chapitre 9, « Qui décide ? »](chapitre9/index.html), [le chapitre 10, « Seul face au puzzle »](chapitre10/index.html), [le chapitre 11, « Partager 1 000 € »](chapitre11/index.html), [le chapitre 12, « Demander un avis »](chapitre12/index.html), [le chapitre 13, « Écouter l'instinct, puis vérifier »](chapitre13/index.html), [le chapitre 14, « Jouer contre soi-même »](chapitre14/index.html), et [le chapitre 15, « Un réseau de neurones, sans bibliothèque »](chapitre15/index.html).
 
 ## L'idée
 
@@ -230,13 +230,15 @@ Ce qui compte est la distance, le plus petit nombre de coups pour ranger le puzz
 
 ### Chapitre 15. Un réseau de neurones, sans bibliothèque
 
-**Dans ce chapitre, nous allons voir comment** remplacer le cahier par un calcul. Un [réseau de neurones](../reference/glossaire.md#réseau-de-neurones) est une formule à beaucoup de nombres réglables, 2 442 pour le morpion. Apprendre, c'est les corriger un peu à chaque exemple, dans le sens qui réduit l'erreur : ce sens s'appelle le [gradient](../reference/glossaire.md#gradient).
+[Lire le brouillon du chapitre](chapitre15/index.html)
 
-**À la fin du chapitre, vous aurez** un réseau écrit en Go pur, lisible en entier, et un test qui vérifie chaque gradient. Ce test compte autant que le réseau : un gradient faux n'empêche pas le programme de tourner, il le fait mal apprendre en silence.
+**Dans ce chapitre, nous allons voir comment** remplacer le cahier par un calcul. Nous commençons par un seul neurone, qui apprend le prix de vélos d'occasion. Un [réseau de neurones](../reference/glossaire.md#réseau-de-neurones) est une formule à beaucoup de nombres réglables, 2 442 pour le morpion. Apprendre, c'est les corriger un peu à chaque leçon, dans le sens qui réduit l'erreur : ce sens s'appelle le [gradient](../reference/glossaire.md#gradient).
 
-**Vers le chapitre 16.** Le réseau calcule juste, mais il ne sait rien. Avant de le laisser apprendre seul, donnons-lui un professeur que nous connaissons déjà : le cahier.
+**À la fin du chapitre, vous aurez** un réseau écrit en Go pur, lisible en entier, et un test qui vérifie chaque gradient. Ce test compte autant que le réseau : un gradient faux n'empêche pas le programme de tourner, il le fait mal apprendre en silence. Avec un signe inversé, 340 nombres sur 2 442 sont mal corrigés, et pourtant l'erreur descend jusqu'à zéro.
 
-*Matière : [un réseau et ses gradients](../explanation/reseau-et-gradients.md), le package [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural).*
+**Vers le chapitre 16.** Le réseau a retenu une page du cahier, et cette leçon a changé ses réponses sur tous les autres plateaux. Est-ce un danger, ou une chance ? Avant de le laisser apprendre seul, donnons-lui un professeur que nous connaissons déjà : le cahier entier.
+
+*Matière : [un réseau et ses gradients](../explanation/reseau-et-gradients.md), le package [`neural`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural). Le programme est dans `livre/chapitre15`.*
 
 ### Chapitre 16. Apprendre n'est pas retenir
 

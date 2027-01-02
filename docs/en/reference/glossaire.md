@@ -135,7 +135,7 @@ A test of the rules of a game, which comes from chess programs: we count every p
 
 ### Neural network
 
-A big formula, made of thousands of small additions and multiplications, whose numbers are adjusted so that it gives the right answers. **For example**, the tic-tac-toe one receives 27 numbers describing the board, and gives a chance to each of the 9 squares. [The project's own](../explanation/reseau-et-gradients.md), [Wikipedia](https://en.wikipedia.org/wiki/Neural_network_(machine_learning)). In the code: [`neural.Network`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network).
+A big formula, made of thousands of small additions and multiplications, whose numbers are adjusted so that it gives the right answers. **For example**, the tic-tac-toe one receives 27 numbers describing the board, and gives a chance to each of the 9 squares. [Chapter 15 of the book](../livre/chapitre15/index.html), which builds one step by step, [the project's own](../explanation/reseau-et-gradients.md), [Wikipedia](https://en.wikipedia.org/wiki/Neural_network_(machine_learning)). In the code: [`neural.Network`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network).
 
 ### Policy
 
@@ -197,7 +197,7 @@ The network's error score on an example: 0 would be perfect. **For example**, if
 
 ### Gradient
 
-For each weight, the direction in which the loss increases. You just have to go the other way, in small steps, like walking down a hill in the fog by feeling the slope under your feet. [Wikipedia](https://en.wikipedia.org/wiki/Gradient_descent). In the code: [`neural.Network.Train`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Train).
+For each weight, the direction in which the loss increases. You just have to go the other way, in small steps, like walking down a hill in the fog by feeling the slope under your feet. [Chapter 15 of the book](../livre/chapitre15/index.html), [Wikipedia](https://en.wikipedia.org/wiki/Gradient_descent). In the code: [`neural.Network.Train`](https://pkg.go.dev/github.com/owulveryck/alphazego/neural#Network.Train).
 
 ### Backpropagation
 

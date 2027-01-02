@@ -15,7 +15,7 @@ La [page d'accueil du site](https://owulveryck.github.io/alphazego/) les montre 
 
 Le même chemin, raconté depuis le début, pour qui découvre le sujet.
 
-- [Décider : du joueur au négociateur](livre/README.md) -- Un livre en cours d'écriture : le sommaire complet, et quatorze chapitres à lire sur vingt-cinq, et la conclusion
+- [Décider : du joueur au négociateur](livre/README.md) -- Un livre en cours d'écriture : le sommaire complet, et quinze chapitres à lire sur vingt-cinq, et la conclusion
 
 ## Tutoriels
 

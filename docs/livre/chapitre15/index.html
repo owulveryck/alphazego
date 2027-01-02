@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Un réseau de neurones, sans bibliothèque | AlphaZeGo</title>
+<meta name="description" content="Un neurone apprend le prix de vélos d'occasion. Puis un réseau de 2 442 nombres, écrit en Go sans bibliothèque, remplace le cahier de morpion, et un contrôle vérifie chacune de ses corrections.">
+<link rel="alternate" hreflang="en" href="https://owulveryck.github.io/alphazego/en/livre/chapitre15/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:ital,wght@0,400;0,700;1,400&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:#ffd02e;--plum:#2a1638;--bg:light-dark(#fff,#1d1127);--ink:light-dark(#2a1638,#f4eafa);--mute:light-dark(#66537a,#bda9cb);--soft:light-dark(#f6f0fa,#2c1b3a);--line:light-dark(#2a163830,#f4eafa35);--link:light-dark(#1d4ed8,#9db9ff);--rose:light-dark(#c8174f,#ff8fb0);--avg:light-dark(#6b4a86,#b793d6);--title:Gabarito,"Trebuchet MS",sans-serif;--code:ui-monospace,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--title);font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:6px}
+header{background:var(--sun);color:var(--plum);padding-top:clamp(28px,4vw,52px);overflow:hidden}
+.in,main>*,.toc div{width:min(100% - 2*max(4vw,16px),44rem)!important;margin-inline:auto!important}.in,.toc div,main>:is(figure,.wide){width:min(100% - 2*max(4vw,16px),62rem)!important}
+header p{margin:0}header a{color:inherit}header .book{font:600 17px/1.3 var(--title);margin-bottom:14px}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.015em}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 40px;margin-top:20px;font-size:18px;line-height:1.5}
+.goals b{font-family:var(--title);font-weight:800}
+#street{display:block;width:100%;height:auto;margin-top:22px}
+.toc{background:var(--bg);border-bottom:1px solid var(--line)}
+.toc div{display:flex;gap:22px;overflow-x:auto}.toc a{flex:none;font:600 16px/1 var(--title);color:var(--ink);text-decoration:none;padding:17px 0}.toc a:hover{text-decoration:underline}
+main{padding:clamp(28px,4vw,52px) 0 64px}
+main p{margin-block:0 18px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:64px 16px}main>h2:first-child{margin-top:0}
+h3{font-size:22px;margin-block:36px 10px}
+ul,ol{padding-left:22px;margin-block:0 18px}li+li{margin-top:8px}
+code{font:.88em var(--code);background:var(--soft);border-radius:5px;padding:.12em .34em;overflow-wrap:anywhere}
+.src{position:relative;margin-block:22px;max-width:100%}
+pre{font:14.5px/1.55 var(--code);background:var(--soft);border-radius:14px;padding:50px 20px 18px;overflow-x:auto;margin:0;tab-size:4}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+.out pre{padding-top:18px}pre i{color:var(--mute);font-style:normal}pre b{color:var(--rose);font-weight:400}
+button{font:600 16px/1 var(--title);color:var(--ink);background:none;border:2px solid var(--ink);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--soft)}
+.src>button{position:absolute;top:4px;right:8px;border:0;min-height:44px;color:var(--link);font-size:15px}
+figure{margin-block:30px 34px!important}
+figcaption{color:var(--mute);font-size:16px;line-height:1.5;margin:14px auto 0;max-width:44rem}
+sup{line-height:0}sup a{padding:6px 1px;text-decoration:none;font-weight:700}
+.big{font:800 clamp(24px,4.4vw,40px)/1.25 var(--title);padding-right:0!important;margin-block:26px!important}
+.big span{border-bottom:7px solid var(--avg)}.big span+span{border-color:var(--sun)}
+/* bandes de Monte Carlo */
+.bands{display:grid;grid-template-columns:auto 1fr;white-space:nowrap;gap:10px 16px;align-items:center;font-variant-numeric:tabular-nums}
+.bands .t{position:relative;height:34px;background:linear-gradient(var(--rose),var(--rose)) 60% 0/2px 100% no-repeat,var(--soft);border-radius:6px}
+.bands .t i{position:absolute;inset-block:7px;background:var(--avg);opacity:.85;border-radius:4px}
+.bands .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+/* barres A et B */
+.rows{display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.rows>div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 18px;align-items:center}
+.rows strong{font:600 18px/1.25 var(--title)}.rows small{display:block;font:15px/1.4 Figtree,sans-serif;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding-left:10px;font:600 16px/1 var(--title);white-space:nowrap}
+.a{background:var(--avg);color:light-dark(#fff,#1d1127)}.s{background:var(--sun);color:var(--plum)}
+.bar .end{background:none;color:var(--ink);font-weight:800;font-size:20px}
+.res{display:grid;gap:26px}.res h3{margin:0 0 6px;font-size:20px;padding:0}
+.res .bar{height:32px;margin-top:6px}.res .lab{color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:8px;margin-top:8px}.res .lab b{color:var(--ink);font:800 19px/1.2 var(--title)}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 34px}
+/* simulation */
+#sim{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+#sim .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sim label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+#sim .mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}#sim .mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+#sim .mode input{position:absolute;opacity:0;pointer-events:none}#sim .mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}input{accent-color:var(--rose);font-size:16px}input[type=checkbox]{width:20px;height:20px}
+#cols{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.8vw,10px);margin:18px 0 6px}
+#cols button{border:2px solid transparent;padding:0 0 6px;border-radius:10px;font:14px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+#cols button:hover{background:var(--bg)}#cols .next{border-color:var(--rose);background:var(--bg)}
+.plot{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:230px;overflow:hidden;margin:0 12%}
+.plot div{flex:none}.plot .a{order:3;margin:0}.plot .s{order:2;border-radius:5px 5px 0 0}.plot em{order:1;font:600 13px/1.5 Figtree,sans-serif;text-align:center;margin:0 -30%;z-index:1}
+.plot u{position:absolute;inset-inline:-30%;border-top:3px dashed var(--rose)}
+#cols svg{display:block;width:100%;height:auto}
+#say{font:600 19px/1.4 var(--title);margin:12px 0 14px;min-height:2.8em}
+#c{width:150px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;margin-block:22px!important}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}th{font-family:var(--title);font-weight:600;border-bottom:3px solid var(--sun)}
+.keep{background:var(--sun);color:var(--plum);border-radius:18px;padding:22px 26px!important;font:600 20px/1.45 var(--title);margin-block:30px!important}
+details{border-block:1px solid var(--line);margin-block:18px!important}summary{font:600 18px/1.3 var(--title);padding:14px 0;cursor:pointer}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 48px;align-items:start}.trees svg{display:block;width:100%;height:auto}#one{max-width:320px;margin-inline:auto}@media(min-width:760px){.trees{grid-template-columns:3fr 7fr}}
+.notes{font-size:16px;line-height:1.5}.notes li{padding-left:4px;scroll-margin-top:80px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+@media(max-width:600px){table{font-size:15px}pre{font-size:13px;padding-inline:14px}.rows>div{grid-template-columns:1fr}.bands{font-size:15px;column-gap:10px}.plot{height:190px;margin:0 6%}.plot em{margin:0 -20%}th,td{padding-right:10px}.stack thead{display:none}.stack tr{display:block;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+.top{display:block;width:100%;height:auto;margin-top:22px}
+.fig{display:block;width:100%;height:auto;color:var(--ink);max-width:46rem;margin-inline:auto}
+.fig .k{font:600 19px Gabarito,sans-serif;fill:currentColor}.fig .b{font:800 19px Gabarito,sans-serif;fill:currentColor}.fig .q{font:600 17px Gabarito,sans-serif;fill:#8a7a98}.fig .c,.top .c{font:700 40px Caveat,'Comic Sans MS',cursive}
+.panel{background:var(--soft);border-radius:20px;padding:clamp(14px,2.4vw,26px)}
+.duoj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 40px;align-items:start}
+.duoj h3{margin:0 0 10px;font-size:20px}
+.jeu{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,320px);border:2px solid #2a1638;border-radius:4px;overflow:hidden}
+.jeu button{aspect-ratio:1;border:1.5px solid #2a1638;border-radius:0;background:#fffdf3;color:#6d5d7c;padding:0;font:600 19px/1.15 var(--title);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.jeu button:hover:not(:disabled){background:#fff0b3}.jeu button:disabled{cursor:default;opacity:1}.jeu button.win{background:var(--sun)}.jeu button:focus-visible{outline-offset:-4px}
+.jeu svg{width:56%;height:56%}.jeu small{font:600 15px/1.2 var(--title);margin-top:3px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ctl label{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 16px/1.2 var(--title);cursor:pointer}
+.ctl .mode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctl .mode legend{float:left;font:600 16px/44px var(--title);margin-right:10px}
+.mode label{border:2px solid var(--line);border-radius:12px;padding:0 14px}.mode label:has(:checked){background:var(--sun);color:var(--plum);border-color:var(--sun)}
+.mode input{position:absolute;opacity:0;pointer-events:none}.mode label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:3px}
+.main{background:var(--sun);color:var(--plum);border-color:var(--sun)}.main:hover{background:#ffdf6e}button:disabled{opacity:.45;cursor:default}
+.say{font:600 19px/1.4 var(--title);margin:0 0 14px!important;min-height:2.8em}
+.qr{margin:0!important}.qr td:last-child{font-weight:700}
+.pile{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin-top:6px}.pile button{flex:none;border:3px solid transparent;border-radius:8px;padding:3px;min-height:0;line-height:0}.pile button[aria-current]{border-color:var(--rose)}.pile svg{width:62px;height:62px}
+.hot,.hot td{background:light-dark(#fff3c4,#4a3710)}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.barre span{display:block}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px}.trois h3{margin:0 0 6px;font-size:19px}.trois p{margin:8px 0 0;font-size:16px;line-height:1.45}
+@media(max-width:600px){.fig .k,.fig .b{font-size:24px}.fig .q{font-size:21px}.say{font-size:18px}}
+
+/* chapitre 6 : le jeu tient dans la hauteur de l'écran, les réglages sur une ligne */
+@media(min-width:900px){#sim:has(#car) .ctl{display:inline-flex;margin-right:24px}#sim:has(#car) .say{min-height:1.4em}}
+/* chapitres 8 et 9 */
+.chasse{background:light-dark(#fff,#241233);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.chasse h4{font:800 17px/1.4 var(--title);margin:10px 0 2px;white-space:normal}.chasse h4:first-child{margin-top:0}
+.chasse button{font:inherit;min-height:0;padding:1px 7px;border-radius:7px;border:2px dashed #c8174f;background:light-dark(#ffe3ec,#5b1a35);color:inherit;line-height:1.5}
+.chasse button.ok{border:2px solid #ffd02e;background:#ffd02e;color:#2a1638}
+.quest{list-style:none;padding:0;margin:0;display:grid;gap:8px}.quest li{font:600 17px/1.35 var(--title);padding-left:32px;position:relative;margin:0}.quest li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border:2px solid currentColor;border-radius:5px}
+.quest li.ok::before{background:#ffd02e;border-color:#2a1638}.quest li.ok::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid #2a1638;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.larg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 30px;align-items:start}@media(max-width:760px){.larg{grid-template-columns:minmax(0,1fr)}}
+.larg h3{margin:0 0 10px;font-size:20px}
+@media(max-width:600px){.stack td[data-l]::before{content:attr(data-l) " : ";font-weight:700}}
+.formule{margin:0 0 1.2em;padding:14px 20px;border-radius:12px;overflow-x:auto;font-size:1.15em}
+.formule math{display:block;width:max-content;margin:10px auto}.formule mtext,.formule mn{font-family:Figtree,sans-serif}.formule mfrac>*{padding:.18em .25em}
+@media(max-width:560px){main .formule{font-size:.84em;padding:10px 8px!important}}
+/* chapitres 18 et suivants : réglages à curseurs */
+.regl{display:grid;gap:6px}.regl label{display:grid!important;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;font:600 17px/1.3 var(--title);min-height:44px}.regl output{font-weight:800;font-variant-numeric:tabular-nums}.regl input[type=range]{grid-column:1/-1;width:100%;height:24px;margin:0}
+.regl select{font:600 16px var(--title);min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;max-width:100%}
+.suite{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 32px;margin-top:56px!important;padding-top:14px;border-top:5px solid var(--sun);color:var(--mute)}.suite p{margin:0}.suite a{font:600 20px/1.3 var(--title)}
+.licence{margin-top:32px!important;font-size:16px;line-height:1.5;color:var(--mute)}
+</style></head><body>
+<header><div class="in">
+<p class="book"><a href="../">Décider : du joueur au négociateur</a>. Partie VII, chapitre 15 (brouillon) · <a href="../../en/livre/chapitre15/" hreflang="en" lang="en">English</a></p>
+<h1>Un réseau de neurones, sans bibliothèque</h1>
+<div class="goals">
+<p><b>Dans ce chapitre, nous allons voir comment</b> remplacer un cahier par un calcul, et comment un calcul peut apprendre de ses erreurs.</p>
+<p><b>À la fin du chapitre, vous aurez</b> un réseau de neurones écrit en entier, et un contrôle qui vérifie chacune de ses corrections.</p>
+</div></div>
+<svg id="haut" class="top" viewBox="0 0 1200 240" role="img" aria-label="L'estimation d'un vélo : 300 € au départ, plus 400 € pour la marque, plus 300 € parce qu'il est récent, moins 200 € parce qu'il est abîmé. Total : 800 €."></svg>
+</header>
+<nav class="toc" aria-label="Sections"><div><a href="#jamais">Pourquoi</a><a href="#neurone">Un neurone</a><a href="#sim">À vous</a><a href="#morpion">Le réseau</a><a href="#corriger">Corriger</a><a href="#controle">Contrôler</a><a href="#moteur">Le moteur</a><a href="#suite">La suite</a><a href="#tester">Tester</a><a href="#notes">Notes</a></div></nav>
+<main>
+<aside aria-label="Avant de commencer" style="border:2px solid #ffd02f;border-radius:12px;padding:.4rem 1.2rem;margin:0 0 2rem">
+<p><strong>Avant de commencer.</strong> Ce chapitre est dense. Il construit un réseau de neurones à partir de rien, et il en explique chaque calcul, pas à pas.</p>
+<p>Si cette mécanique ne vous intéresse pas, vous pouvez le survoler : la suite du livre se sert du réseau, mais pas de ces calculs. Il suffit de retenir trois choses :</p>
+<ul><li><strong>Un réseau de neurones est un calcul.</strong> On lui montre une situation, et il répond, même s'il ne l'a jamais vue. Il donne les mêmes avis que le cahier : un instinct et une valeur.</li>
+<li><strong>Il apprend avec des leçons.</strong> On compare sa réponse à celle que l'on attendait, et l'on corrige un peu ses nombres.</li>
+<li><strong>Une leçon déborde sur les autres.</strong> En corrigeant une réponse, on modifie aussi toutes les autres. C'est le sujet de <a href="#suite">la dernière partie</a>, qui mène au chapitre 16.</li></ul>
+</aside>
+
+<h2 id="jamais">Un vélo que vous n'avez jamais vu</h2>
+<p>Vous cherchez un vélo d'occasion depuis un mois. Vous avez lu cent annonces, et vous avez retenu les prix. Ce matin, une nouvelle annonce paraît, sans prix : une bonne marque, un modèle récent, mais le cadre est abîmé. Vous n'avez jamais vu ce vélo-là. Pourtant, vous diriez sans trop hésiter : « autour de 800 € ».</p>
+<p>Comment avez-vous fait ? Vous n'avez pas cherché ce vélo dans votre mémoire, puisqu'il n'y est pas. <strong>Vous avez fait un calcul.</strong> La marque, ça monte. Récent, ça monte. Abîmé, ça descend. Vous avez additionné.</p>
+<p>Notre programme ne sait pas faire cela. Au <a href="../chapitre14/">chapitre 14</a>, il a joué 1 500 parties de morpion contre lui-même, et rempli un <strong>cahier</strong> : une page par plateau rencontré. Quand il a une page, il joue 99 coups parfaits sur 100. Quand il n'en a pas, il ne sait rien, et tombe à 43. Il cherche le vélo dans sa mémoire.</p>
+<h3>Ce qui est nouveau, et ce que nous cherchons</h3>
+<p>Nous allons remplacer le cahier par un calcul. Ils diffèrent sur deux points :</p>
+<table class="stack"><thead><tr><th></th><th>Le cahier</th><th>Le calcul</th></tr></thead><tbody>
+<tr><td>Ce qu'il garde</td><td data-l="Le cahier">Une page par situation</td><td data-l="Le calcul">Quelques nombres, toujours les mêmes, pour toutes les situations</td></tr>
+<tr><td>Devant une situation nouvelle</td><td data-l="Le cahier">Il ne trouve pas de page</td><td data-l="Le calcul">Il calcule, et donne une réponse</td></tr></tbody></table>
+<p>Une réponse, mais pas forcément une bonne. Ce calcul doit donc pouvoir <strong>apprendre</strong>, c'est-à-dire s'améliorer quand on lui montre ses erreurs. Et nous voulons être sûrs qu'il apprend pour de bon : nous verrons qu'un programme peut apprendre de travers sans que rien ne le signale.</p>
+<h3>Ce que nous allons faire</h3>
+<ol><li><strong>Écrire un neurone</strong>, qui estime des vélos, et qui apprend leurs prix.</li>
+<li><strong>En réunir plusieurs</strong> dans un réseau, qui regarde un plateau de morpion.</li>
+<li><strong>Corriger ce réseau</strong> quand il se trompe.</li>
+<li><strong>Contrôler ces corrections</strong>, une par une.</li>
+<li><strong>Le brancher sur le moteur</strong>, à la place du cahier.</li></ol>
+<p>Nous l'écrirons en Go, sans bibliothèque. Il en existe d'excellentes, et elles sont bien plus rapides. Mais le but de ce livre est de comprendre chaque brique, et celle-ci tient en moins de trois cents lignes, commentaires compris.</p>
+
+<h2 id="neurone">Un neurone</h2>
+<h3>Des indices et des poids</h3>
+<p>Reprenons votre calcul, avec des nombres. Un vélo ordinaire vaut 300 €. Une bonne marque ajoute 400 €. Un modèle récent, 300 €. Un cadre abîmé en retire 200.</p>
+<table class="num"><thead><tr><th></th><th>L'indice</th><th>Le poids</th><th>Ce qu'il ajoute</th></tr></thead><tbody>
+<tr><td>Le départ</td><td></td><td></td><td>300 €</td></tr>
+<tr><td>Une bonne marque ?</td><td>oui, 1</td><td>400</td><td>1 × 400 = 400 €</td></tr>
+<tr><td>Récent ?</td><td>oui, 1</td><td>300</td><td>1 × 300 = 300 €</td></tr>
+<tr><td>Abîmé ?</td><td>oui, 1</td><td>-200</td><td>1 × -200 = -200 €</td></tr>
+<tr class="hot"><td>L'estimation</td><td></td><td></td><td>800 €</td></tr></tbody></table>
+<p>Chaque indice est une question à laquelle on répond par oui ou par non : 1 pour oui, 0 pour non. Un indice à 0 n'ajoute rien, puisque zéro fois n'importe quoi fait zéro. Le nombre associé à chaque indice s'appelle son <strong>poids</strong> : il dit combien cet indice compte, et dans quel sens.</p>
+<p>Tout ce calcul, du départ à l'estimation, est un seul <strong>neurone</strong>. Ce qu'on lui donne s'appelle ses <strong>entrées</strong> : ici, nos trois indices. Ce qu'il répond est sa <strong>sortie</strong> : ici, l'estimation.</p>
+<figure><svg id="unneurone" class="fig" viewBox="0 0 720 344" role="img" aria-label="Un seul neurone. À gauche, trois entrées : bonne marque, 1 ; récent, 1 ; abîmé, 1. Chacune arrive par un trait qui porte son poids : 400, 300 et moins 200. Dans la bulle, le calcul : 300, le départ, plus 1 fois 400, plus 1 fois 300, plus 1 fois moins 200. À droite, une seule sortie : 800 €."></svg>
+<figcaption>Un seul neurone : plusieurs entrées, un poids sur chacune, un calcul, une sortie.</figcaption></figure>
+<p>Pourquoi un seul, alors qu'il y a trois indices ? Parce qu'il ne donne <strong>qu'une réponse</strong>. Un indice n'est pas un neurone, c'est une question posée au même neurone. Nous en réunirons plusieurs <a href="#morpion">plus loin</a>, et cela s'appellera un réseau.</p>
+<p>Le nom vient d'une comparaison avec les neurones du cerveau, qui reçoivent des signaux et réagissent plus ou moins fort. Le nôtre ne sait encore qu'additionner. Nous lui apprendrons à réagir, ou à se taire, quand il regardera un plateau de morpion.</p>
+<div class="src" data-go><pre><code>type Neuron struct {
+	Weights []float64 // un poids par entrée
+	Start   float64   // le nombre de départ, avant toute entrée
+}
+
+func (n Neuron) Sum(inputs []float64) float64 {
+	sum := n.Start
+	for i, x := range inputs {
+		sum += n.Weights[i] * x
+	}
+	return sum
+}</code></pre></div>
+<p><code>Sum</code> part du nombre de départ, prend chaque entrée, la multiplie par son poids, et additionne le tout. Ce départ, <code>Start</code>, s'appelle d'habitude le <strong>biais</strong> (« bias » en anglais). C'est un nombre du neurone, comme ses poids, et il s'apprend comme eux.</p>
+
+<h3>Apprendre, c'est corriger les poids</h3>
+<p>Dans notre exemple, nous connaissions les poids et le départ. Nous aurions donc pu écrire ce neurone à la main :</p>
+<div class="src"><pre><code>n := neural.Neuron{Weights: []float64{400, 300, -200}, Start: 300}</code></pre></div>
+<p>Mais en réalité, personne ne nous donne ces nombres. Devant de vraies annonces, nous ne savons pas ce qu'ajoute une bonne marque. Nous partons donc de zéro :</p>
+<div class="src" data-go><pre><code>n := neural.Neuron{Weights: make([]float64, 3), Start: 0}</code></pre></div>
+<p>Les trois poids valent zéro, et <strong>le départ aussi</strong> : les 300 € d'un vélo ordinaire, c'est encore un nombre que nous ne sommes pas censés connaître. Ce neurone ne sait rien. Nous allons lui montrer des vélos vendus, un par un, pour qu'il trouve lui-même de bonnes valeurs.</p>
+<h3>Des ventes inventées, faute de vraies</h3>
+<p>Pour apprendre, il lui faut donc des ventes, avec leurs prix. Dans la vraie vie, ce seraient de vraies annonces, relevées pendant des mois. Nous n'en avons pas. Pour cet exemple, <strong>nous allons fabriquer nos données</strong> : mille ventes inventées, mais vraisemblables.</p>
+<p>Voici d'abord ce qu'est une vente :</p>
+<div class="src" data-go><pre><code>type Sale struct {
+	Clues [3]float64 // une bonne marque ? récent ? abîmé ?
+	Price float64
+}</code></pre></div>
+<p><code>Clues</code> contient les trois indices du vélo, et <code>Price</code>, le prix payé. C'est tout ce que le neurone verra.</p>
+<p>Pourquoi un <code>float64</code>, un nombre à virgule, pour un indice qui vaut 0 ou 1 ? Parce que nous allons le multiplier par un poids, et que Go ne multiplie que des nombres du même type. Et une entrée ne sera pas toujours un oui ou un non : dans notre réseau, des neurones recevront les résultats d'autres neurones, par exemple 0,7.</p>
+<p>Une fonction, <code>Sell</code>, fabrique une vente à chaque appel. Elle tire les trois indices au hasard, dans <code>c</code>, puis elle calcule un prix, en deux temps :</p>
+<div class="src" data-go><pre><code>price := 300 + 400*c[0] + 300*c[1] - 200*c[2]
+luck := 100*rng.Float64() - 50
+return Sale{c, price + luck}</code></pre></div>
+<ul><li><code>price</code> est le prix normal. Vous reconnaissez nos quatre nombres : dans ce monde inventé, c'est nous qui décidons de ce que vaut un vélo.</li>
+<li><code>luck</code>, « la chance », est un écart au hasard, entre -50 et +50 €. Dans la vraie vie, deux vélos semblables ne partent pas toujours au même prix. <code>rng</code> est le générateur de hasard, et <code>rng.Float64()</code> tire un nombre entre 0 et 1. Multiplié par 100, il va de 0 à 100. Moins 50, il va de -50 à 50. Par exemple, 0,07 donne 7, puis -43 €.</li></ul>
+<p>Ce hasard s'appelle le <strong>bruit</strong>. Il est dans les données, pas dans le neurone : il change à chaque vente, et personne ne peut l'apprendre.</p>
+<p>Il y a donc <strong>deux fois quatre nombres</strong> : ceux de <code>Sell</code>, qui fabriquent les prix, et ceux du neurone, qui partent de zéro. Le neurone ne reçoit que les ventes. S'il apprend bien, ses nombres se rapprocheront de ceux de <code>Sell</code>, sans que personne ne les lui ait donnés. C'est l'avantage des données inventées : nous connaissons la réponse, et nous pourrons vérifier.</p>
+
+<h3>Un vélo mis de côté</h3>
+<p>Dernière précaution : <code>Sell</code> ne fabrique jamais le vélo de l'annonce, celui qui est à la fois de bonne marque, récent et abîmé. Si le hasard tire trois fois oui, la fonction jette ce vélo, et recommence :</p>
+<div class="src" data-go><pre><code>if c[0]+c[1]+c[2] == 3 {
+	continue // celui-là reste caché
+}</code></pre></div>
+<p>C'est voulu. Ce vélo sera l'<strong>examen</strong>. Si le neurone l'avait vu pendant ses leçons, une bonne réponse ne prouverait rien : il pourrait l'avoir retenue. Comme il ne l'a jamais vu, il devra la calculer.</p>
+<p>Apprendre à partir d'exemples dont on connaît la réponse, ici des vélos et leurs prix, s'appelle l'<strong>apprentissage supervisé</strong>. Y mettre des cas de côté pour l'examen est une règle de base, et l'on appelle ces cas le <strong>jeu de test</strong>. D'habitude, on les tire au hasard. Nous sommes ici plus sévères : nous cachons toute une sorte de vélo.</p>
+
+<h3>La première erreur</h3>
+<p>La première vente est un vélo de bonne marque, récent, en bon état. Il est parti à 957 €. Qu'en disait le neurone ? Son départ et ses poids valent zéro, donc 0 + 1 × 0 + 1 × 0 + 0 × 0, soit 0 €. Il s'est trompé de 957 €.</p>
+<p>À qui la faute ? On ne peut pas le savoir avec une seule vente. C'est peut-être la marque qui vaut cher, ou l'année. Mais une chose est sûre : l'état n'y est pour rien, puisque ce vélo n'était pas abîmé. Nous corrigeons donc les trois nombres qui ont servi, le départ, la marque et l'année, et nous ne touchons pas au quatrième. <strong>Le départ n'est donc pas fixe</strong> : il se corrige à chaque vente, car il sert pour tous les vélos.</p>
+<p>De combien ? Un dixième de l'erreur, soit 96 € chacun. Pas plus, parce qu'une vente peut être une exception. Cette règle de correction s'écrit ainsi :</p>
+<div class="keep formule"><math display="block"><mrow><mtext>correction d'un poids</mtext><mo>=</mo><mtext>pas</mtext><mo>×</mo><mtext>erreur</mtext><mo>×</mo><mtext>entrée</mtext></mrow></math></div>
+<p>Le <strong>pas</strong> est la prudence, ici 0,1. L'<strong>erreur</strong> est ce que le neurone a dit, moins ce qu'il aurait dû dire. L'<strong>entrée</strong> vaut 1 si l'indice était là, et 0 sinon : c'est elle qui protège les innocents. Dans le code, on retire cette correction à chaque poids. Le départ n'a pas d'entrée, ou plutôt la sienne vaut toujours 1 :</p>
+<div class="src" data-go><pre><code>err := n.Sum(sale.Clues[:]) - sale.Price
+n.Start -= rate * err
+for i, clue := range sale.Clues {
+	n.Weights[i] -= rate * err * clue
+}</code></pre></div>
+<p><code>sale</code> est la vente que l'on vient de lui montrer, et <code>rate</code> est le pas. <code>[:]</code> donne les trois indices sous la forme que <code>Sum</code> attend, celle d'une liste de longueur quelconque. Si le neurone a dit trop, l'erreur est positive, et les poids descendent. S'il a dit trop peu, ils montent.</p>
+
+<h3>Mille ventes plus tard</h3>
+<p>Lançons le programme du chapitre (la partie <a href="#tester">Pour tester</a> explique comment faire de même) :</p>
+<div class="src"><pre><code>go run ./livre/chapitre15</code></pre></div>
+<p>Voici les quatre nombres du neurone, à mesure que les ventes passent. La dernière ligne rappelle ceux de <code>Sell</code>, qu'il n'a jamais reçus :</p>
+<table class="num"><thead><tr><th>Ventes vues</th><th>Départ</th><th>Marque</th><th>Récent</th><th>Abîmé</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>1</td><td>96</td><td>96</td><td>96</td><td>0</td></tr>
+<tr><td>10</td><td>219</td><td>123</td><td>186</td><td>44</td></tr>
+<tr><td>100</td><td>300</td><td>374</td><td>281</td><td>-176</td></tr>
+<tr class="hot"><td>1 000</td><td>303</td><td>400</td><td>294</td><td>-198</td></tr>
+<tr><td>Dans <code>Sell</code></td><td>300</td><td>400</td><td>300</td><td>-200</td></tr></tbody></table>
+<p>Regardez la colonne « Abîmé » après dix ventes : 44. Le neurone croit qu'un cadre abîmé fait <em>monter</em> le prix. C'est normal : il partait de zéro, tout se vendait plus cher qu'il ne le pensait, et il a tout remonté, y compris ce poids. Ensuite, des vélos abîmés et d'autres en bon état se sont succédé, et il a pu faire la différence. Après cent ventes, il a retrouvé le bon sens. <strong>Un exemple ne dit pas qui est responsable. Cent exemples, si.</strong></p>
+<p>Reste l'examen : le vélo de l'annonce, que nous avions mis de côté. Aucune des mille ventes ne lui ressemblait tout à fait. Que répond le neurone ? 303 + 400 + 294 - 198, soit <strong>799 €</strong>. Avec les nombres de <code>Sell</code>, c'était 800.</p>
+<p>Un cahier n'aurait rien trouvé à cette page. Le calcul, lui, a répondu juste sur un vélo que personne ne lui a montré.</p>
+
+<h2>Réglez-le vous-même</h2>
+<p>Voici six ventes. Réglez les quatre nombres pour que les estimations tombent au plus près des prix. Quand vous en aurez assez, laissez le neurone se corriger tout seul : chaque clic applique la règle que nous venons d'écrire, aux six ventes à la fois.</p>
+<figure class="panel" id="sim"><div class="duoj"><div><div id="regles" style="display:grid;gap:10px"></div>
+<div class="ctl"><button type="button" class="main" data-c="1">1 correction</button><button type="button" class="main" data-c="10">10</button><button type="button" class="main" data-c="100">100</button><button id="raz" type="button">Tout à zéro</button></div></div>
+<div><table class="num" style="margin:0 0 12px!important"><thead><tr><th>Le vélo</th><th>Vendu</th><th>Estimé</th></tr></thead><tbody id="ventes"></tbody></table>
+<p id="etat" class="say" style="margin:0!important;min-height:2.8em" aria-live="polite"></p></div></div>
+<figcaption>En jaune, le vélo de l'annonce, qui n'est pas dans les ventes : personne ne dit son prix au neurone.</figcaption></figure>
+<p>Vous avez sans doute procédé ainsi : bouger un nombre, regarder si l'erreur baisse, continuer dans ce sens, ou revenir en arrière. C'est exactement l'idée. On la compare souvent à une <strong>descente dans le brouillard</strong> : on ne voit pas la vallée, mais on sent sous ses pieds de quel côté ça descend, et l'on fait un petit pas par là. Ce « de quel côté, et à quel point », calculé pour chaque nombre à la fois, s'appelle le <strong>gradient</strong>. La méthode entière s'appelle la <strong>descente de gradient</strong>.</p>
+
+<h2 id="morpion">Du vélo au plateau</h2>
+<h3>Vingt-sept questions</h3>
+<p>Passons au morpion. Un neurone ne sait pas regarder un dessin : il lui faut des réponses par oui ou par non. Posons donc trois questions sur chacune des neuf cases :</p>
+<ul><li>cette case est-elle <strong>à moi</strong> ?</li><li>est-elle <strong>à l'autre</strong> ?</li><li>est-elle <strong>vide</strong> ?</li></ul>
+<p>N'est-ce pas une de trop ? Si la case est à moi, elle n'est pas à l'autre, c'est certain. Mais si elle n'est <strong>pas</strong> à moi, on ne sait pas encore : elle peut être à l'autre, ou vide. La deuxième question est donc nécessaire. La troisième pourrait se déduire : ni à moi, ni à l'autre, donc vide. Mais un neurone ne raisonne pas, il additionne. Autant lui donner l'information toute prête.</p>
+<p>Cela fait 27 questions, donc 27 entrées. Neuf d'entre elles valent 1, puisque chaque case répond oui une seule fois. « Moi », c'est celui qui doit jouer, qu'il ait les croix ou les ronds. Ainsi, ce que le réseau apprend pour l'un sert aussi à l'autre.</p>
+<h3>Additionner ne suffit pas</h3>
+<p>Pourrait-on relier ces 27 entrées à un seul neurone, comme pour le vélo ? Essayons avec une question simple : <em>puis-je gagner en jouant dans la case 3 ?</em> Oui, par la ligne du haut, si trois conditions sont remplies :</p>
+<ul><li>la case 1 est à moi ;</li><li>la case 2 est à moi ;</li><li>la case 3 est vide.</li></ul>
+<p>Il faut <strong>les trois à la fois</strong>. C'est ce qui change par rapport au vélo : une bonne marque ajoute 400 € à elle seule, même si le vélo est vieux. Ici, deux conditions sur trois ne valent rien.</p>
+<p>Or un neurone ne sait qu'additionner. Comment lui faire dire « les trois à la fois » ? <strong>En comptant les oui.</strong> Chaque condition est l'une de nos 27 entrées : elle vaut 1 pour oui, 0 pour non. Réglons donc le neurone ainsi :</p>
+<ul><li><strong>un poids de 1 pour ces trois entrées</strong>, et de 0 pour les 24 autres, qu'il ignore. La somme est alors le nombre de oui : 0, 1, 2 ou 3 ;</li>
+<li><strong>un départ de -2</strong>. Il retire 2 à ce compte, et seul un compte de 3 reste au-dessus de zéro.</li></ul>
+<p>Voici ce que cela donne sur trois plateaux :</p>
+<figure><svg id="motif" class="fig" viewBox="0 0 720 262" role="img" aria-label="Trois plateaux. Cases 1 et 2 à moi, case 3 vide : 1 plus 1 plus 1 moins 2 égale 1, le neurone parle. Cases 1 et 2 à moi, case 3 prise par l'autre : 1 plus 1 moins 2 égale 0, il se tait. Case 1 à moi, case 3 vide : 1 plus 1 moins 2 égale 0, il se tait."></svg>
+<figcaption>Un neurone qui cherche « 1 et 2 à moi, 3 vide ». Il ne dit quelque chose que si les trois sont réunis.</figcaption></figure>
+<p>Avec trois oui, la somme vaut 3 - 2, soit 1. Avec deux, elle vaut 0. Avec un seul, elle vaut -1. Nous ajoutons alors une règle : <strong>une somme négative devient 0</strong>. Le neurone a deux attitudes : il signale son motif, ou il se tait.</p>
+<p>Cette règle a l'air d'un détail. Elle est indispensable : sans elle, empiler des additions ne donnerait qu'une grande addition, et nous reviendrions au neurone du vélo. Elle complète notre neurone : il additionne, puis il réagit. Par convention, elle s'appelle <strong>ReLU</strong> (<span lang="en">rectified linear unit</span>, « unité linéaire rectifiée »). Le chapitre 16 mesurera ce qu'elle change.</p>
+
+<h3>Deux rangées</h3>
+<p>Ce neurone ne connaît qu'un motif. Or on peut aussi gagner dans la case 3 par la colonne de droite, ou par la diagonale, et il y a huit autres cases. Il faut donc beaucoup de neurones pour chercher des motifs, puis quelques autres pour tirer une réponse de ce que les premiers signalent. Notre réseau aura deux rangées :</p>
+<figure><svg id="reseau" class="fig" viewBox="0 0 720 300" role="img" aria-label="Le réseau. 27 entrées, trois questions par case. Elles vont toutes vers 64 neurones, qui cherchent des motifs. Ceux-ci vont tous vers 10 neurones, qui répondent : neuf notes pour l'instinct, une pour la valeur."></svg>
+<figcaption>Chaque entrée est reliée à chaque neurone de la première rangée, et chacun de ceux-ci à chaque réponse. Chaque trait est un poids. Le dessin n'en montre qu'une partie.</figcaption></figure>
+<ul><li><strong>La première rangée cherche des motifs.</strong> Elle compte 64 neurones, et chacun regarde les 27 entrées.</li>
+<li><strong>La seconde répond</strong>, d'après ce que signale la première. Elle compte 10 neurones.</li></ul>
+<p>Pourquoi 10, et pas 9, un par case ? Parce que le moteur pose <strong>deux questions</strong>, depuis le <a href="../chapitre13/">chapitre 13</a> :</p>
+<ul><li><strong>Où jouer ?</strong> C'est l'<strong>instinct</strong>. Il faut une note par case, donc neuf neurones.</li>
+<li><strong>Suis-je en train de gagner ?</strong> C'est la <strong>valeur</strong>. Elle ne concerne aucune case en particulier, mais le plateau entier. Un seul nombre suffit, donc un dixième neurone.</li></ul>
+<p>Par exemple, le réseau peut répondre « joue plutôt au centre » avec les neuf premiers, et 0,7 avec le dernier. Comme toujours, 1 est une victoire, 0,5 un match nul, et 0 une défaite : 0,7, c'est bien parti.</p>
+<p>Comptons les nombres à régler. Chaque neurone a un poids par entrée, et un départ : 64 × 28 pour la première rangée, 10 × 65 pour la seconde. Cela fait <strong>2 442</strong>. Nous n'écrirons pas les motifs à la main, comme celui de la figure. Ces nombres commencent au hasard, et c'est l'apprentissage qui les trouvera.</p>
+<div class="src" data-go><pre><code>type Network struct {
+	Hidden []Neuron // la première rangée : 64 neurones pour le morpion
+	Output []Neuron // la seconde : 10 pour le morpion
+}</code></pre></div>
+<p><code>Hidden</code>, « cachée », est la première rangée : on ne voit d'elle ni une question, ni une réponse. <code>Output</code>, « sortie », est la seconde. Une rangée s'appelle d'habitude une <strong>couche</strong> : on parle de la couche cachée et de la couche de sortie. Les nombres 64 et 10 ne sont qu'en commentaire, parce que ce même réseau resservira avec d'autres tailles, par exemple pour négocier.</p>
+
+<h3>De la question à la réponse</h3>
+<p>Que se passe-t-il quand on montre un plateau au réseau ? Le calcul se fait en deux temps, une rangée après l'autre.</p>
+<p><strong>D'abord, la première rangée.</strong> Chacun de ses 64 neurones reçoit les 27 entrées, et il en sort un nombre. Nous appelons ce nombre son <strong>signal</strong>. Il vaut 0 quand le motif que cherche le neurone n'est pas sur le plateau, et plus que 0 quand il y est. Par exemple, le neurone de la figure cherche « 1 et 2 à moi, 3 vide » : son signal est 1 sur le premier plateau, et 0 sur les deux autres. Le code range les 64 signaux dans une liste, <code>signals</code> :</p>
+<div class="src" data-go><pre><code>for i, neuron := range n.Hidden {
+	signals[i] = max(0, neuron.Sum(inputs))
+}</code></pre></div>
+<p><code>inputs</code> contient les 27 entrées, <code>Sum</code> est l'addition du neurone, et <code>max(0, …)</code> est notre règle : une somme négative devient 0.</p>
+<p><strong>Ensuite, la seconde rangée.</strong> Ses neurones ne voient pas le plateau. Leurs entrées, ce sont les 64 signaux que la première vient de calculer :</p>
+<div class="src" data-go><pre><code>for i := range scores {
+	scores[i] = n.Output[i].Sum(signals)
+}</code></pre></div>
+<p><code>scores</code> contient les neuf notes de l'instinct. Le dixième neurone fait la même addition pour la valeur. Ici, nous ne ramenons rien à zéro : une note peut être négative.</p>
+
+<h3>Soixante-quatre regards</h3>
+<p>Un motif par neurone, cela ferait 64 motifs. Or le morpion compte 4 520 plateaux où il reste un coup à jouer. Comment 64 neurones peuvent-ils suffire ?</p>
+<p>Le neurone de la figure était un cas d'école, réglé à la main. Ceux que l'apprentissage trouvera seront rarement aussi nets : chacun réagira à beaucoup de plateaux, plus ou moins fort. Pris seul, son signal ne veut pas dire grand-chose. <strong>C'est l'ensemble des 64 signaux qui décrit le plateau.</strong></p>
+<p>Pensez à une image sur un écran. Un pixel seul ne montre rien. Tous ensemble, ils forment une image, et l'on y reconnaît un plateau gagnant ou un plateau perdant. Le nombre de neurones est alors comme la <strong>résolution</strong> de l'image :</p>
+<ul><li><strong>trop petite</strong>, l'image est floue, et des plateaux différents se ressemblent ;</li>
+<li><strong>trop grande</strong>, elle a tous les détails, même inutiles, et elle est plus longue à calculer.</li></ul>
+<p>La comparaison a une limite : un pixel ne montre qu'un point de l'image, alors que chaque neurone regarde le plateau entier. Mais elle dit l'essentiel, et nous avons pu le vérifier. Dans le réseau que nous entraînerons au chapitre 16, environ 27 neurones sur 64 réagissent à un plateau donné, et <strong>aucun des 4 520 plateaux n'allume exactement les mêmes neurones qu'un autre</strong>.</p>
+<p>Alors, pourquoi 64 ? Aucune formule ne donne la bonne résolution : on la choisit en essayant. Vous pourrez le faire au chapitre 16. Avec 4 neurones, le réseau échoue. Avec 256, il calcule plus longtemps, et ne comprend pas mieux les plateaux nouveaux. Quant à 64, plutôt que 60 ou 70, c'est une habitude d'informaticien : nous aimons les puissances de deux.</p>
+
+<h3>Transformer des notes en pourcentages</h3>
+<p>Le réseau vient de donner une note à chaque case. Supposons qu'il reste trois cases libres, et que leurs notes soient 2, 1 et 0. Que peut en faire le moteur ? Rien, telles quelles. Il veut savoir <strong>comment répartir son attention</strong> entre les coups : 67 % pour le premier, 24 % pour le deuxième, 9 % pour le dernier. C'est sous cette forme que nous lui donnions nos conseils au chapitre 13. Le pourcentage d'un coup, c'est sa <strong>part</strong> du gâteau, et toutes les parts réunies font 100 %.</p>
+<p>La fonction <code>Shares</code>, « les parts », fait ce partage. Diviser chaque note par le total ne marcherait pas, car une note peut être négative. Elle procède donc en deux temps :</p>
+<ol><li>elle rend toutes les notes positives, avec l'exponentielle : 0 devient 1, et chaque point de plus multiplie le résultat par 2,7 environ ;</li>
+<li>elle divise chaque résultat par le total.</li></ol>
+<table class="num"><thead><tr><th></th><th>Coup A</th><th>Coup B</th><th>Coup C</th><th>Total</th></tr></thead><tbody>
+<tr><td>La note</td><td>2</td><td>1</td><td>0</td><td></td></tr>
+<tr><td>Rendue positive</td><td>7,4</td><td>2,7</td><td>1</td><td>11,1</td></tr>
+<tr class="hot"><td>La part</td><td>67 %</td><td>24 %</td><td>9 %</td><td>100 %</td></tr></tbody></table>
+<p>La meilleure note reçoit toujours la plus grande part. Une case déjà prise, elle, n'a rien.</p>
+<p>Pour la valeur, c'est plus simple : il n'y a qu'une note, et rien à partager. Il faut seulement la ramener entre 0, une défaite, et 1, une victoire. C'est le travail de <code>Squash</code>, « écraser ». Par exemple, 0 devient 0,50, 2 devient 0,88, et -2 devient 0,12.</p>
+<p>Ces deux fonctions ont un nom habituel, <em>softmax</em> pour la première, et <em>sigmoïde</em> pour la seconde. Leur code est à la fin du chapitre.</p>
+
+<h2 id="corriger">Corriger 2 442 nombres</h2>
+<h3>L'erreur de chaque réponse</h3>
+<p>Prenons un plateau que nous connaissons bien : le piège du chapitre 13. Les croix ont les coins 1 et 9, les ronds le centre, et c'est aux ronds. Le cahier du chapitre 14 a une page dessus. Voici ce que dit le réseau, avec ses nombres tirés au hasard, et ce que dit le cahier<sup><a href="#n1" id="r1">1</a></sup> :</p>
+<table class="num"><thead><tr><th>Case</th><th>2</th><th>3</th><th>4</th><th>6</th><th>7</th><th>8</th><th>Valeur, pour les ronds</th></tr></thead><tbody>
+<tr><td>Le réseau a dit</td><td>30 %</td><td>5 %</td><td>13 %</td><td>24 %</td><td>9 %</td><td>18 %</td><td>0,54</td></tr>
+<tr><td>Le cahier dit</td><td>12 %</td><td>3 %</td><td>33 %</td><td>26 %</td><td>5 %</td><td>21 %</td><td>0,39</td></tr>
+<tr class="hot"><td>L'erreur</td><td>+18</td><td>+2</td><td>-20</td><td>-2</td><td>+4</td><td>-3</td><td>+0,15</td></tr></tbody></table>
+<p>Chaque réponse a son erreur : ce qu'elle a dit, moins ce qu'elle aurait dû dire. Trop pour la case 2, pas assez pour la case 4. Pour les neurones de sortie, la règle du vélo s'applique donc telle quelle : pas × erreur × entrée. Leurs entrées sont les signaux de la première rangée.</p>
+<h3>L'erreur de la première rangée</h3>
+<p>Pour la première rangée (la couche cachée, <code>Hidden</code>), il y a une difficulté. Un neurone de cette rangée ne donne pas de réponse. Personne ne peut lui dire « tu aurais dû dire tant ». Comment savoir s'il s'est trompé ?</p>
+<p>Imaginez un service de conseil. Un rapport final est faux. Il s'appuyait sur les avis de plusieurs personnes. À qui demander des comptes ? À celles dont l'avis a <strong>beaucoup pesé</strong> dans le rapport. Et personne n'ira voir celle qui n'avait rien dit.</p>
+<p>Chez nous, le rapport est une réponse du réseau, et les personnes sont les 64 neurones de la première rangée. Ce que chacun a pesé, nous le savons : c'est le poids que la réponse lui donne. Il suffit donc de <strong>multiplier l'erreur de la réponse par ce poids</strong>.</p>
+<p>Faisons le calcul pour un neurone, avec deux réponses seulement, et des poids inventés. La case 2 avait 18 points de trop, et la case 4, 20 points de moins qu'il ne fallait :</p>
+<table class="num"><thead><tr><th>La réponse</th><th>Son erreur</th><th>Le poids du neurone</th><th>Ce qui lui revient</th></tr></thead><tbody>
+<tr><td>Case 2</td><td>+18</td><td>0,5</td><td>+9</td></tr>
+<tr><td>Case 4</td><td>-20</td><td>0,1</td><td>-2</td></tr>
+<tr class="hot"><td>L'erreur du neurone</td><td></td><td></td><td>+7</td></tr></tbody></table>
+<p>Ce neurone a surtout compté pour la case 2, qui était trop haute. Son erreur est positive : il a parlé trop fort. S'il avait surtout compté pour la case 4, elle serait négative, et il aurait fallu qu'il parle plus fort. Le code fait la même addition, pour chaque neurone, et sur les dix réponses :</p>
+<div class="src" data-go><pre><code>for i, signal := range signals {
+	if signal &gt; 0 {
+		for j, neuron := range n.Output {
+			hidden[i] += errors[j] * neuron.Weights[i]
+		}
+	}
+}</code></pre></div>
+<ul><li><code>hidden[i]</code> est l'erreur du neurone <code>i</code> de la première rangée, le +7 de notre exemple ;</li>
+<li><code>errors[j]</code> est l'erreur de la réponse <code>j</code>, par exemple +18 pour la case 2 ;</li>
+<li><code>neuron.Weights[i]</code> est le poids que cette réponse donne au neurone <code>i</code>, par exemple 0,5 ;</li>
+<li><code>if signal &gt; 0</code> : un neurone qui s'est tu n'est responsable de rien.</li></ul>
+<p>Une fois cette erreur connue, la règle est encore la même : pas × erreur × entrée. <strong>Du neurone du vélo au réseau entier, il n'y a qu'une seule règle de correction.</strong></p>
+<p>L'erreur a donc voyagé à l'envers, des réponses vers les entrées. C'est la <strong>rétropropagation</strong>. L'article qui l'a rendue célèbre date de 1986<sup><a href="#n2" id="r2">2</a></sup>. Ne la confondez pas avec le quatrième geste du moteur, qui remonte un résultat le long d'un arbre : les deux portent le même nom en anglais, mais ici, c'est une erreur qui remonte le long des neurones.</p>
+
+<h3>Il retient une page</h3>
+<p>Pour le réseau, cette page du cahier est une <strong>leçon</strong> : une question, et la réponse que l'on attend de lui. Dans le code, cela donne :</p>
+<div class="src" data-go><pre><code>type Lesson struct {
+	Inputs  []float64 // la question : ce que l'on montre au réseau
+	Allowed []bool    // les actions permises
+	Policy  []float64 // l'instinct attendu : une part par action
+	Value   float64   // la valeur attendue, entre 0 et 1
+}</code></pre></div>
+<p>Voici la leçon de notre page :</p>
+<ul><li><code>Inputs</code> : les 27 entrées du plateau, avec les croix dans les coins 1 et 9, et le rond au centre ;</li>
+<li><code>Allowed</code> : les six cases libres ;</li>
+<li><code>Policy</code> : ce que dit le cahier, 12 % pour la case 2, 3 % pour la case 3, 33 % pour la case 4, et ainsi de suite ;</li>
+<li><code>Value</code> : 0,39.</li></ul>
+<p>Montrons cette leçon au réseau, encore et encore. Après chaque passage, nous le corrigeons d'un pas de 0,1. Pour suivre ses progrès, nous résumons toutes ses erreurs en un seul nombre, la <strong>perte</strong>. Une perte de 0 veut dire que toutes les réponses sont justes.</p>
+<table class="num"><thead><tr><th>Corrections</th><th>La perte</th></tr></thead><tbody>
+<tr><td>0</td><td>0,253</td></tr><tr><td>10</td><td>0,001</td></tr><tr><td>100</td><td>0,000</td></tr></tbody></table>
+<p>Après mille corrections, le réseau répond 12 %, 3 %, 33 %, 26 %, 5 %, 21 %, et 0,39 pour les ronds. C'est la page du cahier, au pour cent près. Mais cette page n'est écrite nulle part : elle est dans ses 2 442 nombres.</p>
+
+<h2 id="controle">Et si nous nous étions trompés ?</h2>
+<p>Le calcul des corrections est court, mais il est facile de s'y tromper : un signe inversé, un facteur oublié. Une telle faute ne se voit pas comme les autres. Le programme compile, il tourne, il donne des réponses. Essayons. Le programme entraîne un second réseau, qui part des mêmes nombres, mais <strong>dont nous avons inversé un signe exprès</strong> : il corrige la première rangée à l'envers.</p>
+<table class="num"><thead><tr><th>Corrections</th><th>La perte, avec le bon calcul</th><th>La perte, avec la faute de signe</th></tr></thead><tbody>
+<tr><td>0</td><td>0,253</td><td>0,253</td></tr><tr><td>10</td><td>0,001</td><td>0,019</td></tr><tr><td>100</td><td>0,000</td><td>0,009</td></tr><tr class="hot"><td>1 000</td><td>0,000</td><td>0,000</td></tr></tbody></table>
+<p>La perte descend moins vite, mais elle descend, et finit à zéro comme l'autre. La seconde rangée, bien corrigée, a rattrapé les bêtises de la première. Qui regarderait ce tableau sans méfiance dirait que tout va bien. Pourtant, ce réseau-là est incapable d'apprendre vraiment : au chapitre 16, avec un cahier entier, il obtiendra 46 coups parfaits sur 100 là où l'autre en aura 96.</p>
+<p class="keep">Un programme qui apprend cache nos fautes : il apprend autour.</p>
+<h3>Demander à la perte elle-même</h3>
+<p>Le calcul à surveiller, c'est celui qui corrige le réseau : <strong>l'erreur du neurone × son entrée</strong>. Rappel : l'erreur d'un neurone de sortie est ce qu'il a dit, moins ce qu'il aurait dû dire ; celle d'un neurone caché est ce qui lui revient des erreurs des réponses.</p>
+<p>Pour chacun des 2 442 nombres, ce calcul annonce à quel point la perte bouge quand on touche à ce nombre : c'est le gradient. Prenons un cas simple, le départ du neurone de la case 2. Son erreur est de +18 points, donc 0,18, et l'entrée d'un départ vaut toujours 1. Le calcul annonce 0,18 × 1 = <strong>0,18</strong>.</p>
+<p>Est-ce vrai ? On peut le savoir sans ce calcul, comme vous l'avez fait avec les vélos : bouger le nombre, et regarder ce que fait la perte. Pour chaque nombre, le programme :</p>
+<ol><li>l'augmente d'un cent-millième, et note la perte ;</li><li>le diminue d'autant, et note la perte ;</li><li>divise la différence entre ces deux pertes par la distance parcourue, deux cent-millièmes. C'est ce que la perte a fait <strong>vraiment</strong> ;</li><li>compare avec ce que le calcul annonçait.</li></ol>
+<p>Pour le départ de la case 2, la différence est de 0,00000366. Divisée par 0,00002, elle donne bien 0,18 : le calcul avait raison. Voici le code :</p>
+<div class="src" data-go><pre><code>*number = old + nudge
+up := n.Loss(lessons)
+*number = old - nudge
+down := n.Loss(lessons)
+*number = old
+if math.Abs((up-down)/(2*nudge)-*blame[i]) &gt; 1e-6 {
+	wrong++
+}</code></pre></div>
+<ul><li><code>number</code> est le nombre que l'on bouge, et <code>old</code> sa valeur de départ, que l'on remet à la fin ;</li>
+<li><code>nudge</code> est la petite poussée, un cent-millième ;</li>
+<li><code>lessons</code> est une liste de <code>Lesson</code>. Elle n'en contient qu'une, celle que nous venons de voir ;</li>
+<li><code>n.Loss(lessons)</code> calcule la perte : la fonction pose la question de cette leçon au réseau, et compare sa réponse à celle du cahier ;</li>
+<li><code>up</code> et <code>down</code> sont les deux pertes, une fois le nombre augmenté, puis diminué ;</li>
+<li><code>blame[i]</code> est ce que le calcul annonçait pour ce nombre, erreur × entrée.</li></ul>
+<p>Si les deux résultats diffèrent de plus d'un millionième, le programme compte un désaccord.</p>
+<p>Ce contrôle est bien trop lent pour apprendre : il interroge le réseau deux fois par nombre. Mais il ne partage pas une ligne avec le calcul qu'il surveille. Le résultat :</p>
+<table class="num"><thead><tr><th>Le calcul contrôlé</th><th>Nombres en désaccord, sur 2 442</th></tr></thead><tbody>
+<tr><td>Le bon</td><td>0</td></tr><tr class="hot"><td>Celui dont un signe est inversé</td><td>340</td></tr></tbody></table>
+<p>Pourquoi 340, et pas toute la première rangée ? Sur ce plateau, 34 neurones sur 64 ont parlé, et 9 questions sur 27 ont reçu un oui. Chacun de ces neurones corrige donc neuf poids et son départ, soit 34 × 10 = 340. Pour tous les autres nombres, la correction est de zéro, et zéro à l'envers reste zéro.</p>
+<p>Ce contrôle fait partie des tests du projet. À chaque modification, il repasse sur tous les nombres.</p>
+
+<h2 id="moteur">À la place du cahier</h2>
+<p>Il reste à brancher le réseau sur le moteur. Comme au chapitre 14, il suffit de répondre à la question <code>Evaluate</code>, celle que le moteur pose à tout évaluateur. Nous appelons <code>Net</code> cette nouvelle implémentation :</p>
+<div class="src" data-go><pre><code>func (n *Net) Evaluate(s decision.State) ([]float64, map[decision.ActorID]float64) {
+	if s.Evaluate() != decision.Undecided {
+		return nil, selfplay.Result(s)
+	}
+	moves := s.(tictactoe.Board).Moves()
+	shares, value := n.Network.Predict(Inputs(s), allowed(moves))
+	var policy []float64
+	for _, cell := range moves {
+		policy = append(policy, shares[cell])
+	}
+	me := s.CurrentActor()
+	return policy, map[decision.ActorID]float64{me: value, 3 - me: 1 - value}
+}</code></pre></div>
+<p>Si la partie est finie, on donne le résultat, comme le faisait le cahier. Sinon, <code>Inputs</code> pose les 27 questions, <code>Predict</code> interroge le réseau, et l'on garde les parts des cases libres. La dernière ligne donne la valeur de chacun. Les acteurs sont numérotés 1 et 2, donc <code>3 - me</code> est l'autre : au morpion, ce que l'un peut espérer, l'autre ne peut plus l'avoir.</p>
+<p><strong>Le moteur n'a pas changé.</strong> Il ne saura pas qu'un calcul a remplacé le cahier.</p>
+
+<h2 id="suite">Vers le chapitre 16 : une page, et toutes les autres</h2>
+<p>Avant de finir, posons au réseau une question sur un plateau dont nous ne lui avons jamais parlé : les croix ont pris un coin, et rien d'autre. Nous l'avions interrogé au départ. Interrogeons-le encore, maintenant qu'il connaît la page du piège :</p>
+<table class="num"><thead><tr><th>Le coin 1 est pris</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr></thead><tbody>
+<tr><td>Avant</td><td>19 %</td><td>5 %</td><td>10 %</td><td>16 %</td><td>15 %</td><td>11 %</td><td>17 %</td><td>6 %</td></tr>
+<tr><td>Après</td><td>11 %</td><td>3 %</td><td class="hot">23 %</td><td>13 %</td><td>16 %</td><td>7 %</td><td>21 %</td><td>5 %</td></tr></tbody></table>
+<p>Il a changé d'avis. Dans un cahier, écrire une page ne touche pas aux autres. Ici, toutes les réponses sortent des mêmes 2 442 nombres : <strong>apprendre une page, c'est modifier toutes les pages</strong>.</p>
+<p>C'est un danger, car ce que l'on apprend peut abîmer ce que l'on savait. Ici, le centre, le seul bon coup, a perdu trois points. Mais c'est aussi notre chance : si une leçon déborde sur les autres plateaux, elle peut aussi leur être utile. Au chapitre 16, nous lui donnerons le cahier entier, et nous l'interrogerons sur des plateaux dont le cahier n'a jamais entendu parler.</p>
+
+<h2 id="tester">Pour tester</h2>
+<h3>Lancer le programme</h3>
+<p>Il faut <a href="https://git-scm.com/">Git</a> et <a href="https://go.dev/dl/">Go</a> 1.26 ou plus. Si vous avez déjà récupéré le projet, lancez <code>git pull</code> dans son dossier, puis la dernière ligne :</p>
+<div class="src"><pre><code>git clone https://github.com/owulveryck/alphazego
+cd alphazego
+go run ./livre/chapitre15</code></pre></div>
+<p>La réponse est immédiate :</p>
+<div class="src out"><pre><code>Un neurone estime des vélos, en euros :
+ventes  départ  marque  récent  abîmé  vélo caché
+     0       0       0       0      0           0
+     1      96      96      96      0         287
+    10     219     123     186     44         571
+   100     300     374     281   -176         779
+  1000     303     400     294   -198         799
+
+Un réseau de 2442 nombres, tirés au hasard. Le piège :
+case         2    3    4    6    7    8
+instinct   30%   5%  13%  24%   9%  18%
+valeur    croix 0.46, ronds 0.54
+Le coin :
+case         2    3    4    5    6    7    8    9
+instinct   19%   5%  10%  16%  15%  11%  17%   6%
+valeur    croix 0.31, ronds 0.69
+
+Le contrôle, nombre par nombre. Désaccords :
+le bon calcul    0
+la faute de signe 340
+
+La page du piège, montrée encore et encore :
+corrections  perte  perte avec la faute de signe
+          0  0.253  0.253
+         10  0.001  0.019
+        100  0.000  0.009
+       1000  0.000  0.000
+
+Le piège :
+case         2    3    4    6    7    8
+instinct   12%   3%  33%  26%   5%  21%
+valeur    croix 0.61, ronds 0.39
+Le coin, dont on ne lui a jamais parlé :
+case         2    3    4    5    6    7    8    9
+instinct   11%   3%  23%  13%  16%   7%  21%   5%
+valeur    croix 0.42, ronds 0.58</code></pre></div>
+<details><summary>Le réseau, <code>neural/neural.go</code></summary><div class="src"><pre><code>// Package neural contient un réseau de neurones écrit en entier, sans bibliothèque. Il
+// reçoit des nombres, et répond par des nombres. Il ne sait rien du morpion.
+package neural
+
+import (
+	"math"
+	"math/rand"
+)
+
+// Neuron fait une somme : chaque entrée multipliée par son poids, plus un nombre de
+// départ.
+type Neuron struct {
+	Weights []float64 // un poids par entrée
+	Start   float64   // le nombre de départ, avant toute entrée
+}
+
+// Sum calcule la somme. Par exemple, avec les poids 2 et 3, le départ 1 et les entrées
+// 1 et 0, elle vaut 1 + 2×1 + 3×0 = 3.
+func (n Neuron) Sum(inputs []float64) float64 {
+	sum := n.Start
+	for i, x := range inputs {
+		sum += n.Weights[i] * x
+	}
+	return sum
+}
+
+// Network est un réseau à deux rangées. La première cherche des motifs dans les entrées.
+// La seconde répond : une note par action, puis une dernière pour la valeur.
+type Network struct {
+	Hidden []Neuron // la première rangée : 64 neurones pour le morpion
+	Output []Neuron // la seconde : 10 pour le morpion
+}
+
+// New retourne un réseau dont tous les poids sont tirés au hasard : il ne sait rien.
+func New(inputs, hidden, actions int, rng *rand.Rand) *Network {
+	row := func(neurons, inputs int, size float64) []Neuron {
+		neuron := make([]Neuron, neurons)
+		for i := range neuron {
+			neuron[i].Weights = make([]float64, inputs)
+			for j := range neuron[i].Weights {
+				neuron[i].Weights[j] = size * rng.NormFloat64()
+			}
+		}
+		return neuron
+	}
+	// Plus un neurone a d'entrées, plus ses poids de départ sont petits. Sinon, sa somme
+	// serait trop grande pour que le réseau apprenne.
+	return &amp;Network{
+		Hidden: row(hidden, inputs, math.Sqrt(2/float64(inputs))),
+		Output: row(actions+1, hidden, math.Sqrt(1/float64(hidden))),
+	}
+}
+
+// Numbers retourne tous les nombres réglables du réseau, toujours dans le même ordre.
+func (n *Network) Numbers() []*float64 {
+	var all []*float64
+	for _, row := range [][]Neuron{n.Hidden, n.Output} {
+		for i := range row {
+			for j := range row[i].Weights {
+				all = append(all, &amp;row[i].Weights[j])
+			}
+			all = append(all, &amp;row[i].Start)
+		}
+	}
+	return all
+}
+
+// signals retourne ce que dit chaque neurone de la première rangée. Une somme négative
+// ne dit rien : elle devient 0.
+func (n *Network) signals(inputs []float64) []float64 {
+	signals := make([]float64, len(n.Hidden))
+	for i, neuron := range n.Hidden {
+		signals[i] = max(0, neuron.Sum(inputs))
+	}
+	return signals
+}
+
+// answer transforme les signaux en réponses.
+func (n *Network) answer(signals []float64, allowed []bool) (policy []float64, value float64) {
+	last := len(n.Output) - 1
+	scores := make([]float64, last)
+	for i := range scores {
+		scores[i] = n.Output[i].Sum(signals)
+	}
+	return Shares(scores, allowed), Squash(n.Output[last].Sum(signals))
+}
+
+// Predict retourne l'instinct et la valeur. L'instinct a une part par action, et la
+// somme fait 1. Une action interdite a 0. La valeur est entre 0 et 1.
+func (n *Network) Predict(inputs []float64, allowed []bool) (policy []float64, value float64) {
+	return n.answer(n.signals(inputs), allowed)
+}
+
+// Shares transforme des notes en parts, dont la somme fait 1. Une note plus haute d'un
+// point donne une part 2,7 fois plus grande. Par exemple, 2, 1 et 0 donnent 67 %, 24 %
+// et 9 %.
+func Shares(scores []float64, allowed []bool) []float64 {
+	top := math.Inf(-1)
+	for i, score := range scores {
+		if allowed[i] {
+			top = max(top, score)
+		}
+	}
+	shares, sum := make([]float64, len(scores)), 0.0
+	for i, score := range scores {
+		if allowed[i] {
+			shares[i] = math.Exp(score - top)
+			sum += shares[i]
+		}
+	}
+	for i := range shares {
+		shares[i] /= sum
+	}
+	return shares
+}
+
+// Squash ramène n'importe quelle note entre 0 et 1. Par exemple, 0 donne 0,5, et 2
+// donne 0,88.
+func Squash(score float64) float64 {
+	return 1 / (1 + math.Exp(-score))
+}</code></pre></div></details>
+<details><summary>Les corrections, <code>neural/learn.go</code></summary><div class="src"><pre><code>package neural
+
+import "math"
+
+// Lesson est une question, avec la réponse que l'on voudrait.
+type Lesson struct {
+	Inputs  []float64 // la question : ce que l'on montre au réseau
+	Allowed []bool    // les actions permises
+	Policy  []float64 // l'instinct attendu : une part par action
+	Value   float64   // la valeur attendue, entre 0 et 1
+}
+
+// Loss note les erreurs du réseau sur des leçons, en moyenne. 0 est une note parfaite :
+// toutes les réponses sont celles que l'on attendait.
+func (n *Network) Loss(lessons []Lesson) float64 {
+	loss := 0.0
+	for _, lesson := range lessons {
+		policy, value := n.Predict(lesson.Inputs, lesson.Allowed)
+		for i, expected := range lesson.Policy {
+			loss += gap(expected, policy[i])
+		}
+		loss += gap(lesson.Value, value) + gap(1-lesson.Value, 1-value)
+	}
+	return loss / float64(len(lessons))
+}
+
+// gap compare une part attendue et la part donnée. L'écart coûte cher quand on attendait
+// beaucoup, et que le réseau a donné presque rien.
+func gap(expected, given float64) float64 {
+	if expected == 0 {
+		return 0
+	}
+	return expected * math.Log(expected/given)
+}
+
+// Gradient retourne, pour chaque nombre du réseau, dans quel sens et à quel point il a
+// contribué aux erreurs. Le résultat a la même forme que le réseau.
+func (n *Network) Gradient(lessons []Lesson) *Network {
+	blame := n.zero()
+	for _, lesson := range lessons {
+		signals := n.signals(lesson.Inputs)
+		policy, value := n.answer(signals, lesson.Allowed)
+
+		// L'erreur de chaque réponse : ce qu'elle a dit, moins ce qu'elle aurait dû dire.
+		errors := make([]float64, len(n.Output))
+		for i := range policy {
+			errors[i] = policy[i] - lesson.Policy[i]
+		}
+		errors[len(policy)] = value - lesson.Value
+
+		// L'erreur de chaque neurone de la première rangée : sa part dans les erreurs des
+		// réponses. Un neurone qui n'a rien dit n'y est pour rien.
+		hidden := make([]float64, len(n.Hidden))
+		for i, signal := range signals {
+			if signal &gt; 0 {
+				for j, neuron := range n.Output {
+					hidden[i] += errors[j] * neuron.Weights[i]
+				}
+			}
+		}
+
+		share(blame.Output, errors, signals, len(lessons))
+		share(blame.Hidden, hidden, lesson.Inputs, len(lessons))
+	}
+	return blame
+}
+
+// share répartit l'erreur de chaque neurone entre ses poids, selon ce qui est entré par
+// chacun : l'erreur multipliée par l'entrée.
+func share(row []Neuron, errors, inputs []float64, lessons int) {
+	for i, e := range errors {
+		if e == 0 {
+			continue
+		}
+		e /= float64(lessons)
+		for j, x := range inputs {
+			row[i].Weights[j] += e * x
+		}
+		row[i].Start += e
+	}
+}
+
+// zero retourne un réseau de la même forme, avec des zéros partout.
+func (n *Network) zero() *Network {
+	empty := func(row []Neuron) []Neuron {
+		zeros := make([]Neuron, len(row))
+		for i := range row {
+			zeros[i].Weights = make([]float64, len(row[i].Weights))
+		}
+		return zeros
+	}
+	return &amp;Network{Hidden: empty(n.Hidden), Output: empty(n.Output)}
+}
+
+// Correct déplace chaque nombre un peu, dans le sens qui réduit l'erreur. rate est la
+// taille du pas, par exemple 0,1.
+func (n *Network) Correct(blame *Network, rate float64) {
+	correct(n.Hidden, blame.Hidden, rate)
+	correct(n.Output, blame.Output, rate)
+}
+
+// correct déplace les nombres d'une rangée.
+func correct(row, blame []Neuron, rate float64) {
+	for i := range row {
+		for j, b := range blame[i].Weights {
+			row[i].Weights[j] -= rate * b
+		}
+		row[i].Start -= rate * blame[i].Start
+	}
+}
+
+// Learn montre des leçons au réseau, et le corrige une fois.
+func (n *Network) Learn(lessons []Lesson, rate float64) {
+	n.Correct(n.Gradient(lessons), rate)
+}</code></pre></div></details>
+<details><summary>Le lien avec le moteur, <code>evaluator/evaluator.go</code></summary><div class="src"><pre><code>// Package evaluator relie le réseau de neurones au moteur : il traduit un plateau de
+// morpion en nombres, et les réponses du réseau en instinct et en valeur.
+package evaluator
+
+import (
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre14/selfplay"
+	"github.com/owulveryck/alphazego/livre/chapitre15/neural"
+)
+
+// Net est un évaluateur, comme le cahier du chapitre 14. Il calcule ses réponses au lieu
+// de les chercher.
+type Net struct {
+	Network *neural.Network
+}
+
+// New retourne un réseau pour le morpion, qui ne sait rien : 27 entrées, des neurones, et
+// 9 cases où jouer.
+func New(neurons int, rng *rand.Rand) *Net {
+	return &amp;Net{Network: neural.New(27, neurons, 9, rng)}
+}
+
+// Inputs pose trois questions sur chaque case : est-elle à moi, est-elle à l'autre,
+// est-elle vide ? Oui donne 1, non donne 0. « Moi », c'est celui qui doit jouer.
+func Inputs(s decision.State) []float64 {
+	me, other := byte('X'), byte('O')
+	if s.CurrentActor() == 2 {
+		me, other = other, me
+	}
+	inputs := make([]float64, 27)
+	for cell, sign := range []byte(s.ID()[:9]) {
+		switch sign {
+		case me:
+			inputs[cell] = 1
+		case other:
+			inputs[9+cell] = 1
+		default:
+			inputs[18+cell] = 1
+		}
+	}
+	return inputs
+}
+
+// allowed dit quelles cases sont libres.
+func allowed(moves []int) []bool {
+	free := make([]bool, 9)
+	for _, cell := range moves {
+		free[cell] = true
+	}
+	return free
+}
+
+// Evaluate répond au moteur. Si la partie est finie, elle donne le résultat. Sinon, elle
+// demande au réseau.
+func (n *Net) Evaluate(s decision.State) ([]float64, map[decision.ActorID]float64) {
+	if s.Evaluate() != decision.Undecided {
+		return nil, selfplay.Result(s)
+	}
+	moves := s.(tictactoe.Board).Moves()
+	shares, value := n.Network.Predict(Inputs(s), allowed(moves))
+	var policy []float64
+	for _, cell := range moves {
+		policy = append(policy, shares[cell])
+	}
+	me := s.CurrentActor()
+	return policy, map[decision.ActorID]float64{me: value, 3 - me: 1 - value}
+}
+
+// Translate traduit une leçon du chapitre 14 pour le réseau.
+func Translate(lesson selfplay.Lesson) neural.Lesson {
+	moves := lesson.State.(tictactoe.Board).Moves()
+	policy := make([]float64, 9)
+	for i, cell := range moves {
+		policy[cell] = lesson.Policy[i]
+	}
+	return neural.Lesson{
+		Inputs:  Inputs(lesson.State),
+		Allowed: allowed(moves),
+		Policy:  policy,
+		Value:   lesson.Values[lesson.State.CurrentActor()],
+	}
+}</code></pre></div></details>
+<details><summary>Les vélos, <code>bikes.go</code></summary><div class="src"><pre><code>package main
+
+import (
+	"fmt"
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre15/neural"
+)
+
+// Sale est la vente d'un vélo : trois indices, et le prix payé. Un indice vaut 1 pour
+// oui, 0 pour non.
+type Sale struct {
+	Clues [3]float64 // une bonne marque ? récent ? abîmé ?
+	Price float64
+}
+
+// hidden est le vélo que nous ne montrerons pas : une bonne marque, récent, et abîmé.
+var hidden = []float64{1, 1, 1}
+
+// Sell invente une vente. Un vélo vaut 300 €, plus 400 € pour la marque, plus 300 € s'il
+// est récent, moins 200 € s'il est abîmé, à 50 € près. Le neurone ne verra jamais cette
+// règle, seulement les prix.
+func Sell(rng *rand.Rand) Sale {
+	for {
+		c := [3]float64{float64(rng.Intn(2)), float64(rng.Intn(2)), float64(rng.Intn(2))}
+		if c[0]+c[1]+c[2] == 3 {
+			continue // celui-là reste caché
+		}
+		price := 300 + 400*c[0] + 300*c[1] - 200*c[2]
+		luck := 100*rng.Float64() - 50
+		return Sale{c, price + luck}
+	}
+}
+
+// Adjust corrige le neurone après une vente : chaque poids bouge d'un peu d'erreur, si
+// son indice était là.
+func Adjust(n *neural.Neuron, sale Sale, rate float64) {
+	err := n.Sum(sale.Clues[:]) - sale.Price
+	n.Start -= rate * err
+	for i, clue := range sale.Clues {
+		n.Weights[i] -= rate * err * clue
+	}
+}
+
+// Bikes montre des ventes à un neurone, et ce qu'il en retient.
+func Bikes(moments []int, seed int64) neural.Neuron {
+	rng := rand.New(rand.NewSource(seed))
+	n := neural.Neuron{Weights: make([]float64, 3), Start: 0}
+	fmt.Println("ventes  départ  marque  récent  abîmé  vélo caché")
+	seen := 0
+	for _, moment := range moments {
+		for ; seen &lt; moment; seen++ {
+			Adjust(&amp;n, Sell(rng), 0.1)
+		}
+		fmt.Printf("%6d  %6.0f  %6.0f  %6.0f  %5.0f  %10.0f\n",
+			seen, n.Start, n.Weights[0], n.Weights[1], n.Weights[2], n.Sum(hidden))
+	}
+	return n
+}</code></pre></div></details>
+<details><summary>Le programme principal, <code>main.go</code></summary><div class="src"><pre><code>// Le programme du chapitre 15 : un neurone qui estime des vélos, puis un réseau de
+// neurones pour le morpion, et le contrôle de ses corrections.
+package main
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+
+	"github.com/owulveryck/alphazego/livre/chapitre09/decision"
+	"github.com/owulveryck/alphazego/livre/chapitre09/tictactoe"
+	"github.com/owulveryck/alphazego/livre/chapitre14/selfplay"
+	"github.com/owulveryck/alphazego/livre/chapitre15/evaluator"
+	"github.com/owulveryck/alphazego/livre/chapitre15/neural"
+)
+
+// Show montre ce qu'un évaluateur pense d'un plateau.
+func Show(net *evaluator.Net, b tictactoe.Board) {
+	policy, values := net.Evaluate(b)
+	fmt.Print("case     ")
+	for _, cell := range b.Moves() {
+		fmt.Printf("%5d", cell+1)
+	}
+	fmt.Print("\ninstinct ")
+	for _, part := range policy {
+		fmt.Printf("%4.0f%%", 100*part)
+	}
+	fmt.Printf("\nvaleur    croix %.2f, ronds %.2f\n", values[1], values[2])
+}
+
+// Check bouge chaque nombre du réseau, un par un, d'un cent-millième. Elle regarde ce que
+// fait la perte, et le compare avec ce qu'annonce un calcul du gradient. Elle retourne
+// combien de nombres ne sont pas d'accord.
+func Check(n *neural.Network, lessons []neural.Lesson, gradient func(*neural.Network, []neural.Lesson) *neural.Network) int {
+	const nudge = 1e-5
+	blame, wrong := gradient(n, lessons).Numbers(), 0
+	for i, number := range n.Numbers() {
+		old := *number
+		*number = old + nudge
+		up := n.Loss(lessons)
+		*number = old - nudge
+		down := n.Loss(lessons)
+		*number = old
+		if math.Abs((up-down)/(2*nudge)-*blame[i]) &gt; 1e-6 {
+			wrong++
+		}
+	}
+	return wrong
+}
+
+// Broken est un calcul du gradient avec une faute de signe : il corrige la première
+// rangée à l'envers.
+func Broken(n *neural.Network, lessons []neural.Lesson) *neural.Network {
+	blame := n.Gradient(lessons)
+	for i, neuron := range blame.Hidden {
+		for j := range neuron.Weights {
+			neuron.Weights[j] *= -1
+		}
+		blame.Hidden[i].Start *= -1
+	}
+	return blame
+}
+
+// Repeat montre la même leçon à deux réseaux jumeaux. L'un apprend avec le bon calcul,
+// l'autre avec le calcul faux.
+func Repeat(moments []int, lessons []neural.Lesson, seed int64) *evaluator.Net {
+	good := evaluator.New(64, rand.New(rand.NewSource(seed)))
+	bad := evaluator.New(64, rand.New(rand.NewSource(seed)))
+	fmt.Println("corrections  perte  perte avec la faute de signe")
+	seen := 0
+	for _, moment := range moments {
+		for ; seen &lt; moment; seen++ {
+			good.Network.Learn(lessons, 0.1)
+			bad.Network.Correct(Broken(bad.Network, lessons), 0.1)
+		}
+		fmt.Printf("%11d  %5.3f  %5.3f\n", seen, math.Abs(good.Network.Loss(lessons)), math.Abs(bad.Network.Loss(lessons)))
+	}
+	return good
+}
+
+func main() {
+	fmt.Println("Un neurone estime des vélos, en euros :")
+	Bikes([]int{0, 1, 10, 100, 1000}, 1)
+
+	// Le piège du chapitre 13, et ce qu'en dit le cahier du chapitre 14.
+	trap := tictactoe.NewBoard().Play(0).Play(4).Play(8)
+	page := selfplay.Lesson{
+		State:  trap,
+		Policy: []float64{0.12, 0.03, 0.33, 0.26, 0.05, 0.21},
+		Values: map[decision.ActorID]float64{1: 0.61, 2: 0.39},
+	}
+	corner := tictactoe.NewBoard().Play(0)
+	lessons := []neural.Lesson{evaluator.Translate(page)}
+
+	blank := evaluator.New(64, rand.New(rand.NewSource(1)))
+	fmt.Printf("\nUn réseau de %d nombres, tirés au hasard. Le piège :\n", len(blank.Network.Numbers()))
+	Show(blank, trap)
+	fmt.Println("Le coin :")
+	Show(blank, corner)
+
+	fmt.Println("\nLe contrôle, nombre par nombre. Désaccords :")
+	fmt.Println("le bon calcul   ", Check(blank.Network, lessons, (*neural.Network).Gradient))
+	fmt.Println("la faute de signe", Check(blank.Network, lessons, Broken))
+
+	fmt.Println("\nLa page du piège, montrée encore et encore :")
+	net := Repeat([]int{0, 10, 100, 1000}, lessons, 1)
+	fmt.Println("\nLe piège :")
+	Show(net, trap)
+	fmt.Println("Le coin, dont on ne lui a jamais parlé :")
+	Show(net, corner)
+}</code></pre></div></details>
+<h3>Deviner, puis vérifier</h3>
+<p>Changez un nombre, relancez, et comparez :</p>
+<table class="stack"><thead><tr><th>La question</th><th>Ce qu'il faut changer</th><th>La réponse</th></tr></thead><tbody>
+<tr><td>Et si le neurone corrigeait toute l'erreur à chaque vente ?</td><td><code>Adjust(&amp;n, Sell(rng), 1)</code>, dans <code>bikes.go</code></td><td>Chaque correction dépasse le but, et la suivante le dépasse encore plus. Après cent ventes, le vélo de l'annonce est estimé à 452 112 €.</td></tr>
+<tr><td>Et s'il était dix fois plus prudent ?</td><td><code>Adjust(&amp;n, Sell(rng), 0.01)</code></td><td>Il y arrive aussi, mais lentement. Après cent ventes, il estime le vélo à 632 €, au lieu de 779. Après mille, à 785.</td></tr>
+<tr><td>Et si le contrôle poussait plus fort ?</td><td><code>nudge = 0.1</code>, dans <code>main.go</code></td><td>Il accuse le bon calcul de 330 désaccords. Une grande poussée ne mesure plus la pente sous nos pieds, mais celle d'un endroit plus loin.</td></tr></tbody></table>
+<h3>À lire dans la documentation</h3>
+<ul><li><a href="../../explanation/reseau-et-gradients.html">Un réseau et ses gradients</a>, le même sujet dans le vrai projet</li><li><a href="https://pkg.go.dev/github.com/owulveryck/alphazego/neural"><code>neural</code></a>, son réseau : plusieurs rangées, et un fichier pour l'enregistrer</li><li><a href="../../reference/glossaire.html#gradient">Les mots du projet</a>, pour retrouver une définition</li></ul>
+
+<h2 id="notes">Notes</h2>
+<ol class="notes">
+<li id="n1">Au chapitre 14, la page disait 22 % pour la case 8, et le total faisait 101 % à cause des arrondis. Ici, nous écrivons 21 %, pour que le total fasse 100. <a href="#r1" aria-label="Retour au texte, note 1">Retour</a></li>
+<li id="n2">D. Rumelhart, G. Hinton et R. Williams, <a href="https://www.nature.com/articles/323533a0">Learning representations by back-propagating errors</a>, <em>Nature</em> 323, 1986. Pour la valeur, AlphaZero mesure l'erreur autrement, par son carré. Nous avons choisi la mesure qui donne la même règle de correction partout. <a href="#r2" aria-label="Retour au texte, note 2">Retour</a></li>
+</ol>
+<nav class="suite" aria-label="Pages voisines"><p>Avant<br><a href="../chapitre14/">Chapitre 14. Jouer contre soi-même</a></p><p>Ensuite<br><a href="../chapitre16/">Chapitre 16. Apprendre n'est pas retenir</a></p></nav>
+<p class="licence">Texte et figures : Olivier Wulveryck, sous licence <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">Creative Commons BY-SA 4.0</a>. Programmes : licence <a href="https://github.com/owulveryck/alphazego/blob/main/LICENSE">MIT</a>.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),nb=x=>x.toLocaleString('fr-FR'),RO='#c8174f',VI='#6b4a86',PL='#2a1638';
+// les règles. Un plateau est un tableau de 9 cases : 0 vide, 1 croix, 2 rond
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],NOM=['personne','X','O'];
+const line=c=>LINES.find(([a,b,d])=>c[a]&&c[a]==c[b]&&c[a]==c[d]),winner=c=>line(c)?c[line(c)[0]]:0;
+const over=c=>!!line(c)||!c.includes(0),moves=c=>over(c)?[]:[0,1,2,3,4,5,6,7,8].filter(i=>!c[i]);
+const turn=c=>c.filter(x=>x).length%2+1,play=(c,i)=>{const d=c.slice();d[i]=turn(c);return d};
+const from=t=>t.split('').map(x=>({X:1,O:2})[x]||0);
+// les quatre gestes. erreur 1 : la victoire va au mauvais joueur ; erreur 2 : lignes partagées
+const search=(c,trials,err=0,rnd=Math.random)=>{const node=(c,i,p,up)=>({c,i,p,up,v:0,w:0,kids:[],m:moves(c)}),root=node(c,-1,3-turn(c),null),known={};
+for(let t=0;t<trials;t++){let n=root;
+while(n.kids.length&&n.kids.length==n.m.length){let best=null,top=-1;for(const k of n.kids){const u=k.w/k.v+Math.SQRT2*Math.sqrt(Math.log(k.up.v)/k.v);if(u>top){top=u;best=k}}n=best}
+if(n.m.length){const i=n.m[n.kids.length];let k=node(play(n.c,i),i,turn(n.c),n);if(err==2){const id=k.c.join('');k=known[id]??=k}n.kids.push(k);n=k}
+let e=n.c;while(!over(e)){const m=moves(e);e=play(e,m[Math.floor(rnd()*m.length)])}const g=winner(e);
+for(;n;n=n.up){n.v++;const who=err==1?3-n.p:n.p;n.w+=g==who?1:g?0:.5}}
+return root};
+const best=r=>r.kids.reduce((a,b)=>b.v>a.v?b:a);
+// un signe, dans un carré de 100
+const sign=p=>p==1?`<path d="M22 22l56 56m0-56l-56 56" fill="none" stroke="${RO}" stroke-width="15" stroke-linecap="round"/>`:`<circle cx="50" cy="50" r="31" fill="none" stroke="${VI}" stroke-width="15"/>`;
+// un plateau en SVG. o.hi : couleur de fond par case, o.txt : textes par case, o.num : numéros
+const plate=(x,y,s,c,o={})=>{const u=s/3,l=o.win&&line(c);let r='';for(let i=0;i<9;i++){const a=x+i%3*u,b=y+(i/3|0)*u;
+r+=`<rect x="${a}" y="${b}" width="${u}" height="${u}" fill="${o.hi?.[i]||(l&&l.includes(i)?'#ffd02e':'#fffdf3')}" stroke="${PL}" stroke-width="${o.w||2.5}"/>`+(c[i]?`<g transform="translate(${a+u*.14} ${b+u*.14}) scale(${u*.0072})">${sign(c[i])}</g>`:'');
+const t=o.txt?.[i]??(o.num&&!c[i]?[i+1]:null);if(t&&!c[i])t.forEach((v,k)=>r+=`<text x="${a+u/2}" y="${b+u/2+6+(t.length>1?(k?14:-9):0)}" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="${k?600:t.length>1?800:600}" font-size="${o.fs||Math.min(19,u*.36)}" fill="${o.ink?.[i]||(t.length>1?PL:'#6d5d7c')}">${v}</text>`)}
+return `<g>${r}</g>`};
+const T=(x,y,t,a='')=>`<text class="k" x="${x}" y="${y}" ${a}>${t}</text>`,mid='text-anchor="middle"';
+const arrow=(x1,y1,x2,y2,c='currentColor',w=3)=>{const a=Math.atan2(y2-y1,x2-x1),p=(d)=>`${(x2-12*Math.cos(a+d)).toFixed(1)} ${(y2-12*Math.sin(a+d)).toFixed(1)}`;return`<path d="M${x1} ${y1}L${x2} ${y2}M${p(.6)}L${x2} ${y2}L${p(-.6)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+// un plateau à cliquer : 9 boutons. txt(i) donne le contenu d'une case vide
+const grid=(el,c,txt,click,off)=>{if(!el.children.length)for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';el.append(b)}
+const l=line(c);[...el.children].forEach((b,i)=>{b.disabled=!!c[i]||over(c)||!!off;b.className=l?.includes(i)?'win':'';b.style.background='';b.innerHTML=c[i]?`<svg viewBox="0 0 100 100" aria-hidden="true">${sign(c[i])}</svg>`:txt(i);b.setAttribute('aria-label',`Case ${i+1} : ${c[i]?NOM[c[i]]:'vide'}`);b.onclick=()=>click(i)})};
+const gab=(x,y,t,s,w=600,f=PL,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-family="Gabarito,sans-serif" font-weight="${w}" font-size="${s}" fill="${f}">${t}</text>`;
+const eu=x=>nb(Math.round(x)).replace('-','−')+' €';
+// en haut : l'estimation du vélo, en blocs
+{const e=.575,x0=66;let s=`<path d="M0 224h1200v16H0z" fill="${PL}"/>`;[["L'ordinaire",0,300,PL,'300'],['Une bonne marque',300,700,RO,'+ 400'],['Récent',700,1000,VI,'+ 300'],['Abîmé',800,1000,'#fff','− 200']].forEach(([t,a,b,f,v],i)=>{const y=i<3?92:150,x=x0+a*e*1.55,w=(b-a)*e*1.55;s+=`<rect x="${x}" y="${y}" width="${w-4}" height="50" rx="8" fill="${f}" ${i==3?`stroke="${PL}" stroke-width="3" stroke-dasharray="8 6"`:''}/>`+gab(x+(w-4)/2,y+34,v,27,800,i==3?PL:'#fff','middle')+(i<3?gab(x+2,y-14,t,22):gab(x-12,y+34,t,22,600,PL,'end'))});
+s+=`<path d="M${x0+800*e*1.55-2} 78V212" stroke="${PL}" stroke-width="5"/>`+gab(1134,62,'800 €',50,800,PL,'end')+gab(1134,186,'jamais vu,',22,600,PL,'end')+gab(1134,212,'mais estimé',22,600,PL,'end');$('haut').innerHTML=s}
+// un motif : 1 et 2 à moi, 3 vide
+$('unneurone').innerHTML=(()=>{const cx=430,cy=158,r=100;let s=T(108,24,'les entrées',mid)+T(262,24,'les poids',mid)+T(cx,24,'le calcul',mid)+T(648,24,'la sortie',mid);
+[['marque ?',400,RO,70],['récent ?',300,VI,158],['abîmé ?',-200,'#fffdf3',246]].forEach(([t,w,c,y],i)=>{const a=Math.atan2(cy-y,cx-170),x2=cx-(r+5)*Math.cos(a),y2=cy-(r+5)*Math.sin(a),m=y+(cy-y)*(262-170)/(cx-170);
+s+=T(118,y+6,t,'text-anchor="end"')+`<circle cx="148" cy="${y}" r="21" fill="${c}" stroke="${PL}" stroke-width="2.5"/>`+gab(148,y+8,1,23,800,i==2?PL:'#fff','middle')+arrow(174,y+(cy-y)*.02,x2,y2)+`<rect x="226" y="${m-17}" width="72" height="34" rx="17" fill="#fffdf3" stroke="${PL}" stroke-width="2.5"/>`+gab(262,m+7,'× '+String(w).replace('-','−'),18,800,PL,'middle')});
+s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffd02e" stroke="${PL}" stroke-width="3"/>`+['300','+ 1 × 400','+ 1 × 300','+ 1 × (−200)','= 800'].map((t,i)=>gab(cx,cy-52+i*29,t,i==4?24:20,i==4?800:600,PL,'middle')).join('');
+return s+arrow(cx,312,cx,cy+r+6)+T(cx,334,'le départ, 300',mid)+arrow(cx+r+4,cy,590,cy)+gab(648,cy+10,'800 €',31,800,'currentColor','middle')})();
+$('motif').innerHTML=[['XX.......','1 + 1 + 1 − 2 = 1','Il parle',1],['XXO......','1 + 1 + 0 − 2 = 0','Il se tait',0],['X........','1 + 0 + 1 − 2 = 0','Il se tait',0]].map(([c,t,u,ok],k)=>{const x=36+k*238;return plate(x+18,8,138,from(c),{num:true,fs:19,hi:['#fff3c4','#fff3c4','#fff3c4']})+T(x+87,182,t,mid)+`<rect x="${x+22}" y="200" width="130" height="42" rx="21" fill="${ok?'#ffd02e':'none'}" stroke="${ok?PL:'currentColor'}" stroke-width="2.5" ${ok?'':'stroke-dasharray="6 5"'}/>`+(ok?gab(x+87,228,u,19,800,PL,'middle'):`<text class="k" x="${x+87}" y="228" text-anchor="middle">${u}</text>`)}).join('');
+// les deux rangées
+{const A=[64,86,108,140,162,184,216,238,260],B=[52,82,112,142,172,202,232,262,282].slice(0,8),C=[52,78,104,130,156,182,208,234,260,286].slice(0,9);let s='';
+for(const a of A)for(const b of B)s+=`<path d="M196 ${a}L346 ${b}" stroke="currentColor" stroke-width=".8" opacity=".28"/>`;for(const b of B)for(const c of [...C,282])s+=`<path d="M374 ${b}L520 ${c}" stroke="currentColor" stroke-width=".8" opacity=".28"/>`;
+s+=A.map((y,i)=>`<circle cx="188" cy="${y}" r="8" fill="${[RO,VI,'#fffdf3'][i/3|0]}" stroke="${PL}" stroke-width="2"/>`).join('')+[['à moi ?',92],["à l'autre ?",168],['vide ?',244]].map(([t,y])=>T(166,y,t,'text-anchor="end"')).join('');
+s+=B.map((y,i)=>`<circle cx="360" cy="${y}" r="13" fill="${[0,3,4,6].includes(i)?'#ffd02e':'#fffdf3'}" stroke="${PL}" stroke-width="2.5"/>`).join('');
+s+=C.map(y=>`<circle cx="530" cy="${y}" r="9" fill="#ffd02e" stroke="${PL}" stroke-width="2"/>`).join('')+`<circle cx="530" cy="284" r="10" fill="${RO}" stroke="${PL}" stroke-width="2"/>`+T(556,162,"l'instinct")+T(556,290,'la valeur');
+$('reseau').innerHTML=s+T(188,26,'27 entrées',mid)+T(360,26,'64 neurones',mid)+T(530,26,'10 réponses',mid)}
+// régler un neurone à la main
+{const IND=['Départ','Bonne marque','Récent','Abîmé'],V=[['Ordinaire',[0,0,0],310],['Marque',[1,0,0],680],['Récent',[0,1,0],620],['Abîmé',[0,0,1],90],['Marque, récent',[1,1,0],1010],['Marque, abîmé',[1,0,1],490]],CACHE=[1,1,1];
+let w=[0,0,0,0],n=0;const est=c=>w[0]+c.reduce((a,x,i)=>a+x*w[i+1],0),pas=()=>{const g=[0,0,0,0];for(const[,c,p]of V){const e=(est(c)-p)/V.length;g[0]+=e;c.forEach((x,i)=>g[i+1]+=e*x)}w=w.map((x,i)=>x-.5*g[i])};
+$('regles').innerHTML=IND.map((t,i)=>`<label style="display:grid;grid-template-columns:7.5em 1fr 4.6em;gap:10px;align-items:center;font:600 16px/1.2 var(--title);min-height:44px">${t}<input type="range" min="-500" max="800" step="10" value="0" data-w="${i}" style="width:100%;accent-color:#c8174f;height:30px"><output style="text-align:right;font-variant-numeric:tabular-nums"></output></label>`).join('');
+const R=[...document.querySelectorAll('[data-w]')],show=()=>{R.forEach((r,i)=>{r.value=w[i];r.nextElementSibling.textContent=eu(w[i])});
+$('ventes').innerHTML=V.map(([t,c,p])=>{const e=est(c),d=Math.abs(e-p);return`<tr><td>${t}</td><td>${eu(p)}</td><td style="font-weight:${d<=30?800:400}">${eu(e)}</td></tr>`}).join('')+`<tr class="hot"><td>Marque, récent, abîmé</td><td>?</td><td style="font-weight:800">${eu(est(CACHE))}</td></tr>`;
+const m=V.reduce((a,[,c,p])=>a+Math.abs(est(c)-p),0)/V.length;$('etat').textContent=`Erreur moyenne : ${eu(m)}. `+(m<=25?"C'est gagné : les six estimations tombent près des prix.":n?`${nb(n)} correction${n>1?'s':''} depuis le dernier réglage à la main.`:'Bougez un curseur, ou laissez faire le neurone.')};
+R.forEach((r,i)=>r.oninput=()=>{w[i]=+r.value;n=0;show()});for(const b of document.querySelectorAll('[data-c]'))b.onclick=()=>{for(let i=0;i<+b.dataset.c;i++)pas();n+=+b.dataset.c;show()};$('raz').onclick=()=>{w=[0,0,0,0];n=0;show()};show()}
+// le code : commentaires, mots du langage, bouton Copier
+for(const c of document.querySelectorAll('.src')){const e=c.querySelector('code'),t=e.textContent;if(c.matches('.out'))continue;
+e.innerHTML=e.innerHTML.replace(/("[^"\n]*")|(\/\/(?!github).*)|\b(func|type|struct|return|range|for|if|else|import|package|const|var|switch|case|continue|default)\b/g,(m,q,a,b)=>q||(a?`<i>${a}</i>`:`<b>${b}</b>`));
+const b=document.createElement('button');b.textContent='Copier';b.onclick=()=>navigator.clipboard.writeText(t).then(()=>b.textContent='Copié',()=>{getSelection().selectAllChildren(e);b.textContent='Sélectionné'});c.append(b)}
+}
+</script></body></html>
