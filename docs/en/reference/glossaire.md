@@ -216,7 +216,15 @@ The last situations met, from which the network picks some to revise. Also calle
 
 ### Generalizing
 
-Answering well in a situation never seen before, because it looks like others. The opposite is learning by heart. **For example**, the network finds more than 9 perfect moves out of 10 in positions that were hidden from it. [The measurement](../explanation/imitation.md). In the code: [`imitation.Split`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation#Split).
+Answering well in a situation never seen before, because it looks like others. The opposite is learning by heart. **For example**, the network finds more than 9 perfect moves out of 10 in positions that were hidden from it. [Chapter 16 of the book](../livre/chapitre16/index.html), [the measurement](../explanation/imitation.md). In the code: [`imitation.Split`](https://pkg.go.dev/github.com/owulveryck/alphazego/exp/imitation#Split).
+
+### Overfitting
+
+The flaw of a network that has memorized its examples instead of understanding the reason behind them. It answers very well on what it has studied, and badly on the rest. **For example**, an early AlphaGo network was wrong by twice as much on new positions as on those it knew. [Chapter 16 of the book](../livre/chapitre16/index.html#alphago), [Wikipedia](https://en.wikipedia.org/wiki/Overfitting).
+
+### Catastrophic forgetting
+
+What happens to a network when it learns one lesson after the other, without ever going back: each lesson erases part of the previous ones. **For example**, in tic-tac-toe, it finds 50 perfect moves out of 100 with lessons given one after the other, and 97 with the same lessons shuffled. [Chapter 16 of the book](../livre/chapitre16/index.html#lecons), [Wikipedia](https://en.wikipedia.org/wiki/Catastrophic_interference).
 
 ### Dirichlet noise
 
